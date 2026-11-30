@@ -25,7 +25,7 @@ import { getMediaData, getOrgData } from '../security/vault';
 import { sanitizeExternalUrl } from '../security/security';
 import {
   getPublicPaymentByCedulaFromFirestore,
-  subscribePublicPazYSalvos,
+  getPublicPazYSalvosByCedulaFromFirestore,
   type PaymentRecord,
   type PazYSalvoRecord,
 } from '../security/firestoreTramites';
@@ -268,26 +268,36 @@ function PublicPazYSalvoPanel({
   emailAdmin: string;
   phoneMain: string;
 }) {
+  const [cedulaInput, setCedulaInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [searchedCedula, setSearchedCedula] = useState<string | null>(null);
   const [items, setItems] = useState<PazYSalvoRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  useEffect(() => {
+  const handleLookup = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setErrorMsg('');
+    const cleanCedula = cedulaInput.replace(/\D/g, '');
+    if (!CEDULA_REGEX.test(cleanCedula)) {
+      setErrorMsg('Ingresa un número de cédula válido (solo dígitos, entre 5 y 15 números).');
+      return;
+    }
+
     setLoading(true);
-    setLoadError('');
-    const unsubscribe = subscribePublicPazYSalvos(
-      (list) => {
-        setItems(list);
-        setLoading(false);
-      },
-      (errMessage) => {
-        setLoadError(errMessage);
-        setLoading(false);
-      }
-    );
-    return () => unsubscribe();
-  }, []);
+    setSearchedCedula(cleanCedula);
+    setItems([]);
+    setExpandedId(null);
+
+    try {
+      const results = await getPublicPazYSalvosByCedulaFromFirestore(cleanCedula);
+      setItems(results);
+    } catch {
+      setErrorMsg('No se pudo consultar tu Paz y Salvo en este momento. Intenta de nuevo.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 py-2">
@@ -297,89 +307,157 @@ function PublicPazYSalvoPanel({
         </div>
         <h2 className="text-xl sm:text-2xl font-bold text-blue-950">Paz y Salvo</h2>
         <p className="text-sm sm:text-base text-gray-600 leading-relaxed">
-          Consulta los certificados de paz y salvo disponibles, despliega su descripción y accede
-          directamente a la descarga.
+          Ingresa tu número de cédula para consultar y descargar tus certificados de paz y salvo
+          disponibles.
         </p>
       </div>
 
-      {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-slate-50 py-10 text-center text-sm text-slate-500">
-          Cargando paz y salvos disponibles...
-        </div>
-      ) : loadError ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 p-5 text-center text-sm text-red-800"
+      <form
+        onSubmit={handleLookup}
+        className="max-w-2xl mx-auto rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5 space-y-3"
+        noValidate
+      >
+        <label
+          htmlFor="consulta-paz-cedula"
+          className="block text-xs font-semibold text-slate-700"
         >
-          {loadError}
+          Número de cédula
+        </label>
+        <div className="flex flex-col sm:flex-row gap-2.5">
+          <input
+            id="consulta-paz-cedula"
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            autoComplete="off"
+            value={cedulaInput}
+            onKeyDown={(e) => {
+              if (e.ctrlKey || e.metaKey || e.altKey) return;
+              const allowedKeys = [
+                'Backspace',
+                'Delete',
+                'Tab',
+                'Enter',
+                'Escape',
+                'ArrowLeft',
+                'ArrowRight',
+                'Home',
+                'End',
+              ];
+              if (!allowedKeys.includes(e.key) && !/^[0-9]$/.test(e.key)) {
+                e.preventDefault();
+              }
+            }}
+            onChange={(e) => setCedulaInput(e.target.value.replace(/\D/g, '').slice(0, 15))}
+            className="flex-1 px-4 py-2.5 rounded-lg bg-white border border-slate-300 text-sm text-slate-900 tabular-nums focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+          />
+          <button
+            type="submit"
+            disabled={loading}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Search className="w-4 h-4" />
+            <span>{loading ? 'Consultando...' : 'Consultar Paz y Salvo'}</span>
+          </button>
         </div>
-      ) : items.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center space-y-2">
-          <p className="text-sm font-bold text-blue-950">
-            Aún no hay paz y salvos publicados en este momento.
-          </p>
-          <p className="text-xs text-slate-600">
-            Si necesitas solicitar tu certificado, contáctanos por correo o línea telefónica.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {items.map((item) => {
-            const isExpanded = expandedId === item.id;
-            const safeHref = sanitizeExternalUrl(item.downloadUrl);
-            return (
-              <div
-                key={item.id}
-                className="rounded-xl border border-slate-200 bg-white overflow-hidden transition-colors"
-              >
-                <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="min-w-0 space-y-1">
-                    <p className="text-xs font-semibold text-blue-700 tabular-nums">
-                      Registro N.º {item.registrationNumber}
-                    </p>
-                    <h3 className="text-base font-bold text-blue-950">{item.name}</h3>
-                    {item.description && (
-                      <button
-                        type="button"
-                        onClick={() => setExpandedId(isExpanded ? null : item.id)}
-                        aria-expanded={isExpanded}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-blue-800 transition-colors cursor-pointer pt-0.5"
-                      >
-                        <span>{isExpanded ? 'Ocultar descripción' : 'Ver descripción'}</span>
-                        <ChevronDown
-                          className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                            isExpanded ? 'rotate-180' : ''
-                          }`}
-                        />
-                      </button>
-                    )}
-                  </div>
 
-                  {safeHref !== '#' && (
-                    <a
-                      href={safeHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold transition-colors shrink-0 whitespace-nowrap"
-                    >
-                      <Download className="w-4 h-4" />
-                      <span>Descargar Paz y Salvo</span>
-                    </a>
-                  )}
+        {errorMsg && (
+          <p role="alert" className="text-xs font-medium text-red-700 flex items-center gap-1.5">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{errorMsg}</span>
+          </p>
+        )}
+      </form>
+
+      {searchedCedula && !loading && !errorMsg && (
+        <div className="max-w-2xl mx-auto space-y-4">
+          {items.length > 0 ? (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                <div>
+                  <p className="text-xs font-semibold text-slate-500">Documento consultado</p>
+                  <p className="text-base font-extrabold text-blue-950 tabular-nums">
+                    C.C. {searchedCedula}
+                  </p>
                 </div>
-
-                {item.description && isExpanded && (
-                  <div className="px-4 sm:px-5 pb-4 pt-3 border-t border-slate-100 bg-slate-50 text-xs sm:text-sm text-slate-700 leading-relaxed">
-                    {item.description}
-                  </div>
-                )}
+                <p className="text-xs font-semibold text-blue-700 tabular-nums">
+                  {items.length}{' '}
+                  {items.length === 1 ? 'certificado disponible' : 'certificados disponibles'}
+                </p>
               </div>
-            );
-          })}
+
+              <div className="space-y-3">
+                {items.map((item) => {
+                  const isExpanded = expandedId === item.id;
+                  const safeHref = sanitizeExternalUrl(item.downloadUrl);
+                  return (
+                    <div
+                      key={item.id}
+                      className="rounded-xl border border-slate-200 bg-white overflow-hidden transition-colors"
+                    >
+                      <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="min-w-0 space-y-1">
+                          <p className="text-xs font-semibold text-blue-700 tabular-nums">
+                            Registro N.º {item.registrationNumber}
+                          </p>
+                          <h3 className="text-base font-bold text-blue-950">{item.name}</h3>
+                          {item.description && (
+                            <button
+                              type="button"
+                              onClick={() => setExpandedId(isExpanded ? null : item.id)}
+                              aria-expanded={isExpanded}
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-blue-800 transition-colors cursor-pointer pt-0.5"
+                            >
+                              <span>
+                                {isExpanded ? 'Ocultar descripción' : 'Ver descripción'}
+                              </span>
+                              <ChevronDown
+                                className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                                  isExpanded ? 'rotate-180' : ''
+                                }`}
+                              />
+                            </button>
+                          )}
+                        </div>
+
+                        {safeHref !== '#' && (
+                          <a
+                            href={safeHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold transition-colors shrink-0 whitespace-nowrap"
+                          >
+                            <Download className="w-4 h-4" />
+                            <span>Descargar Paz y Salvo</span>
+                          </a>
+                        )}
+                      </div>
+
+                      {item.description && isExpanded && (
+                        <div className="px-4 sm:px-5 pb-4 pt-3 border-t border-slate-100 bg-slate-50 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                          {item.description}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center space-y-2">
+              <p className="text-sm font-bold text-blue-950">
+                No se encontraron certificados de Paz y Salvo para la cédula {searchedCedula}.
+              </p>
+              <p className="text-xs text-slate-600">
+                Si consideras que debes tener un paz y salvo disponible, comunícate con nuestra
+                área administrativa al teléfono {phoneMain} o al correo {emailAdmin}.
+              </p>
+            </div>
+          )}
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left pt-2">
+      <div className="max-w-2xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-3 text-left pt-2">
         <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
           <div className="flex items-center gap-2 text-xs font-semibold text-blue-950">
             <Mail className="w-4 h-4 text-blue-700" />

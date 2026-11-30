@@ -353,7 +353,10 @@ export default function AdminPortalOverlay({
   // Paz y Salvo state
   const [pazYSalvos, setPazYSalvos] = useState<PazYSalvoRecord[]>([]);
   const [loadingPaz, setLoadingPaz] = useState(false);
+  const [pazSearch, setPazSearch] = useState('');
   const [editingPazId, setEditingPazId] = useState<string | null>(null);
+  const [editingPazOldCedula, setEditingPazOldCedula] = useState<string>('');
+  const [psCedula, setPsCedula] = useState('');
   const [psRegNumber, setPsRegNumber] = useState('');
   const [psName, setPsName] = useState('');
   const [psDescription, setPsDescription] = useState('');
@@ -691,6 +694,18 @@ export default function AdminPortalOverlay({
         item.concept.toLowerCase().includes(q)
     );
   }, [payments, paymentSearch]);
+
+  const filteredPazYSalvos = useMemo(() => {
+    const q = pazSearch.trim().toLowerCase();
+    if (!q) return pazYSalvos;
+    return pazYSalvos.filter(
+      (item) =>
+        item.cedula.toLowerCase().includes(q) ||
+        item.registrationNumber.toLowerCase().includes(q) ||
+        item.name.toLowerCase().includes(q) ||
+        item.description.toLowerCase().includes(q)
+    );
+  }, [pazYSalvos, pazSearch]);
 
   if (!isOpen) return null;
 
@@ -1157,6 +1172,8 @@ export default function AdminPortalOverlay({
 
   const resetPazForm = () => {
     setEditingPazId(null);
+    setEditingPazOldCedula('');
+    setPsCedula('');
     setPsRegNumber('');
     setPsName('');
     setPsDescription('');
@@ -1175,10 +1192,19 @@ export default function AdminPortalOverlay({
       return;
     }
 
+    const cleanCedula = psCedula.replace(/\D/g, '');
     const cleanReg = psRegNumber.trim().slice(0, 60);
     const cleanName = psName.trim().slice(0, 140);
     const cleanDesc = psDescription.trim().slice(0, 500);
     const cleanUrl = psDownloadUrl.trim().slice(0, 500);
+
+    if (!CEDULA_REGEX.test(cleanCedula)) {
+      setPazNotice({
+        type: 'err',
+        text: 'Ingresa un número de cédula válido (solo dígitos, entre 5 y 15 números).',
+      });
+      return;
+    }
 
     if (!cleanReg) {
       setPazNotice({ type: 'err', text: 'Ingresa el número de registro del Paz y Salvo.' });
@@ -1202,13 +1228,19 @@ export default function AdminPortalOverlay({
     try {
       const isEditing = editingPazId !== null;
       const saved = isEditing
-        ? await updatePazYSalvoInFirestore(editingPazId, {
-            registrationNumber: cleanReg,
-            name: cleanName,
-            description: cleanDesc,
-            downloadUrl: cleanUrl,
-          })
+        ? await updatePazYSalvoInFirestore(
+            editingPazId,
+            {
+              cedula: cleanCedula,
+              registrationNumber: cleanReg,
+              name: cleanName,
+              description: cleanDesc,
+              downloadUrl: cleanUrl,
+            },
+            editingPazOldCedula
+          )
         : await createPazYSalvoInFirestore({
+            cedula: cleanCedula,
             registrationNumber: cleanReg,
             name: cleanName,
             description: cleanDesc,
@@ -1218,19 +1250,19 @@ export default function AdminPortalOverlay({
       setPazNotice({
         type: 'ok',
         text: isEditing
-          ? `Paz y Salvo "${cleanName}" actualizado en Firestore.`
-          : `Paz y Salvo "${cleanName}" agregado a Firestore.`,
+          ? `Paz y Salvo "${cleanName}" actualizado para la cédula ${cleanCedula}.`
+          : `Paz y Salvo "${cleanName}" agregado para la cédula ${cleanCedula}.`,
       });
       resetPazForm();
       onDataChanged?.();
       void recordFirestoreAuditEvent(authToken, {
         action: isEditing ? 'EDITAR' : 'CREAR',
         module: 'PAZ_Y_SALVO',
-        targetKey: saved.registrationNumber,
+        targetKey: `C.C. ${saved.cedula} · ${saved.registrationNumber}`,
         summary: isEditing
-          ? `Editó el Paz y Salvo "${saved.name}"`
-          : `Registró el Paz y Salvo "${saved.name}"`,
-        details: `Registro N.º ${saved.registrationNumber} · Link: ${saved.downloadUrl}`,
+          ? `Editó el Paz y Salvo "${saved.name}" (C.C. ${saved.cedula})`
+          : `Registró el Paz y Salvo "${saved.name}" (C.C. ${saved.cedula})`,
+        details: `Cédula: ${saved.cedula} · Registro N.º ${saved.registrationNumber} · Link: ${saved.downloadUrl}`,
         requestMethod: `FIRESTORE paz_y_salvos/${saved.id}`,
       });
     } catch (error) {
@@ -1284,6 +1316,13 @@ export default function AdminPortalOverlay({
       for (let i = 0; i < parsed.length; i += 1) {
         const row = parsed[i];
         const rowNum = i + 2;
+        const cedula = (
+          row.cedula ||
+          row.documento ||
+          row.numero_cedula ||
+          row.cc ||
+          ''
+        ).replace(/\D/g, '');
         const registrationNumber = (
           row.numero_registro ||
           row.registro ||
@@ -1298,8 +1337,12 @@ export default function AdminPortalOverlay({
           .trim()
           .slice(0, 500);
 
+        if (!CEDULA_REGEX.test(cedula)) {
+          errors.push(`Fila ${rowNum}: cédula inválida (solo 5 a 15 dígitos).`);
+          continue;
+        }
         if (!registrationNumber) {
-          errors.push(`Fila ${rowNum}: falta el número de registro.`);
+          errors.push(`Fila ${rowNum} (${cedula}): falta el número de registro.`);
           continue;
         }
         if (!name) {
@@ -1314,6 +1357,7 @@ export default function AdminPortalOverlay({
         }
 
         await createPazYSalvoInFirestore({
+          cedula,
           registrationNumber,
           name,
           description,
@@ -1356,6 +1400,8 @@ export default function AdminPortalOverlay({
 
   const handleEditPaz = (item: PazYSalvoRecord) => {
     setEditingPazId(item.id);
+    setEditingPazOldCedula(item.cedula);
+    setPsCedula(item.cedula);
     setPsRegNumber(item.registrationNumber);
     setPsName(item.name);
     setPsDescription(item.description);
@@ -1367,7 +1413,7 @@ export default function AdminPortalOverlay({
     if (!authToken || !isFirebaseAdmin) return;
     try {
       const deletedItem = pazYSalvos.find((row) => row.id === id);
-      await deletePazYSalvoInFirestore(id);
+      await deletePazYSalvoInFirestore(id, deletedItem?.cedula);
       if (editingPazId === id) {
         resetPazForm();
       }
@@ -1375,11 +1421,15 @@ export default function AdminPortalOverlay({
       void recordFirestoreAuditEvent(authToken, {
         action: 'ELIMINAR',
         module: 'PAZ_Y_SALVO',
-        targetKey: deletedItem?.registrationNumber || id,
+        targetKey: deletedItem
+          ? `${deletedItem.cedula ? `C.C. ${deletedItem.cedula} · ` : ''}${deletedItem.registrationNumber}`
+          : id,
         summary: deletedItem
           ? `Eliminó el Paz y Salvo "${deletedItem.name}"`
           : `Eliminó un registro de Paz y Salvo`,
-        details: deletedItem ? `Registro N.º ${deletedItem.registrationNumber}` : '',
+        details: deletedItem
+          ? `${deletedItem.cedula ? `Cédula: ${deletedItem.cedula} · ` : ''}Registro N.º ${deletedItem.registrationNumber}`
+          : '',
         requestMethod: `FIRESTORE paz_y_salvos/${id}`,
       });
     } catch {
@@ -1404,15 +1454,17 @@ export default function AdminPortalOverlay({
   const handleDownloadPazTemplate = () => {
     downloadCsvTemplate(
       'plantilla_paz_y_salvo_ulep.csv',
-      ['numero_registro', 'nombre', 'descripcion', 'link_descarga'],
+      ['cedula', 'numero_registro', 'nombre', 'descripcion', 'link_descarga'],
       [
         [
+          '1061700001',
           'PS-2026-001',
           'Paz y Salvo Académico',
           'Certificado de paz y salvo académico correspondiente al periodo actual.',
           'https://drive.google.com/file/d/ejemplo-academico/view',
         ],
         [
+          '1061700001',
           'PS-2026-002',
           'Paz y Salvo Administrativo',
           'Documento oficial de paz y salvo financiero y administrativo.',
@@ -1476,10 +1528,11 @@ export default function AdminPortalOverlay({
   };
 
   const handleExportPazCsv = () => {
-    if (pazYSalvos.length === 0) return;
+    if (filteredPazYSalvos.length === 0) return;
     downloadCsvTemplate(
       `reporte_paz_y_salvo_ulep_${getTodayDateStamp()}.csv`,
       [
+        'cedula',
         'numero_registro',
         'nombre',
         'descripcion',
@@ -1488,7 +1541,8 @@ export default function AdminPortalOverlay({
         'creado_por',
         'fecha_creacion',
       ],
-      pazYSalvos.map((item) => [
+      filteredPazYSalvos.map((item) => [
+        item.cedula,
         item.registrationNumber,
         item.name,
         item.description,
@@ -1498,7 +1552,7 @@ export default function AdminPortalOverlay({
         item.createdAt ? formatDateTime(item.createdAt) : '',
       ])
     );
-    logReportExport('PAZ_Y_SALVO', pazYSalvos.length);
+    logReportExport('PAZ_Y_SALVO', filteredPazYSalvos.length);
   };
 
   const handleExportAuditCsv = (rowsToExport: FirestoreAuditLogRecord[]) => {
@@ -2356,11 +2410,11 @@ export default function AdminPortalOverlay({
                     <h3 className="text-lg sm:text-xl font-extrabold text-blue-950">
                       {editingPazId !== null
                         ? 'Editar Paz y Salvo'
-                        : 'Agregar botón de Paz y Salvo'}
+                        : 'Agregar Paz y Salvo por cédula'}
                     </h3>
                     <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                      Registra uno o varios Paz y Salvo con número de registro, nombre, pequeña
-                      descripción desplegable y enlace seguro de descarga.
+                      Asocia uno o varios Paz y Salvo a una cédula. Solo la persona que consulte su
+                      número de cédula exacto podrá visualizar y descargar sus certificados.
                     </p>
                   </div>
 
@@ -2398,7 +2452,27 @@ export default function AdminPortalOverlay({
                 )}
 
                 <form onSubmit={handleSavePazYSalvo} className="space-y-4" noValidate>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label
+                        htmlFor="ps-cedula"
+                        className="block text-xs font-semibold text-slate-700 mb-1"
+                      >
+                        Número de cédula *
+                      </label>
+                      <input
+                        id="ps-cedula"
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        autoComplete="off"
+                        value={psCedula}
+                        onChange={(e) => setPsCedula(e.target.value.replace(/\D/g, '').slice(0, 15))}
+                        placeholder="Ej. 1061700001"
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-slate-300 text-sm text-slate-900 tabular-nums focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                      />
+                    </div>
+
                     <div>
                       <label
                         htmlFor="ps-registro"
@@ -2505,30 +2579,44 @@ export default function AdminPortalOverlay({
               <div className="space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <h4 className="text-base font-bold text-blue-950">
-                    Paz y Salvos publicados ({pazYSalvos.length})
+                    Paz y Salvos registrados ({pazYSalvos.length})
                   </h4>
-                  <button
-                    type="button"
-                    disabled={pazYSalvos.length === 0}
-                    onClick={handleExportPazCsv}
-                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                  >
-                    <Download className="w-3.5 h-3.5 text-blue-700" />
-                    <span>Exportar CSV</span>
-                  </button>
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full sm:w-auto">
+                    <div className="relative w-full sm:w-64">
+                      <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={pazSearch}
+                        onChange={(e) => setPazSearch(e.target.value)}
+                        placeholder="Buscar por cédula, registro o nombre..."
+                        className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-blue-700"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      disabled={filteredPazYSalvos.length === 0}
+                      onClick={handleExportPazCsv}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      <Download className="w-3.5 h-3.5 text-blue-700" />
+                      <span>Exportar CSV</span>
+                    </button>
+                  </div>
                 </div>
 
                 {loadingPaz ? (
                   <div className="rounded-xl border border-slate-200 bg-slate-50 py-10 px-4 text-center text-sm text-slate-500">
                     Cargando registros...
                   </div>
-                ) : pazYSalvos.length === 0 ? (
+                ) : filteredPazYSalvos.length === 0 ? (
                   <div className="rounded-xl border border-slate-200 bg-slate-50 py-10 px-4 text-center text-sm text-slate-500">
-                    Aún no has agregado ningún botón de Paz y Salvo.
+                    {pazYSalvos.length === 0
+                      ? 'Aún no has agregado ningún Paz y Salvo.'
+                      : 'No se encontraron registros que coincidan con tu búsqueda.'}
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {pazYSalvos.map((item) => {
+                    {filteredPazYSalvos.map((item) => {
                       const safeHref = sanitizeExternalUrl(item.downloadUrl);
                       return (
                         <div
@@ -2537,6 +2625,18 @@ export default function AdminPortalOverlay({
                         >
                           <div className="space-y-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                              {item.cedula ? (
+                                <span className="text-xs font-bold text-slate-900 tabular-nums">
+                                  C.C. {item.cedula}
+                                </span>
+                              ) : (
+                                <span className="text-xs font-semibold text-amber-700">
+                                  Sin cédula asignada (edita para habilitar consulta)
+                                </span>
+                              )}
+                              <span className="text-slate-300" aria-hidden="true">
+                                ·
+                              </span>
                               <span className="text-xs font-semibold text-blue-700 tabular-nums">
                                 Reg. {item.registrationNumber}
                               </span>
@@ -2670,12 +2770,16 @@ export default function AdminPortalOverlay({
                     </div>
 
                     <p className="text-xs text-slate-600 leading-relaxed">
-                      Permite cargar varios botones de Paz y Salvo al listado público con su número
-                      de registro, nombre, descripción desplegable y enlace de descarga.
+                      Permite cargar uno o varios Paz y Salvo asociados a cada número de cédula con
+                      su registro, nombre, descripción desplegable y enlace de descarga.
                     </p>
 
                     <div className="rounded-xl bg-white border border-slate-200 p-3.5 text-xs space-y-1.5 text-slate-700">
                       <p className="font-semibold text-blue-950">Columnas requeridas:</p>
+                      <p>
+                        <strong>cedula</strong>: solo dígitos (5 a 15 números; puede repetirse si
+                        una persona tiene varios Paz y Salvo)
+                      </p>
                       <p>
                         <strong>numero_registro</strong>: código identificador del certificado
                       </p>

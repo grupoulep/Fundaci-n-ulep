@@ -3,6 +3,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   onSnapshot,
   query,
   serverTimestamp,
@@ -10,6 +11,7 @@ import {
   Timestamp,
   updateDoc,
   where,
+  writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
 import {
@@ -22,6 +24,8 @@ import {
 
 export const PAYMENTS_COLLECTION = 'payment_queries';
 export const PAZ_Y_SALVOS_COLLECTION = 'paz_y_salvos';
+export const PAZ_Y_SALVO_QUERIES_COLLECTION = 'paz_y_salvo_queries';
+export const PAZ_Y_SALVO_QUERY_ITEMS_SUBCOLLECTION = 'items';
 
 export const CEDULA_REGEX = /^[0-9]{5,15}$/;
 export const DATE_REGEX = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
@@ -42,6 +46,7 @@ export interface PaymentRecord {
 
 export interface PazYSalvoRecord {
   id: string;
+  cedula: string;
   registrationNumber: string;
   name: string;
   description: string;
@@ -88,6 +93,7 @@ function mapDocToPayment(cedulaId: string, data: Record<string, unknown>): Payme
 function mapDocToPazYSalvo(id: string, data: Record<string, unknown>): PazYSalvoRecord {
   return {
     id,
+    cedula: String(data.cedula ?? ''),
     registrationNumber: String(data.registrationNumber ?? ''),
     name: String(data.name ?? ''),
     description: String(data.description ?? ''),
@@ -128,33 +134,42 @@ export async function getPublicPaymentByCedulaFromFirestore(
 }
 
 /**
- * PUBLIC: Real-time list of published Paz y Salvo items from Firestore /paz_y_salvos.
+ * PUBLIC: Exact-cedula Paz y Salvo lookup directly from Firestore
+ * /paz_y_salvo_queries/{cedula}/items. Supports 1 or more certificates per cedula
+ * without exposing a public global directory.
  */
-export function subscribePublicPazYSalvos(
-  onData: (items: PazYSalvoRecord[]) => void,
-  onError?: (message: string) => void
-): Unsubscribe {
-  const q = query(collection(db, PAZ_Y_SALVOS_COLLECTION), where('isPublished', '==', true));
-  return onSnapshot(
-    q,
-    (snapshot) => {
-      const items = snapshot.docs
-        .map((docSnap) => mapDocToPazYSalvo(docSnap.id, docSnap.data() as Record<string, unknown>))
-        .sort((a, b) => {
-          const ta = new Date(a.createdAt || 0).getTime();
-          const tb = new Date(b.createdAt || 0).getTime();
-          return tb - ta;
-        });
-      onData(items);
-    },
-    (error) => {
-      try {
-        handleFirestoreError(error, OperationType.LIST, PAZ_Y_SALVOS_COLLECTION);
-      } catch {
-        onError?.('No se pudo cargar el listado de Paz y Salvo desde Firestore.');
-      }
-    }
-  );
+export async function getPublicPazYSalvosByCedulaFromFirestore(
+  rawCedula: string
+): Promise<PazYSalvoRecord[]> {
+  const cleanCedula = rawCedula.replace(/\D/g, '');
+  if (!CEDULA_REGEX.test(cleanCedula)) {
+    throw new Error('Ingresa un número de cédula válido (solo dígitos, entre 5 y 15 números).');
+  }
+
+  const path = `${PAZ_Y_SALVO_QUERIES_COLLECTION}/${cleanCedula}/${PAZ_Y_SALVO_QUERY_ITEMS_SUBCOLLECTION}`;
+  try {
+    const itemsCol = collection(
+      db,
+      PAZ_Y_SALVO_QUERIES_COLLECTION,
+      cleanCedula,
+      PAZ_Y_SALVO_QUERY_ITEMS_SUBCOLLECTION
+    );
+    const q = query(
+      itemsCol,
+      where('isPublished', '==', true),
+      where('cedula', '==', cleanCedula)
+    );
+    const snapshot = await getDocs(q);
+    return snapshot.docs
+      .map((docSnap) => mapDocToPazYSalvo(docSnap.id, docSnap.data() as Record<string, unknown>))
+      .sort((a, b) => {
+        const ta = new Date(a.createdAt || 0).getTime();
+        const tb = new Date(b.createdAt || 0).getTime();
+        return tb - ta;
+      });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
 }
 
 /**
@@ -355,20 +370,26 @@ export function subscribeAdminPazYSalvos(
 }
 
 /**
- * ADMIN: Create a new Paz y Salvo document in Firestore /paz_y_salvos.
+ * ADMIN: Create a new Paz y Salvo document atomically in both /paz_y_salvos/{id}
+ * and the exact-cedula lookup index /paz_y_salvo_queries/{cedula}/items/{id}.
  */
 export async function createPazYSalvoInFirestore(input: {
+  cedula: string;
   registrationNumber: string;
   name: string;
   description: string;
   downloadUrl: string;
 }): Promise<PazYSalvoRecord> {
   const uid = requireVerifiedAdminUid();
+  const cleanCedula = input.cedula.replace(/\D/g, '');
   const registrationNumber = input.registrationNumber.trim().slice(0, 60);
   const name = input.name.trim().slice(0, 140);
   const description = input.description.trim().slice(0, 500);
   const downloadUrl = input.downloadUrl.trim().slice(0, 500);
 
+  if (!CEDULA_REGEX.test(cleanCedula)) {
+    throw new Error('Ingresa un número de cédula válido (solo dígitos, entre 5 y 15 números).');
+  }
   if (!registrationNumber) {
     throw new Error('Ingresa el número de registro del Paz y Salvo.');
   }
@@ -379,26 +400,41 @@ export async function createPazYSalvoInFirestore(input: {
     throw new Error('Ingresa un link de descarga válido que inicie con https://');
   }
 
-  const docRef = doc(collection(db, PAZ_Y_SALVOS_COLLECTION));
-  const path = `${PAZ_Y_SALVOS_COLLECTION}/${docRef.id}`;
+  const masterRef = doc(collection(db, PAZ_Y_SALVOS_COLLECTION));
+  const queryRef = doc(
+    db,
+    PAZ_Y_SALVO_QUERIES_COLLECTION,
+    cleanCedula,
+    PAZ_Y_SALVO_QUERY_ITEMS_SUBCOLLECTION,
+    masterRef.id
+  );
+  const path = `${PAZ_Y_SALVOS_COLLECTION}/${masterRef.id}`;
+
+  const payload = {
+    cedula: cleanCedula,
+    registrationNumber,
+    name,
+    description,
+    downloadUrl,
+    isPublished: true,
+    createdBy: uid,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
   try {
-    await setDoc(docRef, {
-      registrationNumber,
-      name,
-      description,
-      downloadUrl,
-      isPublished: true,
-      createdBy: uid,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    const batch = writeBatch(db);
+    batch.set(masterRef, payload);
+    batch.set(queryRef, payload);
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
 
   const nowIso = new Date().toISOString();
   return {
-    id: docRef.id,
+    id: masterRef.id,
+    cedula: cleanCedula,
     registrationNumber,
     name,
     description,
@@ -411,30 +447,62 @@ export async function createPazYSalvoInFirestore(input: {
 }
 
 /**
- * ADMIN: Update an existing Paz y Salvo document in Firestore.
+ * ADMIN: Update an existing Paz y Salvo document atomically in both /paz_y_salvos/{id}
+ * and /paz_y_salvo_queries/{cedula}/items/{id} (including moving between cedulas or
+ * migrating legacy records that previously lacked a cedula).
  */
 export async function updatePazYSalvoInFirestore(
   id: string,
   input: {
+    cedula: string;
     registrationNumber: string;
     name: string;
     description: string;
     downloadUrl: string;
-  }
+  },
+  previousCedula?: string
 ): Promise<PazYSalvoRecord> {
   const uid = requireVerifiedAdminUid();
+  const cleanCedula = input.cedula.replace(/\D/g, '');
+  const cleanPrevCedula = (previousCedula ?? '').replace(/\D/g, '');
   const registrationNumber = input.registrationNumber.trim().slice(0, 60);
   const name = input.name.trim().slice(0, 140);
   const description = input.description.trim().slice(0, 500);
   const downloadUrl = input.downloadUrl.trim().slice(0, 500);
 
+  if (!CEDULA_REGEX.test(cleanCedula)) {
+    throw new Error('Ingresa un número de cédula válido (solo dígitos, entre 5 y 15 números).');
+  }
   if (!registrationNumber || !name || !HTTPS_URL_REGEX.test(downloadUrl)) {
     throw new Error('Verifica el número de registro, el nombre y el enlace seguro (https://).');
   }
 
+  const masterRef = doc(db, PAZ_Y_SALVOS_COLLECTION, id);
+  const newQueryRef = doc(
+    db,
+    PAZ_Y_SALVO_QUERIES_COLLECTION,
+    cleanCedula,
+    PAZ_Y_SALVO_QUERY_ITEMS_SUBCOLLECTION,
+    id
+  );
   const path = `${PAZ_Y_SALVOS_COLLECTION}/${id}`;
+
+  let newQueryExists = false;
   try {
-    await updateDoc(doc(db, PAZ_Y_SALVOS_COLLECTION, id), {
+    const newQuerySnap = await getDoc(newQueryRef);
+    newQueryExists = newQuerySnap.exists();
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      OperationType.GET,
+      `${PAZ_Y_SALVO_QUERIES_COLLECTION}/${cleanCedula}/${PAZ_Y_SALVO_QUERY_ITEMS_SUBCOLLECTION}/${id}`
+    );
+  }
+
+  try {
+    const batch = writeBatch(db);
+    batch.update(masterRef, {
+      cedula: cleanCedula,
       registrationNumber,
       name,
       description,
@@ -442,12 +510,53 @@ export async function updatePazYSalvoInFirestore(
       isPublished: true,
       updatedAt: serverTimestamp(),
     });
+
+    if (
+      cleanPrevCedula &&
+      CEDULA_REGEX.test(cleanPrevCedula) &&
+      cleanPrevCedula !== cleanCedula
+    ) {
+      const oldQueryRef = doc(
+        db,
+        PAZ_Y_SALVO_QUERIES_COLLECTION,
+        cleanPrevCedula,
+        PAZ_Y_SALVO_QUERY_ITEMS_SUBCOLLECTION,
+        id
+      );
+      batch.delete(oldQueryRef);
+    }
+
+    if (newQueryExists && cleanPrevCedula === cleanCedula) {
+      batch.update(newQueryRef, {
+        registrationNumber,
+        name,
+        description,
+        downloadUrl,
+        isPublished: true,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      batch.set(newQueryRef, {
+        cedula: cleanCedula,
+        registrationNumber,
+        name,
+        description,
+        downloadUrl,
+        isPublished: true,
+        createdBy: uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
 
   return {
     id,
+    cedula: cleanCedula,
     registrationNumber,
     name,
     description,
@@ -459,13 +568,28 @@ export async function updatePazYSalvoInFirestore(
 }
 
 /**
- * ADMIN: Delete a Paz y Salvo document from Firestore.
+ * ADMIN: Delete a Paz y Salvo document atomically from both /paz_y_salvos/{id}
+ * and /paz_y_salvo_queries/{cedula}/items/{id}.
  */
-export async function deletePazYSalvoInFirestore(id: string): Promise<void> {
+export async function deletePazYSalvoInFirestore(id: string, cedula?: string): Promise<void> {
   requireVerifiedAdminUid();
+  const cleanCedula = (cedula ?? '').replace(/\D/g, '');
   const path = `${PAZ_Y_SALVOS_COLLECTION}/${id}`;
   try {
-    await deleteDoc(doc(db, PAZ_Y_SALVOS_COLLECTION, id));
+    const batch = writeBatch(db);
+    batch.delete(doc(db, PAZ_Y_SALVOS_COLLECTION, id));
+    if (cleanCedula && CEDULA_REGEX.test(cleanCedula)) {
+      batch.delete(
+        doc(
+          db,
+          PAZ_Y_SALVO_QUERIES_COLLECTION,
+          cleanCedula,
+          PAZ_Y_SALVO_QUERY_ITEMS_SUBCOLLECTION,
+          id
+        )
+      );
+    }
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }

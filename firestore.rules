@@ -87,9 +87,10 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
-    // Validation Blueprint: PazYSalvo
+    // Validation Blueprint: PazYSalvo (associated to a valid cedula)
     function isValidPazYSalvo(data) {
       return data.keys().hasAll([
+          'cedula',
           'registrationNumber',
           'name',
           'description',
@@ -100,6 +101,7 @@ service cloud.firestore {
           'updatedAt'
         ])
         && data.keys().hasOnly([
+          'cedula',
           'registrationNumber',
           'name',
           'description',
@@ -109,6 +111,7 @@ service cloud.firestore {
           'createdAt',
           'updatedAt'
         ])
+        && isValidCedula(data.cedula)
         && data.registrationNumber is string && data.registrationNumber.size() >= 1 && data.registrationNumber.size() <= 60
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
         && data.description is string && data.description.size() <= 500
@@ -311,10 +314,10 @@ service cloud.firestore {
         && isAdmin();
     }
 
-    // Paz y Salvo public download catalog managed by verified admins
+    // Admin master catalog for Paz y Salvo (strictly non-public; prevents global enumeration)
     match /paz_y_salvos/{recordId} {
-      allow get: if isValidId(recordId) && (existing().isPublished == true || isAdmin());
-      allow list: if existing().isPublished == true || isPrimaryAdmin();
+      allow get: if isValidId(recordId) && isAdmin();
+      allow list: if isPrimaryAdmin();
 
       allow create: if isSignedIn()
         && isValidId(recordId)
@@ -331,6 +334,7 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
+          'cedula',
           'registrationNumber',
           'name',
           'description',
@@ -341,6 +345,55 @@ service cloud.firestore {
         && isAdmin();
 
       allow delete: if isSignedIn()
+        && isValidId(recordId)
+        && isAdmin();
+    }
+
+    // Exact-cedula Paz y Salvo lookup index (1 or more certificates per exact cedula, no global list)
+    match /paz_y_salvo_queries/{cedula}/items/{recordId} {
+      allow get: if isValidCedula(cedula)
+        && isValidId(recordId)
+        && (
+          (existing().isPublished == true && existing().cedula == cedula) ||
+          isAdmin()
+        );
+      allow list: if isValidCedula(cedula)
+        && (
+          (existing().isPublished == true && existing().cedula == cedula) ||
+          isPrimaryAdmin()
+        );
+
+      allow create: if isSignedIn()
+        && isValidCedula(cedula)
+        && isValidId(recordId)
+        && isValidPazYSalvo(incoming())
+        && incoming().cedula == cedula
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isSignedIn()
+        && isValidCedula(cedula)
+        && isValidId(recordId)
+        && isValidPazYSalvo(incoming())
+        && incoming().cedula == cedula
+        && incoming().cedula == existing().cedula
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'registrationNumber',
+          'name',
+          'description',
+          'downloadUrl',
+          'isPublished',
+          'updatedAt'
+        ])
+        && isAdmin();
+
+      allow delete: if isSignedIn()
+        && isValidCedula(cedula)
         && isValidId(recordId)
         && isAdmin();
     }

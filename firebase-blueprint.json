@@ -74,9 +74,16 @@
     },
     "PazYSalvo": {
       "title": "PazYSalvo",
-      "description": "Registro público de Paz y Salvo con número de registro, nombre, descripción desplegable y enlace HTTPS de descarga.",
+      "description": "Registro de Paz y Salvo asociado a un número de cédula, con número de registro, nombre, descripción desplegable y enlace HTTPS de descarga.",
       "type": "object",
       "properties": {
+        "cedula": {
+          "type": "string",
+          "description": "Número de cédula del titular autorizado para consultar este Paz y Salvo (solo dígitos).",
+          "minLength": 5,
+          "maxLength": 15,
+          "pattern": "^[0-9]{5,15}$"
+        },
         "registrationNumber": {
           "type": "string",
           "description": "Número de registro del Paz y Salvo.",
@@ -104,7 +111,7 @@
         },
         "isPublished": {
           "type": "boolean",
-          "description": "Indica si el registro es visible en el listado público de Paz y Salvo."
+          "description": "Indica si el registro está habilitado para consulta por número de cédula."
         },
         "createdBy": {
           "type": "string",
@@ -124,6 +131,7 @@
         }
       },
       "required": [
+        "cedula",
         "registrationNumber",
         "name",
         "description",
@@ -441,7 +449,11 @@
     },
     "/paz_y_salvos/{recordId}": {
       "schema": { "$ref": "#/entities/PazYSalvo" },
-      "description": "Listado de Paz y Salvo disponibles con descripción desplegable y link de descarga."
+      "description": "Catálogo maestro administrativo de Paz y Salvo (acceso exclusivo para administradores; sin listado público)."
+    },
+    "/paz_y_salvo_queries/{cedula}/items/{recordId}": {
+      "schema": { "$ref": "#/entities/PazYSalvo" },
+      "description": "Índice de Paz y Salvo agrupado por cédula exacta, permitiendo a cada persona consultar uno o varios certificados propios sin exponer registros de terceros."
     },
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminUser" },

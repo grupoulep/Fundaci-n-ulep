@@ -1,19 +1,62 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import {
   COLOMBIA_DEPARTMENTS,
   COLOMBIA_MAP_HEIGHT,
   COLOMBIA_MAP_WIDTH,
-  type ColombiaDepartment
+  type ColombiaDepartment,
 } from '../data/colombiaDepartments';
 
 interface ColombiaInteractiveMapProps {
   mapSrc: string;
 }
 
+const MOBILE_MEDIA_QUERY = '(max-width: 767px), (pointer: coarse)';
+const AUTO_CYCLE_INTERVAL_MS = 2800;
+const MANUAL_PAUSE_DURATION_MS = 6500;
+
 export default function ColombiaInteractiveMap({ mapSrc }: ColombiaInteractiveMapProps) {
   const [imageError, setImageError] = useState(false);
   const [activeDept, setActiveDept] = useState<ColombiaDepartment | null>(null);
+  const [isMobileView, setIsMobileView] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+    return window.matchMedia(MOBILE_MEDIA_QUERY).matches;
+  });
+  const [mobilePauseUntil, setMobilePauseUntil] = useState<number>(0);
+
+  // Detect mobile viewport or touch device
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mql = window.matchMedia(MOBILE_MEDIA_QUERY);
+    const updateMatch = () => setIsMobileView(mql.matches);
+    updateMatch();
+
+    if (typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', updateMatch);
+      return () => mql.removeEventListener('change', updateMatch);
+    }
+    mql.addListener(updateMatch);
+    return () => mql.removeListener(updateMatch);
+  }, []);
+
+  // Auto-cycle through departments one by one on mobile as if clicked
+  useEffect(() => {
+    if (!isMobileView || COLOMBIA_DEPARTMENTS.length === 0) return;
+
+    setActiveDept((prev) => prev ?? COLOMBIA_DEPARTMENTS[0]);
+
+    const timer = window.setInterval(() => {
+      if (Date.now() < mobilePauseUntil) return;
+      setActiveDept((prev) => {
+        if (!prev) return COLOMBIA_DEPARTMENTS[0];
+        const currentIndex = COLOMBIA_DEPARTMENTS.findIndex((d) => d.id === prev.id);
+        const nextIndex = (currentIndex + 1) % COLOMBIA_DEPARTMENTS.length;
+        return COLOMBIA_DEPARTMENTS[nextIndex];
+      });
+    }, AUTO_CYCLE_INTERVAL_MS);
+
+    return () => window.clearInterval(timer);
+  }, [isMobileView, mobilePauseUntil]);
 
   if (imageError) {
     return (
@@ -39,15 +82,26 @@ export default function ColombiaInteractiveMap({ mapSrc }: ColombiaInteractiveMa
     return {
       isHorizontalAnchored: dept.cx < 270 || dept.cx > 610,
       horizontal,
-      showBelow
+      showBelow,
     };
+  };
+
+  const selectDepartmentImmediately = (dept: ColombiaDepartment) => {
+    setActiveDept(dept);
+    if (isMobileView) {
+      setMobilePauseUntil(Date.now() + MANUAL_PAUSE_DURATION_MS);
+    }
   };
 
   return (
     <div className="w-full max-w-sm mx-auto">
       <div
-        className="relative w-full select-none"
-        onMouseLeave={() => setActiveDept(null)}
+        className="relative w-full select-none touch-manipulation"
+        onMouseLeave={() => {
+          if (!isMobileView) {
+            setActiveDept(null);
+          }
+        }}
       >
         <img
           src={mapSrc}
@@ -60,7 +114,7 @@ export default function ColombiaInteractiveMap({ mapSrc }: ColombiaInteractiveMa
         {/* Pixel-aligned SVG department hotspots directly over the map image */}
         <svg
           viewBox={`0 0 ${COLOMBIA_MAP_WIDTH} ${COLOMBIA_MAP_HEIGHT}`}
-          className="absolute inset-0 w-full h-full"
+          className="absolute inset-0 w-full h-full touch-manipulation"
           aria-label="Mapa interactivo de los departamentos de Colombia"
           role="img"
         >
@@ -72,17 +126,23 @@ export default function ColombiaInteractiveMap({ mapSrc }: ColombiaInteractiveMa
                 role="button"
                 tabIndex={0}
                 aria-label={`${dept.name}: ${dept.educationalMessage}`}
-                onMouseEnter={() => setActiveDept(dept)}
-                onFocus={() => setActiveDept(dept)}
-                onBlur={() => setActiveDept((prev) => (prev?.id === dept.id ? null : prev))}
-                onClick={() =>
-                  setActiveDept((prev) => (prev?.id === dept.id ? null : dept))
-                }
+                onMouseEnter={() => {
+                  if (!isMobileView) {
+                    setActiveDept(dept);
+                  }
+                }}
+                onFocus={() => selectDepartmentImmediately(dept)}
+                onPointerDown={(e) => {
+                  if (e.pointerType === 'touch' || isMobileView) {
+                    selectDepartmentImmediately(dept);
+                  }
+                }}
+                onClick={() => selectDepartmentImmediately(dept)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    setActiveDept((prev) => (prev?.id === dept.id ? null : dept));
-                  } else if (e.key === 'Escape') {
+                    selectDepartmentImmediately(dept);
+                  } else if (e.key === 'Escape' && !isMobileView) {
                     setActiveDept(null);
                   }
                 }}
@@ -105,40 +165,43 @@ export default function ColombiaInteractiveMap({ mapSrc }: ColombiaInteractiveMa
         </svg>
 
         {/* Floating Educational Tooltip */}
-        {activeDept && (() => {
-          const pos = getTooltipPositionClasses(activeDept);
-          const leftPct = (activeDept.cx / COLOMBIA_MAP_WIDTH) * 100;
-          const topPct = (activeDept.cy / COLOMBIA_MAP_HEIGHT) * 100;
+        {activeDept &&
+          (() => {
+            const pos = getTooltipPositionClasses(activeDept);
+            const leftPct = (activeDept.cx / COLOMBIA_MAP_WIDTH) * 100;
+            const topPct = (activeDept.cy / COLOMBIA_MAP_HEIGHT) * 100;
 
-          return (
-            <div
-              role="status"
-              aria-live="polite"
-              className={`pointer-events-none absolute z-30 w-64 max-w-[92%] rounded-xl bg-white/95 backdrop-blur-sm border border-blue-200 shadow-lg p-3.5 transition-opacity duration-150 ${
-                pos.isHorizontalAnchored ? pos.horizontal : '-translate-x-1/2'
-              } ${pos.showBelow ? 'mt-3' : '-translate-y-full -mt-3'}`}
-              style={{
-                top: `${topPct}%`,
-                ...(pos.isHorizontalAnchored ? {} : { left: `${leftPct}%` })
-              }}
-            >
-              <p className="text-[11px] font-medium text-blue-600">
-                {activeDept.capital} <span aria-hidden="true">·</span> Colombia
-              </p>
-              <p className="text-sm font-bold text-blue-950 mt-0.5 leading-snug">
-                {activeDept.name}
-              </p>
-              <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
-                {activeDept.educationalMessage}
-              </p>
-            </div>
-          );
-        })()}
+            return (
+              <div
+                role="status"
+                aria-live="polite"
+                className={`pointer-events-none absolute z-30 w-64 max-w-[92%] rounded-xl bg-white/95 backdrop-blur-sm border border-blue-200 shadow-lg p-3.5 transition-opacity duration-150 ${
+                  pos.isHorizontalAnchored ? pos.horizontal : '-translate-x-1/2'
+                } ${pos.showBelow ? 'mt-3' : '-translate-y-full -mt-3'}`}
+                style={{
+                  top: `${topPct}%`,
+                  ...(pos.isHorizontalAnchored ? {} : { left: `${leftPct}%` }),
+                }}
+              >
+                <p className="text-[11px] font-medium text-blue-600">
+                  {activeDept.capital} <span aria-hidden="true">·</span> Colombia
+                </p>
+                <p className="text-sm font-bold text-blue-950 mt-0.5 leading-snug">
+                  {activeDept.name}
+                </p>
+                <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                  {activeDept.educationalMessage}
+                </p>
+              </div>
+            );
+          })()}
       </div>
 
       <p className="text-xs text-slate-500 text-center mt-3">
         {activeDept
           ? `${activeDept.name} · ${activeDept.capital}`
+          : isMobileView
+          ? 'Toca cualquier departamento para ver su mensaje educativo'
           : 'Acerca el puntero a cada departamento para conocer nuestro mensaje educativo'}
       </p>
     </div>

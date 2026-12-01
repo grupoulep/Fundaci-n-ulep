@@ -131,8 +131,12 @@ export default function PqrsPage() {
           <div className="relative z-10 max-w-6xl mx-auto px-6 sm:px-8 py-14 sm:py-18">
             <div className="max-w-3xl">
               <h1 className="text-3xl sm:text-5xl font-extrabold text-blue-950 tracking-tight leading-tight text-balance">
-                Sistema de PQRS
+                Sistema de{' '}
+                <span className="underline decoration-yellow-300 decoration-4 underline-offset-4">
+                  PQRS
+                </span>
               </h1>
+              <div aria-hidden="true" className="w-16 h-1 rounded-full bg-yellow-300 mt-4" />
               <p className="text-base sm:text-lg text-gray-600 mt-4 leading-relaxed max-w-2xl">
                 Radica tus peticiones, quejas, reclamos, sugerencias o felicitaciones de forma
                 formal a través de nuestros canales oficiales.
@@ -189,7 +193,7 @@ export default function PqrsPage() {
                 <form onSubmit={handleSubmit} className="space-y-5" noValidate>
 
                   <div className="pb-4 border-b border-gray-200 flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-800 flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="w-10 h-10 rounded-lg bg-yellow-50 text-yellow-500 border border-yellow-200/80 flex items-center justify-center shrink-0 mt-0.5">
                       <FileText className="w-5 h-5" />
                     </div>
                     <div>
@@ -218,7 +222,7 @@ export default function PqrsPage() {
                         htmlFor="pqrsType"
                         className="block text-xs font-semibold text-gray-700 mb-1.5"
                       >
-                        Tipo de solicitud *
+                        Tipo de solicitud <span className="text-yellow-500 font-bold">*</span>
                       </label>
                       <select
                         id="pqrsType"
@@ -239,7 +243,7 @@ export default function PqrsPage() {
                         htmlFor="relatedArea"
                         className="block text-xs font-semibold text-gray-700 mb-1.5"
                       >
-                        Área relacionada *
+                        Área relacionada <span className="text-yellow-500 font-bold">*</span>
                       </label>
                       <select
                         id="relatedArea"
@@ -263,7 +267,7 @@ export default function PqrsPage() {
                         htmlFor="pqrsFullName"
                         className="block text-xs font-semibold text-gray-700 mb-1.5"
                       >
-                        Nombre completo *
+                        Nombre completo <span className="text-yellow-500 font-bold">*</span>
                       </label>
                       <input
                         id="pqrsFullName"
@@ -301,7 +305,7 @@ export default function PqrsPage() {
                         htmlFor="pqrsEmail"
                         className="block text-xs font-semibold text-gray-700 mb-1.5"
                       >
-                        Correo electrónico *
+                        Correo electrónico <span className="text-yellow-500 font-bold">*</span>
                       </label>
                       <input
                         id="pqrsEmail"
@@ -319,7 +323,7 @@ export default function PqrsPage() {
                         htmlFor="pqrsPhone"
                         className="block text-xs font-semibold text-gray-700 mb-1.5"
                       >
-                        Teléfono / WhatsApp *
+                        Teléfono / WhatsApp <span className="text-yellow-500 font-bold">*</span>
                       </label>
                       <input
                         id="pqrsPhone"
@@ -339,7 +343,7 @@ export default function PqrsPage() {
                       htmlFor="pqrsSubject"
                       className="block text-xs font-semibold text-gray-700 mb-1.5"
                     >
-                      Asunto de la solicitud *
+                      Asunto de la solicitud <span className="text-yellow-500 font-bold">*</span>
                     </label>
                     <input
                       id="pqrsSubject"
@@ -358,7 +362,7 @@ export default function PqrsPage() {
                       htmlFor="pqrsMessage"
                       className="block text-xs font-semibold text-gray-700 mb-1.5"
                     >
-                      Descripción detallada *
+                      Descripción detallada <span className="text-yellow-500 font-bold">*</span>
                     </label>
                     <textarea
                       id="pqrsMessage"
@@ -401,7 +405,7 @@ export default function PqrsPage() {
                       className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-blue-950 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
                     >
                       {submitting ? 'Radicando solicitud...' : 'Radicar solicitud'}
-                      <ArrowRight className="w-4 h-4" />
+                      <ArrowRight className="w-4 h-4 text-yellow-300" />
                     </button>
                   </div>
                 </form>
@@ -410,36 +414,36 @@ export default function PqrsPage() {
 
             {/* Institutional Guidance Sidebar */}
             <aside className="lg:col-span-4 space-y-6">
-              <div className="bg-white rounded-2xl border border-gray-200 p-6 space-y-4">
+              <div className="bg-white rounded-2xl border border-gray-200 border-t-2 border-t-yellow-300 p-6 space-y-4">
                 <div className="flex items-center gap-2.5">
-                  <Clock className="w-5 h-5 text-blue-700 shrink-0" />
+                  <Clock className="w-5 h-5 text-yellow-500 shrink-0" />
                   <h3 className="text-base font-bold text-blue-950">Tiempos de respuesta</h3>
                 </div>
                 <ul className="space-y-2.5 text-sm text-gray-700 pt-1">
                   <li className="flex justify-between gap-3 border-b border-gray-100 pb-2">
                     <span>Peticiones generales y sugerencias</span>
-                    <span className="font-bold text-blue-950 tabular-nums shrink-0">
+                    <span className="font-bold text-blue-950 border-b-2 border-yellow-300 tabular-nums shrink-0">
                       15 días
                     </span>
                   </li>
                   <li className="flex justify-between gap-3 border-b border-gray-100 pb-2">
                     <span>Solicitud de documentos o información</span>
-                    <span className="font-bold text-blue-950 tabular-nums shrink-0">
+                    <span className="font-bold text-blue-950 border-b-2 border-yellow-300 tabular-nums shrink-0">
                       10 días
                     </span>
                   </li>
                   <li className="flex justify-between gap-3">
                     <span>Consultas y reclamos Habeas Data</span>
-                    <span className="font-bold text-blue-950 tabular-nums shrink-0">
+                    <span className="font-bold text-blue-950 border-b-2 border-yellow-300 tabular-nums shrink-0">
                       10–15 días
                     </span>
                   </li>
                 </ul>
               </div>
 
-              <div className="bg-white rounded-2xl border border-gray-200 p-6 space-y-4">
+              <div className="bg-white rounded-2xl border border-gray-200 border-t-2 border-t-yellow-300 p-6 space-y-4">
                 <div className="flex items-center gap-2.5">
-                  <ShieldCheck className="w-5 h-5 text-blue-700 shrink-0" />
+                  <ShieldCheck className="w-5 h-5 text-yellow-500 shrink-0" />
                   <h3 className="text-base font-bold text-blue-950">Canales oficiales</h3>
                 </div>
                 <ul className="space-y-3 text-sm text-gray-600">

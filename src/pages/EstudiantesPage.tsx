@@ -172,8 +172,17 @@ export default function EstudiantesPage() {
             {/* Right Side: Campus Virtual Message */}
             <div className="lg:col-span-7 text-center lg:text-left">
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-blue-950 tracking-tight leading-tight text-balance">
-                Tu Campus Virtual: aprende a tu ritmo, sin barreras ni distancias
+                Tu{' '}
+                <span className="text-blue-700 underline decoration-yellow-300 decoration-4 underline-offset-4">
+                  Campus Virtual
+                </span>
+                <span className="text-yellow-500">:</span> aprende a tu ritmo, sin barreras ni
+                distancias
               </h1>
+              <div
+                aria-hidden="true"
+                className="w-16 h-1 rounded-full bg-yellow-300 mt-4 mx-auto lg:mx-0"
+              />
               <p className="text-base sm:text-lg text-gray-600 mt-5 leading-relaxed max-w-2xl mx-auto lg:mx-0">
                 Accede a un entorno académico moderno diseñado para acompañar tu crecimiento
                 profesional. En el Campus Virtual de Fundación ULEP encuentras tus aulas en línea,
@@ -188,7 +197,7 @@ export default function EstudiantesPage() {
                   className="group inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-blue-950 hover:bg-blue-800 text-white text-sm font-semibold transition-all duration-200 active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                 >
                   <span>Ingresar al Campus Virtual</span>
-                  <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
+                  <ArrowRight className="w-4 h-4 text-yellow-300 transition-transform duration-200 group-hover:translate-x-1" />
                 </button>
               </div>
             </div>
@@ -209,16 +218,25 @@ export default function EstudiantesPage() {
           <div className="relative z-10 max-w-6xl mx-auto px-6 sm:px-8">
             {/* Header + Search & Filter Controls */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 mb-10">
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-blue-950 tracking-tight">
-                Cursos Disponibles
-              </h2>
+              <div>
+                <h2 className="text-3xl sm:text-4xl font-extrabold text-blue-950 tracking-tight">
+                  Cursos{' '}
+                  <span className="underline decoration-yellow-300 decoration-4 underline-offset-4">
+                    Disponibles
+                  </span>
+                </h2>
+                <div
+                  aria-hidden="true"
+                  className="w-14 h-1 rounded-full bg-yellow-300 mt-2.5"
+                />
+              </div>
 
               <div className="flex items-center gap-2.5 w-full md:w-auto">
                 {/* Simple Search Input */}
                 <div className="relative flex-1 md:w-72">
                   <Search
                     aria-hidden="true"
-                    className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-4 h-4 text-yellow-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   />
                   <input
                     type="text"
@@ -251,12 +269,20 @@ export default function EstudiantesPage() {
                     className={`inline-flex items-center justify-center gap-2 h-[42px] px-3.5 rounded-lg border text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                       filterOpen || selectedCategories.length > 0
                         ? 'bg-blue-950 border-blue-950 text-white'
-                        : 'bg-white border-gray-300 text-blue-950 hover:border-blue-600'
+                        : 'bg-white border-gray-300 text-blue-950 hover:border-yellow-400'
                     }`}
                   >
-                    <SlidersHorizontal className="w-4 h-4" />
+                    <SlidersHorizontal
+                      className={`w-4 h-4 ${
+                        filterOpen || selectedCategories.length > 0
+                          ? 'text-yellow-300'
+                          : 'text-yellow-500'
+                      }`}
+                    />
                     {selectedCategories.length > 0 && (
-                      <span className="text-xs tabular-nums">{selectedCategories.length}</span>
+                      <span className="text-xs text-yellow-200 tabular-nums">
+                        {selectedCategories.length}
+                      </span>
                     )}
                   </button>
 
@@ -322,13 +348,13 @@ export default function EstudiantesPage() {
                 {filteredCourses.map((course) => (
                   <article
                     key={course.id}
-                    className="bg-white rounded-xl border border-gray-200 overflow-hidden flex flex-col justify-between transition-colors hover:border-blue-300"
+                    className="bg-white rounded-xl border border-gray-200 overflow-hidden flex flex-col justify-between transition-colors hover:border-yellow-300"
                   >
                     {/* 2:3 Portrait Course Cover */}
                     <div className="w-full aspect-[2/3] bg-blue-50 overflow-hidden">
                       {failedCourseImages[course.id] ? (
                         <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center">
-                          <BookOpen className="w-8 h-8 text-blue-700 mb-2" />
+                          <BookOpen className="w-8 h-8 text-yellow-500 mb-2" />
                           <span className="text-xs font-semibold text-blue-950">
                             {course.name}
                           </span>
@@ -451,7 +477,7 @@ export default function EstudiantesPage() {
                       htmlFor="studentName"
                       className="block text-xs font-semibold text-gray-700 mb-1"
                     >
-                      Nombre completo *
+                      Nombre completo <span className="text-yellow-500">*</span>
                     </label>
                     <input
                       id="studentName"
@@ -469,7 +495,7 @@ export default function EstudiantesPage() {
                       htmlFor="studentEmail"
                       className="block text-xs font-semibold text-gray-700 mb-1"
                     >
-                      Correo electrónico *
+                      Correo electrónico <span className="text-yellow-500">*</span>
                     </label>
                     <input
                       id="studentEmail"
@@ -487,7 +513,7 @@ export default function EstudiantesPage() {
                       htmlFor="studentPhone"
                       className="block text-xs font-semibold text-gray-700 mb-1"
                     >
-                      Teléfono / WhatsApp *
+                      Teléfono / WhatsApp <span className="text-yellow-500">*</span>
                     </label>
                     <input
                       id="studentPhone"

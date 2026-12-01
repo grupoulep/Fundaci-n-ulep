@@ -370,7 +370,7 @@ export function FaqAccordionContent() {
     <div className="space-y-10">
       {faqCategories.map((category) => (
         <div key={category.title}>
-          <h2 className="text-lg sm:text-xl font-extrabold text-blue-950 tracking-tight pb-3 border-b-2 border-blue-950 mb-4">
+          <h2 className="text-lg sm:text-xl font-extrabold text-blue-950 tracking-tight pb-3 border-b-2 border-yellow-300 mb-4">
             {category.title}
           </h2>
 
@@ -386,11 +386,12 @@ export function FaqAccordionContent() {
                     aria-expanded={isOpen}
                     aria-controls={panelId}
                     onClick={() => toggleFaq(item.id)}
-                    className="w-full py-4 sm:py-5 px-2 sm:px-3 flex items-center justify-between gap-4 text-left hover:bg-gray-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-lg"
+                    className="w-full py-4 sm:py-5 px-2 sm:px-3 flex items-center justify-between gap-4 text-left hover:bg-yellow-50/40 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-lg"
                   >
                     <span className="flex items-baseline gap-3">
-                      <span className="text-xs font-bold text-blue-700 tabular-nums shrink-0">
-                        {item.number}.
+                      <span className="text-xs font-bold text-blue-950 border-b-2 border-yellow-300 pb-0.5 tabular-nums shrink-0">
+                        {item.number}
+                        <span className="text-yellow-500">.</span>
                       </span>
                       <span className="text-sm sm:text-base font-bold text-blue-950 leading-snug">
                         {item.question}
@@ -398,8 +399,8 @@ export function FaqAccordionContent() {
                     </span>
                     <ChevronDown
                       aria-hidden="true"
-                      className={`w-5 h-5 text-blue-800 shrink-0 transition-transform duration-200 ${
-                        isOpen ? 'rotate-180' : ''
+                      className={`w-5 h-5 shrink-0 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180 text-yellow-500' : 'text-blue-800'
                       }`}
                     />
                   </button>
@@ -439,8 +440,12 @@ export default function PreguntasFrecuentesPage() {
           <div className="relative z-10 max-w-6xl mx-auto px-6 sm:px-8 py-14 sm:py-18">
             <div className="max-w-3xl">
               <h1 className="text-3xl sm:text-5xl font-extrabold text-blue-950 tracking-tight leading-tight text-balance">
-                Preguntas Frecuentes
+                Preguntas{' '}
+                <span className="underline decoration-yellow-300 decoration-4 underline-offset-4">
+                  Frecuentes
+                </span>
               </h1>
+              <div aria-hidden="true" className="w-16 h-1 rounded-full bg-yellow-300 mt-4" />
               <p className="text-base sm:text-lg text-gray-600 mt-4 leading-relaxed max-w-2xl">
                 Consulta respuestas rápidas sobre nuestra Fundación, programas, voluntariado,
                 alianzas y canales oficiales de atención.

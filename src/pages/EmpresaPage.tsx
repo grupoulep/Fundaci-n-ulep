@@ -153,11 +153,21 @@ export default function EmpresaPage() {
           <div className="relative z-10 max-w-6xl mx-auto px-6 sm:px-8 py-14 sm:py-20">
             <div className="max-w-3xl">
               <p className="text-sm font-semibold text-blue-700 tracking-wide mb-3">
-                Fundación ULEP · Portal Empresarial
+                <span aria-hidden="true" className="inline-block w-4 h-0.5 bg-yellow-400 align-middle mr-2" />
+                Fundación ULEP{' '}
+                <span aria-hidden="true" className="text-yellow-500 font-bold">
+                  ·
+                </span>{' '}
+                Portal Empresarial
               </p>
               <h1 className="text-3xl sm:text-5xl font-extrabold text-blue-950 tracking-tight leading-tight text-balance">
-                Bienvenidos al convenio que impulsa a su empresa y transforma vidas
+                Bienvenidos al convenio que{' '}
+                <span className="underline decoration-yellow-300 decoration-4 underline-offset-4">
+                  impulsa a su empresa
+                </span>{' '}
+                <span className="text-yellow-500">y</span> transforma vidas
               </h1>
+              <div aria-hidden="true" className="w-16 h-1 rounded-full bg-yellow-300 mt-4" />
               <p className="text-base sm:text-lg text-gray-600 mt-5 leading-relaxed max-w-2xl">
                 Únase a la red de empresas aliadas de Fundación ULEP. Acceda a beneficios exclusivos en formación, incorpore talento calificado y participe activamente en nuestros proyectos educativos y sociales con respaldo institucional garantizado.
               </p>
@@ -169,7 +179,7 @@ export default function EmpresaPage() {
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-blue-950 hover:bg-blue-800 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                 >
                   Unirme al convenio ahora
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-4 h-4 text-yellow-300" />
                 </button>
                 <a
                   href="#beneficios"
@@ -192,7 +202,13 @@ export default function EmpresaPage() {
         <section id="beneficios" className="scroll-mt-24 max-w-6xl mx-auto px-6 sm:px-8 py-16">
           <div className="max-w-2xl mb-10">
             <p className="text-xs font-semibold text-blue-700 tracking-wide mb-2">
-              01 · Ventajas para su organización
+              <span className="text-blue-950 font-bold tabular-nums border-b-2 border-yellow-300 pb-0.5">
+                01
+              </span>{' '}
+              <span aria-hidden="true" className="text-yellow-500 font-bold">
+                ·
+              </span>{' '}
+              Ventajas para su organización
             </p>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-blue-950 tracking-tight text-balance">
               Beneficios de ser parte del convenio
@@ -203,22 +219,31 @@ export default function EmpresaPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {agreementBenefits.map(({ title, description, icon: Icon }) => (
-              <div
-                key={title}
-                className="bg-white rounded-xl border border-gray-200 p-7 flex flex-col justify-between transition-colors hover:border-blue-300"
-              >
-                <div>
-                  <div className="w-11 h-11 rounded-lg bg-blue-50 text-blue-800 flex items-center justify-center mb-5">
-                    <Icon className="w-5 h-5" />
+            {agreementBenefits.map(({ key, title, description, icon: Icon }) => {
+              const isWarmAccent = key === 'grad' || key === 'award' || key === 'handshake';
+              return (
+                <div
+                  key={title}
+                  className="bg-white rounded-xl border border-gray-200 p-7 flex flex-col justify-between transition-colors hover:border-yellow-300"
+                >
+                  <div>
+                    <div
+                      className={`w-11 h-11 rounded-lg flex items-center justify-center mb-5 ${
+                        isWarmAccent
+                          ? 'bg-yellow-50 text-yellow-500 border border-yellow-200/80'
+                          : 'bg-blue-50 text-blue-800'
+                      }`}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <h3 className="text-lg font-bold text-blue-950 mb-2.5 leading-snug">
+                      {title}
+                    </h3>
+                    <p className="text-sm text-gray-600 leading-relaxed">{description}</p>
                   </div>
-                  <h3 className="text-lg font-bold text-blue-950 mb-2.5 leading-snug">
-                    {title}
-                  </h3>
-                  <p className="text-sm text-gray-600 leading-relaxed">{description}</p>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
 
@@ -242,7 +267,13 @@ export default function EmpresaPage() {
           <div className="relative z-10 max-w-6xl mx-auto px-6 sm:px-8">
             <div className="max-w-2xl mb-10">
               <p className="text-xs font-semibold text-blue-700 tracking-wide mb-2">
-                02 · Impacto compartido
+                <span className="text-blue-950 font-bold tabular-nums border-b-2 border-yellow-300 pb-0.5">
+                  02
+                </span>{' '}
+                <span aria-hidden="true" className="text-yellow-500 font-bold">
+                  ·
+                </span>{' '}
+                Impacto compartido
               </p>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-blue-950 tracking-tight text-balance">
                 Únase a nuestros proyectos vigentes
@@ -256,14 +287,19 @@ export default function EmpresaPage() {
               {activeProjects.map((project) => (
                 <div
                   key={project.index}
-                  className="bg-gray-50 rounded-xl border border-gray-200 p-7 flex flex-col justify-between transition-colors hover:border-blue-300"
+                  className="bg-gray-50 rounded-xl border border-gray-200 p-7 flex flex-col justify-between transition-colors hover:border-yellow-300"
                 >
                   <div>
                     <div className="flex items-center gap-2 text-xs text-gray-500 mb-2">
                       <span className="font-bold text-blue-700 tabular-nums">
-                        Proyecto {project.index}
+                        Proyecto{' '}
+                        <span className="text-blue-950 underline decoration-yellow-300 decoration-2 underline-offset-2">
+                          {project.index}
+                        </span>
                       </span>
-                      <span aria-hidden="true">·</span>
+                      <span aria-hidden="true" className="text-yellow-500 font-bold">
+                        ·
+                      </span>
                       <span>{project.scope}</span>
                     </div>
                     <h3 className="text-xl font-bold text-blue-950 leading-snug mb-2.5">
@@ -276,10 +312,10 @@ export default function EmpresaPage() {
                     <button
                       type="button"
                       onClick={() => handleSelectAndScroll(project.formType)}
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-900 hover:text-blue-600 transition-colors cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-900 hover:text-blue-700 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       Unir mi empresa a este proyecto
-                      <ArrowRight className="w-4 h-4" />
+                      <ArrowRight className="w-4 h-4 text-yellow-500" />
                     </button>
                   </div>
                 </div>
@@ -293,7 +329,13 @@ export default function EmpresaPage() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
             <div className="max-w-2xl">
               <p className="text-xs font-semibold text-blue-700 tracking-wide mb-2">
-                03 · Confianza y transparencia
+                <span className="text-blue-950 font-bold tabular-nums border-b-2 border-yellow-300 pb-0.5">
+                  03
+                </span>{' '}
+                <span aria-hidden="true" className="text-yellow-500 font-bold">
+                  ·
+                </span>{' '}
+                Confianza y transparencia
               </p>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-blue-950 tracking-tight text-balance">
                 Garantías que respaldan su alianza
@@ -303,16 +345,25 @@ export default function EmpresaPage() {
               </p>
             </div>
             <div className="inline-flex items-center gap-2 text-sm font-semibold text-blue-950 shrink-0">
-              <ShieldCheck className="w-5 h-5 text-blue-700" />
-              <span className="tabular-nums">NIT {org.nit} · Popayán, Cauca</span>
+              <ShieldCheck className="w-5 h-5 text-yellow-500" />
+              <span className="tabular-nums">
+                NIT {org.nit}{' '}
+                <span aria-hidden="true" className="text-yellow-500 font-bold">
+                  ·
+                </span>{' '}
+                Popayán, Cauca
+              </span>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {institutionalGuarantees.map((item) => (
-              <div key={item.number} className="pt-5 border-t-2 border-blue-900">
+              <div key={item.number} className="pt-5 border-t-2 border-yellow-300">
                 <p className="text-xs font-bold text-blue-700 tabular-nums mb-2">
-                  Garantía {item.number}
+                  Garantía{' '}
+                  <span className="text-blue-950 underline decoration-yellow-300 decoration-2 underline-offset-2">
+                    {item.number}
+                  </span>
                 </p>
                 <h3 className="text-base font-bold text-blue-950 mb-2">{item.title}</h3>
                 <p className="text-sm text-gray-600 leading-relaxed">{item.description}</p>
@@ -328,7 +379,7 @@ export default function EmpresaPage() {
         >
           <div className="max-w-4xl mx-auto px-6 sm:px-8">
             {/* Persuasive Callout Banner */}
-            <div className="relative overflow-hidden bg-blue-950 text-white rounded-2xl p-8 sm:p-10 mb-10 text-center">
+            <div className="relative overflow-hidden bg-blue-950 text-white rounded-2xl border border-yellow-300/35 p-8 sm:p-10 mb-10 text-center">
               <img
                 src={withBase(media.patternBg)}
                 alt=""
@@ -342,12 +393,14 @@ export default function EmpresaPage() {
                 className="pointer-events-none select-none hidden sm:block absolute right-0 top-1/2 -translate-y-1/2 h-[140%] w-auto max-w-none object-contain -scale-x-100 grayscale invert mix-blend-screen opacity-[0.22]"
               />
               <div className="relative z-10">
-                <p className="text-xs font-semibold text-sky-300 tracking-wide mb-2">
+                <p className="text-xs font-semibold text-yellow-300 tracking-wide mb-2">
                   Dé el siguiente paso hoy
                 </p>
                 <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-balance">
-                  Convierta a su empresa en aliada de Fundación ULEP
+                  Convierta a su empresa en aliada de Fundación{' '}
+                  <span className="text-yellow-300">ULEP</span>
                 </h2>
+                <div aria-hidden="true" className="w-12 h-1 rounded-full bg-yellow-300 mx-auto mt-3" />
                 <p className="text-sm sm:text-base text-blue-100/90 mt-3 max-w-2xl mx-auto leading-relaxed">
                   Vincularse al convenio es ágil y sin costo de inscripción. Diligencie el siguiente formulario y nuestro equipo se comunicará con usted para estructurar una alianza a la medida de su organización.
                 </p>
@@ -416,7 +469,7 @@ export default function EmpresaPage() {
                         htmlFor="companyName"
                         className="block text-xs font-semibold text-gray-700 mb-1.5"
                       >
-                        Razón social / Empresa *
+                        Razón social / Empresa <span className="text-yellow-500 font-bold">*</span>
                       </label>
                       <input
                         id="companyName"
@@ -454,7 +507,7 @@ export default function EmpresaPage() {
                         htmlFor="contactName"
                         className="block text-xs font-semibold text-gray-700 mb-1.5"
                       >
-                        Nombre de contacto *
+                        Nombre de contacto <span className="text-yellow-500 font-bold">*</span>
                       </label>
                       <input
                         id="contactName"
@@ -492,7 +545,7 @@ export default function EmpresaPage() {
                         htmlFor="email"
                         className="block text-xs font-semibold text-gray-700 mb-1.5"
                       >
-                        Correo electrónico corporativo *
+                        Correo electrónico corporativo <span className="text-yellow-500 font-bold">*</span>
                       </label>
                       <input
                         id="email"
@@ -510,7 +563,7 @@ export default function EmpresaPage() {
                         htmlFor="phone"
                         className="block text-xs font-semibold text-gray-700 mb-1.5"
                       >
-                        Teléfono / WhatsApp *
+                        Teléfono / WhatsApp <span className="text-yellow-500 font-bold">*</span>
                       </label>
                       <input
                         id="phone"
@@ -530,7 +583,7 @@ export default function EmpresaPage() {
                       htmlFor="requestType"
                       className="block text-xs font-semibold text-gray-700 mb-1.5"
                     >
-                      Tipo de alianza, convenio o proyecto *
+                      Tipo de alianza, convenio o proyecto <span className="text-yellow-500 font-bold">*</span>
                     </label>
                     <select
                       id="requestType"
@@ -593,7 +646,7 @@ export default function EmpresaPage() {
                       className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-blue-950 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
                     >
                       {submitting ? 'Enviando solicitud...' : 'Enviar solicitud empresarial'}
-                      <ArrowRight className="w-4 h-4" />
+                      <ArrowRight className="w-4 h-4 text-yellow-300" />
                     </button>
                   </div>
                 </form>

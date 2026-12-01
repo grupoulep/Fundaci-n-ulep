@@ -160,7 +160,7 @@ export default function PqrsInlinePanel() {
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
 
             <div className="pb-4 border-b border-gray-200 flex items-start gap-3">
-              <div className="w-10 h-10 rounded-lg bg-yellow-50 text-yellow-500 border border-yellow-200/80 flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-10 h-10 rounded-lg bg-sky-50 text-sky-600 border border-sky-200/80 flex items-center justify-center shrink-0 mt-0.5">
                 <FileText className="w-5 h-5" />
               </div>
               <div>
@@ -189,7 +189,7 @@ export default function PqrsInlinePanel() {
                   htmlFor="inlinePqrsType"
                   className="block text-xs font-semibold text-gray-700 mb-1.5"
                 >
-                  Tipo de solicitud <span className="text-yellow-500 font-bold">*</span>
+                  Tipo de solicitud <span className="text-sky-500 font-bold">*</span>
                 </label>
                 <select
                   id="inlinePqrsType"
@@ -210,7 +210,7 @@ export default function PqrsInlinePanel() {
                   htmlFor="inlineRelatedArea"
                   className="block text-xs font-semibold text-gray-700 mb-1.5"
                 >
-                  Área relacionada <span className="text-yellow-500 font-bold">*</span>
+                  Área relacionada <span className="text-sky-500 font-bold">*</span>
                 </label>
                 <select
                   id="inlineRelatedArea"
@@ -234,7 +234,7 @@ export default function PqrsInlinePanel() {
                   htmlFor="inlinePqrsFullName"
                   className="block text-xs font-semibold text-gray-700 mb-1.5"
                 >
-                  Nombre completo <span className="text-yellow-500 font-bold">*</span>
+                  Nombre completo <span className="text-sky-500 font-bold">*</span>
                 </label>
                 <input
                   id="inlinePqrsFullName"
@@ -272,7 +272,7 @@ export default function PqrsInlinePanel() {
                   htmlFor="inlinePqrsEmail"
                   className="block text-xs font-semibold text-gray-700 mb-1.5"
                 >
-                  Correo electrónico <span className="text-yellow-500 font-bold">*</span>
+                  Correo electrónico <span className="text-sky-500 font-bold">*</span>
                 </label>
                 <input
                   id="inlinePqrsEmail"
@@ -290,7 +290,7 @@ export default function PqrsInlinePanel() {
                   htmlFor="inlinePqrsPhone"
                   className="block text-xs font-semibold text-gray-700 mb-1.5"
                 >
-                  Teléfono / WhatsApp <span className="text-yellow-500 font-bold">*</span>
+                  Teléfono / WhatsApp <span className="text-sky-500 font-bold">*</span>
                 </label>
                 <input
                   id="inlinePqrsPhone"
@@ -310,7 +310,7 @@ export default function PqrsInlinePanel() {
                 htmlFor="inlinePqrsSubject"
                 className="block text-xs font-semibold text-gray-700 mb-1.5"
               >
-                Asunto de la solicitud <span className="text-yellow-500 font-bold">*</span>
+                Asunto de la solicitud <span className="text-sky-500 font-bold">*</span>
               </label>
               <input
                 id="inlinePqrsSubject"
@@ -329,7 +329,7 @@ export default function PqrsInlinePanel() {
                 htmlFor="inlinePqrsMessage"
                 className="block text-xs font-semibold text-gray-700 mb-1.5"
               >
-                Descripción detallada <span className="text-yellow-500 font-bold">*</span>
+                Descripción detallada <span className="text-sky-500 font-bold">*</span>
               </label>
               <textarea
                 id="inlinePqrsMessage"
@@ -371,7 +371,7 @@ export default function PqrsInlinePanel() {
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer"
               >
                 {submitting ? 'Radicando solicitud...' : 'Radicar solicitud'}
-                <ArrowRight className="w-4 h-4 text-yellow-300" />
+                <ArrowRight className="w-4 h-4 text-sky-300" />
               </button>
             </div>
           </form>
@@ -379,36 +379,36 @@ export default function PqrsInlinePanel() {
       </div>
 
       <aside className="lg:col-span-4 space-y-4">
-        <div className="bg-gray-50 rounded-xl border border-gray-200 border-t-2 border-t-yellow-300 p-5 space-y-3">
+        <div className="bg-gray-50 rounded-xl border border-gray-200 border-t-2 border-t-sky-400 p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-yellow-500 shrink-0" />
+            <Clock className="w-4 h-4 text-sky-500 shrink-0" />
             <h3 className="text-sm font-bold text-blue-950">Tiempos de respuesta</h3>
           </div>
           <ul className="space-y-2 text-xs text-gray-700">
             <li className="flex justify-between gap-2 border-b border-gray-200 pb-1.5">
               <span>Peticiones generales y sugerencias</span>
-              <span className="font-bold text-blue-950 border-b-2 border-yellow-300 tabular-nums shrink-0">
+              <span className="font-bold text-blue-950 border-b-2 border-sky-300 tabular-nums shrink-0">
                 15 días
               </span>
             </li>
             <li className="flex justify-between gap-2 border-b border-gray-200 pb-1.5">
               <span>Documentos o información</span>
-              <span className="font-bold text-blue-950 border-b-2 border-yellow-300 tabular-nums shrink-0">
+              <span className="font-bold text-blue-950 border-b-2 border-sky-300 tabular-nums shrink-0">
                 10 días
               </span>
             </li>
             <li className="flex justify-between gap-2">
               <span>Consultas y reclamos Habeas Data</span>
-              <span className="font-bold text-blue-950 border-b-2 border-yellow-300 tabular-nums shrink-0">
+              <span className="font-bold text-blue-950 border-b-2 border-sky-300 tabular-nums shrink-0">
                 10–15 días
               </span>
             </li>
           </ul>
         </div>
 
-        <div className="bg-gray-50 rounded-xl border border-gray-200 border-t-2 border-t-yellow-300 p-5 space-y-3">
+        <div className="bg-gray-50 rounded-xl border border-gray-200 border-t-2 border-t-sky-400 p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-yellow-500 shrink-0" />
+            <ShieldCheck className="w-4 h-4 text-sky-500 shrink-0" />
             <h3 className="text-sm font-bold text-blue-950">Canales oficiales</h3>
           </div>
           <ul className="space-y-2.5 text-xs text-gray-600">

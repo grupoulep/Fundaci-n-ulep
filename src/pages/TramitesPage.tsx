@@ -98,7 +98,7 @@ function PublicConsultaPagosPanel({
   return (
     <div className="max-w-2xl mx-auto space-y-6 py-2">
       <div className="text-center space-y-3">
-        <div className="w-12 h-12 rounded-xl bg-yellow-50 text-yellow-500 border border-yellow-200/80 flex items-center justify-center mx-auto">
+        <div className="w-12 h-12 rounded-xl bg-sky-50 text-sky-600 border border-sky-200/80 flex items-center justify-center mx-auto">
           <ReceiptText className="w-6 h-6" />
         </div>
         <h2 className="text-xl sm:text-2xl font-bold text-blue-950">Consulta de Pagos</h2>
@@ -149,7 +149,7 @@ function PublicConsultaPagosPanel({
             disabled={loading}
             className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Search className="w-4 h-4 text-yellow-300" />
+            <Search className="w-4 h-4 text-sky-300" />
             <span>{loading ? 'Consultando...' : 'Consultar pago'}</span>
           </button>
         </div>
@@ -251,7 +251,7 @@ function PublicConsultaPagosPanel({
         </div>
         <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
           <div className="flex items-center gap-2 text-xs font-semibold text-blue-950">
-            <Phone className="w-4 h-4 text-yellow-500" />
+            <Phone className="w-4 h-4 text-sky-500" />
             Teléfono de atención
           </div>
           <p className="mt-1 text-xs text-gray-700 tabular-nums">{phoneMain}</p>
@@ -302,7 +302,7 @@ function PublicPazYSalvoPanel({
   return (
     <div className="max-w-3xl mx-auto space-y-6 py-2">
       <div className="text-center space-y-3">
-        <div className="w-12 h-12 rounded-xl bg-yellow-50 text-yellow-500 border border-yellow-200/80 flex items-center justify-center mx-auto">
+        <div className="w-12 h-12 rounded-xl bg-sky-50 text-sky-600 border border-sky-200/80 flex items-center justify-center mx-auto">
           <FileCheck2 className="w-6 h-6" />
         </div>
         <h2 className="text-xl sm:text-2xl font-bold text-blue-950">Paz y Salvo</h2>
@@ -356,7 +356,7 @@ function PublicPazYSalvoPanel({
             disabled={loading}
             className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Search className="w-4 h-4 text-yellow-300" />
+            <Search className="w-4 h-4 text-sky-300" />
             <span>{loading ? 'Consultando...' : 'Consultar Paz y Salvo'}</span>
           </button>
         </div>
@@ -427,7 +427,7 @@ function PublicPazYSalvoPanel({
                             rel="noopener noreferrer"
                             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold transition-colors shrink-0 whitespace-nowrap"
                           >
-                            <Download className="w-4 h-4 text-yellow-300" />
+                            <Download className="w-4 h-4 text-sky-300" />
                             <span>Descargar Paz y Salvo</span>
                           </a>
                         )}
@@ -472,7 +472,7 @@ function PublicPazYSalvoPanel({
         </div>
         <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
           <div className="flex items-center gap-2 text-xs font-semibold text-blue-950">
-            <Phone className="w-4 h-4 text-yellow-500" />
+            <Phone className="w-4 h-4 text-sky-500" />
             Línea de atención
           </div>
           <p className="mt-1 text-xs text-gray-700 tabular-nums">{phoneMain}</p>
@@ -526,8 +526,8 @@ export default function TramitesPage() {
   const getButtonClassName = (panelId: TramitesPanelId) =>
     `group flex items-center justify-center rounded-xl border ${
       activePanel === panelId
-        ? 'border-yellow-400 bg-yellow-50/60 ring-2 ring-yellow-200/70'
-        : 'border-blue-200 bg-white hover:border-yellow-300 hover:bg-yellow-50/40'
+        ? 'border-sky-400 bg-sky-50/70 ring-2 ring-sky-200/80'
+        : 'border-blue-200 bg-white hover:border-sky-400 hover:bg-sky-50/50'
     } shadow-sm hover:shadow-md transition-all px-4 cursor-pointer`;
 
   return (
@@ -548,11 +548,11 @@ export default function TramitesPage() {
         <div className="relative z-10 w-[calc(100%-1cm)] max-w-5xl mx-auto py-16 sm:py-24">
           <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
             <h1 className="text-3xl sm:text-4xl font-extrabold text-blue-950 tracking-tight text-balance">
-              Trámites <span className="text-yellow-500">y</span> Servicios en Línea
+              Trámites <span className="text-sky-500">y</span> Servicios en Línea
             </h1>
             <div
               aria-hidden="true"
-              className="w-16 h-1 rounded-full bg-yellow-300 mx-auto mt-3"
+              className="w-16 h-1 rounded-full bg-gradient-to-r from-sky-300 to-blue-500 mx-auto mt-3"
             />
             <p className="text-base sm:text-lg text-gray-600 mt-3 leading-relaxed">
               Consulta tus pagos, solicita tu paz y salvo, apoya con donaciones, radica
@@ -577,9 +577,9 @@ export default function TramitesPage() {
               style={{ height: '96px' }}
             >
               <div className="flex items-center gap-3 mx-auto text-center sm:text-left">
-                <ReceiptText className="w-6 h-6 text-yellow-500 group-hover:text-yellow-400 transition-colors flex-shrink-0" />
+                <ReceiptText className="w-6 h-6 text-sky-500 group-hover:text-blue-600 transition-colors flex-shrink-0" />
                 <span className="flex flex-col leading-tight">
-                  <span className="text-xs font-semibold text-blue-700 tracking-wider">
+                  <span className="text-xs font-semibold text-sky-600 tracking-wider">
                     CONSULTA DE
                   </span>
                   <span className="text-lg font-black text-blue-950 uppercase tracking-wide mt-0.5">
@@ -598,13 +598,13 @@ export default function TramitesPage() {
               style={{ height: '96px' }}
             >
               <div className="flex items-center gap-3 mx-auto text-center sm:text-left">
-                <FileCheck2 className="w-6 h-6 text-yellow-500 group-hover:text-yellow-400 transition-colors flex-shrink-0" />
+                <FileCheck2 className="w-6 h-6 text-sky-500 group-hover:text-blue-600 transition-colors flex-shrink-0" />
                 <span className="flex flex-col leading-tight">
-                  <span className="text-xs font-semibold text-blue-700 tracking-wider">
+                  <span className="text-xs font-semibold text-sky-600 tracking-wider">
                     SOLICITA TU
                   </span>
                   <span className="text-lg font-black text-blue-950 uppercase tracking-wide mt-0.5">
-                    PAZ <span className="text-yellow-500">Y</span> SALVO
+                    PAZ <span className="text-sky-500">Y</span> SALVO
                   </span>
                 </span>
               </div>
@@ -619,9 +619,9 @@ export default function TramitesPage() {
               style={{ height: '96px' }}
             >
               <div className="flex items-center gap-3 mx-auto text-center sm:text-left">
-                <HeartHandshake className="w-6 h-6 text-yellow-500 group-hover:text-yellow-400 transition-colors flex-shrink-0" />
+                <HeartHandshake className="w-6 h-6 text-sky-500 group-hover:text-blue-600 transition-colors flex-shrink-0" />
                 <span className="flex flex-col leading-tight">
-                  <span className="text-xs font-semibold text-blue-700 tracking-wider">
+                  <span className="text-xs font-semibold text-sky-600 tracking-wider">
                     APOYA CON
                   </span>
                   <span className="text-lg font-black text-blue-950 uppercase tracking-wide mt-0.5">
@@ -640,9 +640,9 @@ export default function TramitesPage() {
               style={{ height: '96px' }}
             >
               <div className="flex items-center gap-3 mx-auto text-center sm:text-left">
-                <FileText className="w-6 h-6 text-yellow-500 group-hover:text-yellow-400 transition-colors flex-shrink-0" />
+                <FileText className="w-6 h-6 text-sky-500 group-hover:text-blue-600 transition-colors flex-shrink-0" />
                 <span className="flex flex-col leading-tight">
-                  <span className="text-xs font-semibold text-blue-700 tracking-wider">
+                  <span className="text-xs font-semibold text-sky-600 tracking-wider">
                     DILIGENCIA TU
                   </span>
                   <span className="text-lg font-black text-blue-950 uppercase tracking-wide mt-0.5">
@@ -661,9 +661,9 @@ export default function TramitesPage() {
               style={{ height: '96px' }}
             >
               <div className="flex items-center gap-3 mx-auto text-center sm:text-left">
-                <HelpCircle className="w-6 h-6 text-yellow-500 group-hover:text-yellow-400 transition-colors flex-shrink-0" />
+                <HelpCircle className="w-6 h-6 text-sky-500 group-hover:text-blue-600 transition-colors flex-shrink-0" />
                 <span className="flex flex-col leading-tight">
-                  <span className="text-xs font-semibold text-blue-700 tracking-wider">
+                  <span className="text-xs font-semibold text-sky-600 tracking-wider">
                     PREGUNTAS
                   </span>
                   <span className="text-lg font-black text-blue-950 uppercase tracking-wide mt-0.5">
@@ -677,7 +677,7 @@ export default function TramitesPage() {
           {activePanel && (
             <div
               ref={panelContainerRef}
-              className="mt-8 h-[1250px] overflow-y-auto rounded-2xl border border-blue-200 border-t-2 border-t-yellow-300 bg-white p-6 sm:p-8 shadow-sm relative"
+              className="mt-8 h-[1250px] overflow-y-auto rounded-2xl border border-blue-200 border-t-2 border-t-sky-400 bg-white p-6 sm:p-8 shadow-sm relative"
             >
               <button
                 type="button"
@@ -708,7 +708,7 @@ export default function TramitesPage() {
 
               {activePanel === 'donaciones' && (
                 <div className="max-w-2xl mx-auto text-center space-y-5 py-2">
-                  <div className="w-12 h-12 rounded-xl bg-yellow-50 text-yellow-500 border border-yellow-200/80 flex items-center justify-center mx-auto">
+                  <div className="w-12 h-12 rounded-xl bg-sky-50 text-sky-600 border border-sky-200/80 flex items-center justify-center mx-auto">
                     <HeartHandshake className="w-6 h-6" />
                   </div>
                   <h2 className="text-xl sm:text-2xl font-bold text-blue-950">
@@ -734,14 +734,14 @@ export default function TramitesPage() {
                     </div>
                     <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
                       <div className="flex items-center gap-2 text-xs font-semibold text-blue-950">
-                        <Phone className="w-4 h-4 text-yellow-500" />
+                        <Phone className="w-4 h-4 text-sky-500" />
                         Teléfono
                       </div>
                       <p className="mt-1 text-xs text-gray-700 tabular-nums">{org.phoneMain}</p>
                     </div>
                     <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
                       <div className="flex items-center gap-2 text-xs font-semibold text-blue-950">
-                        <Clock className="w-4 h-4 text-yellow-500" />
+                        <Clock className="w-4 h-4 text-sky-500" />
                         Horario
                       </div>
                       <p className="mt-1 text-xs text-gray-700">{org.schedule}</p>

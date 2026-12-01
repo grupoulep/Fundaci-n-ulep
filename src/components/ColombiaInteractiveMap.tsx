@@ -152,8 +152,8 @@ export default function ColombiaInteractiveMap({ mapSrc }: ColombiaInteractiveMa
                   <path
                     key={idx}
                     d={d}
-                    fill={isActive ? 'rgba(253, 224, 71, 0.40)' : 'rgba(255, 255, 255, 0.001)'}
-                    stroke={isActive ? '#eab308' : 'transparent'}
+                    fill={isActive ? 'rgba(56, 189, 248, 0.34)' : 'rgba(255, 255, 255, 0.001)'}
+                    stroke={isActive ? '#0284c7' : 'transparent'}
                     strokeWidth={isActive ? 3 : 0}
                     strokeLinejoin="round"
                     className="transition-all duration-150"
@@ -175,7 +175,7 @@ export default function ColombiaInteractiveMap({ mapSrc }: ColombiaInteractiveMa
               <div
                 role="status"
                 aria-live="polite"
-                className={`pointer-events-none absolute z-30 w-64 max-w-[92%] rounded-xl bg-white/95 backdrop-blur-sm border border-yellow-300 border-t-2 border-t-yellow-400 shadow-lg p-3.5 transition-opacity duration-150 ${
+                className={`pointer-events-none absolute z-30 w-64 max-w-[92%] rounded-xl bg-white/95 backdrop-blur-sm border border-sky-200 border-t-2 border-t-sky-400 shadow-lg p-3.5 transition-opacity duration-150 ${
                   pos.isHorizontalAnchored ? pos.horizontal : '-translate-x-1/2'
                 } ${pos.showBelow ? 'mt-3' : '-translate-y-full -mt-3'}`}
                 style={{
@@ -183,12 +183,12 @@ export default function ColombiaInteractiveMap({ mapSrc }: ColombiaInteractiveMa
                   ...(pos.isHorizontalAnchored ? {} : { left: `${leftPct}%` }),
                 }}
               >
-                <p className="text-[11px] font-semibold text-blue-800">
+                <p className="text-[11px] font-semibold text-sky-600">
                   {activeDept.capital}{' '}
-                  <span aria-hidden="true" className="text-yellow-500 font-bold">
+                  <span aria-hidden="true" className="text-sky-400 font-bold">
                     ·
                   </span>{' '}
-                  <span className="text-blue-700">Colombia</span>
+                  <span className="text-blue-800">Colombia</span>
                 </p>
                 <p className="text-sm font-bold text-blue-950 mt-0.5 leading-snug">
                   {activeDept.name}
@@ -205,7 +205,7 @@ export default function ColombiaInteractiveMap({ mapSrc }: ColombiaInteractiveMa
         {activeDept ? (
           <>
             {activeDept.name}{' '}
-            <span aria-hidden="true" className="text-yellow-500 font-bold">
+            <span aria-hidden="true" className="text-sky-500 font-bold">
               ·
             </span>{' '}
             {activeDept.capital}

@@ -97,16 +97,16 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
       </div>
 
       {/* Sticky Navigation Menu */}
-      <header className="w-full bg-white shadow-md sticky top-0 z-50 border-t border-gray-100 border-b-2 border-b-yellow-300/80">
+      <header className="w-full bg-white shadow-md sticky top-0 z-50 border-t border-gray-100 border-b-2 border-b-sky-300/80">
         <div className="w-full max-w-[1000px] mx-auto px-4">
           {/* Mobile menu bar */}
           <div className="w-full flex md:hidden items-center justify-end py-2.5">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg text-blue-900 hover:bg-yellow-50 hover:text-blue-950 focus:outline-none transition-colors"
+              className="p-2 rounded-lg text-blue-900 hover:bg-sky-50 hover:text-blue-950 focus:outline-none transition-colors"
               aria-label="Menú principal"
             >
-              {mobileMenuOpen ? <X className="w-6 h-6 text-yellow-500" /> : <Menu className="w-6 h-6" />}
+              {mobileMenuOpen ? <X className="w-6 h-6 text-sky-500" /> : <Menu className="w-6 h-6" />}
             </button>
           </div>
 
@@ -120,11 +120,11 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
                     <a
                       href={item.href ? withBase(item.href) : '#'}
                       onClick={item.href ? undefined : (e) => e.preventDefault()}
-                      className="flex items-center gap-1 px-3 py-2 text-sm lg:text-base font-semibold text-blue-900 hover:text-blue-950 transition-colors rounded-md hover:bg-yellow-50/90 border-b-2 border-transparent hover:border-yellow-300"
+                      className="flex items-center gap-1 px-3 py-2 text-sm lg:text-base font-semibold text-blue-900 hover:text-blue-950 transition-colors rounded-md hover:bg-sky-50/90 border-b-2 border-transparent hover:border-sky-300"
                     >
                       {item.title}
                       {hasSubitems && (
-                        <ChevronDown className="w-4 h-4 text-yellow-500 transition-transform duration-200 group-hover:rotate-180" />
+                        <ChevronDown className="w-4 h-4 text-sky-500 transition-transform duration-200 group-hover:rotate-180" />
                       )}
                     </a>
 
@@ -219,7 +219,7 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
       {children}
 
       {/* Institutional Footer */}
-      <footer className="w-full bg-blue-950 text-blue-100 mt-auto border-t-2 border-yellow-300/75">
+      <footer className="w-full bg-blue-950 text-blue-100 mt-auto border-t-2 border-sky-400/70">
         <div className="max-w-7xl mx-auto px-6 sm:px-8 py-14">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-12">
             {/* Brand Column */}
@@ -250,7 +250,7 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
                     href="#"
                     onClick={(e) => e.preventDefault()}
                     aria-label={label}
-                    className="w-10 h-10 rounded-lg bg-blue-900/70 hover:bg-yellow-300 text-blue-100 hover:text-blue-950 flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-300"
+                    className="w-10 h-10 rounded-lg bg-blue-900/70 hover:bg-sky-400 text-blue-100 hover:text-blue-950 flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
                   >
                     <Icon className="w-4 h-4" />
                   </a>
@@ -260,7 +260,7 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
 
             {/* Quick Navigation */}
             <div>
-              <h3 className="text-sm font-bold text-white tracking-wider mb-5 pb-2 border-b border-yellow-300/45 inline-block">
+              <h3 className="text-sm font-bold text-white tracking-wider mb-5 pb-2 border-b border-sky-400/45 inline-block">
                 Navegación
               </h3>
               <ul className="space-y-3 text-sm">
@@ -274,7 +274,7 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
                   <li key={link.label}>
                     <a
                       href={withBase(link.href)}
-                      className="text-blue-200/90 hover:text-yellow-200 hover:underline underline-offset-4 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-300 rounded"
+                      className="text-blue-200/90 hover:text-sky-300 hover:underline underline-offset-4 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 rounded"
                     >
                       {link.label}
                     </a>
@@ -285,7 +285,7 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
 
             {/* Services */}
             <div>
-              <h3 className="text-sm font-bold text-white tracking-wider mb-5 pb-2 border-b border-yellow-300/45 inline-block">
+              <h3 className="text-sm font-bold text-white tracking-wider mb-5 pb-2 border-b border-sky-400/45 inline-block">
                 Servicios en Línea
               </h3>
               <ul className="space-y-3 text-sm">
@@ -300,7 +300,7 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
                     <a
                       href={service.href ? withBase(service.href) : '#'}
                       onClick={service.href ? undefined : (e) => e.preventDefault()}
-                      className="text-blue-200/90 hover:text-yellow-200 hover:underline underline-offset-4 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-300 rounded"
+                      className="text-blue-200/90 hover:text-sky-300 hover:underline underline-offset-4 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 rounded"
                     >
                       {service.label}
                     </a>
@@ -311,29 +311,29 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
 
             {/* Contact Info */}
             <div>
-              <h3 className="text-sm font-bold text-white tracking-wider mb-5 pb-2 border-b border-yellow-300/45 inline-block">
-                Contacto <span className="text-yellow-300">y</span> Horarios
+              <h3 className="text-sm font-bold text-white tracking-wider mb-5 pb-2 border-b border-sky-400/45 inline-block">
+                Contacto <span className="text-sky-300">y</span> Horarios
               </h3>
               <ul className="space-y-3.5 text-sm text-blue-200/90">
                 <li className="flex items-start gap-3">
-                  <MapPin className="w-4 h-4 text-yellow-300 mt-0.5 flex-shrink-0" />
+                  <MapPin className="w-4 h-4 text-sky-300 mt-0.5 flex-shrink-0" />
                   <span>{org.addressShort}</span>
                 </li>
                 <li className="flex items-start gap-3">
-                  <Phone className="w-4 h-4 text-yellow-300 mt-0.5 flex-shrink-0" />
+                  <Phone className="w-4 h-4 text-sky-300 mt-0.5 flex-shrink-0" />
                   <span className="tabular-nums">{org.phonesDash}</span>
                 </li>
                 <li className="flex items-start gap-3">
-                  <Mail className="w-4 h-4 text-yellow-300 mt-0.5 flex-shrink-0" />
+                  <Mail className="w-4 h-4 text-sky-300 mt-0.5 flex-shrink-0" />
                   <a
                     href={`mailto:${org.emailLegal}`}
-                    className="hover:text-yellow-200 transition-colors"
+                    className="hover:text-sky-300 transition-colors"
                   >
                     {org.emailLegal}
                   </a>
                 </li>
                 <li className="flex items-start gap-3">
-                  <Clock className="w-4 h-4 text-yellow-300 mt-0.5 flex-shrink-0" />
+                  <Clock className="w-4 h-4 text-sky-300 mt-0.5 flex-shrink-0" />
                   <span>{org.schedule}</span>
                 </li>
               </ul>
@@ -343,19 +343,19 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
           {/* Bottom Copyright Bar */}
           <div className="mt-12 pt-6 border-t border-blue-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-blue-300/80">
             <p>
-              <span className="text-yellow-300 font-semibold">©</span> {new Date().getFullYear()} Fundación ULEP. Todos los derechos reservados.
+              <span className="text-sky-300 font-semibold">©</span> {new Date().getFullYear()} Fundación ULEP. Todos los derechos reservados.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
               <a
                 href={withBase('/politica-privacidad.html')}
-                className="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 rounded"
+                className="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 rounded"
               >
                 Política de Privacidad y Tratamiento de Datos Personales
               </a>
-              <span aria-hidden="true" className="text-yellow-300 font-bold">·</span>
+              <span aria-hidden="true" className="text-sky-300 font-bold">·</span>
               <a
                 href={withBase('/terminos-de-uso.html')}
-                className="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 rounded"
+                className="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 rounded"
               >
                 Términos de Uso
               </a>

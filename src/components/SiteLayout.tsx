@@ -83,73 +83,75 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-      {/* Top Logo Section (scrolls away) */}
-      <div className="w-full bg-white">
-        <div className="w-full max-w-[1000px] mx-auto flex items-center justify-center py-4 px-4">
-          <a href={withBase('/')} aria-label="Ir al inicio de Fundación ULEP">
-            <img
-              src={withBase(media.logoPrimary)}
-              alt="Fundación ULEP Logo"
-              className="h-14 md:h-16 lg:h-20 object-contain mx-auto"
-            />
-          </a>
-        </div>
-      </div>
-
-      {/* Sticky Navigation Menu */}
-      <header className="w-full bg-white shadow-md sticky top-0 z-50 border-t border-gray-100 border-b-2 border-b-sky-300/80">
-        <div className="w-full max-w-[1000px] mx-auto px-4">
-          {/* Mobile menu bar */}
-          <div className="w-full flex md:hidden items-center justify-end py-2.5">
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg text-blue-900 hover:bg-sky-50 hover:text-blue-950 focus:outline-none transition-colors"
-              aria-label="Menú principal"
+      {/* Sticky Navigation Header */}
+      <header className="w-full bg-white shadow-md sticky top-0 z-50">
+        <div className="w-full max-w-6xl mx-auto px-4 sm:px-6">
+          <div className="w-full flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] gap-4 py-2.5">
+            {/* Brand Logo on Left */}
+            <a
+              href={withBase('/')}
+              aria-label="Ir al inicio de Fundación ULEP"
+              className="shrink-0 flex items-center justify-self-start"
             >
-              {mobileMenuOpen ? <X className="w-6 h-6 text-sky-500" /> : <Menu className="w-6 h-6" />}
-            </button>
-          </div>
+              <img
+                src={withBase(media.logoPrimary)}
+                alt="Fundación ULEP Logo"
+                className="h-11 sm:h-12 md:h-14 object-contain"
+              />
+            </a>
 
-          {/* Desktop Navigation Menu */}
-          <nav className="w-full hidden md:flex justify-center py-2.5">
-            <ul className="flex flex-wrap justify-center items-center gap-2 lg:gap-6">
-              {menuItems.map((item, index) => {
-                const hasSubitems = item.subitems.length > 0;
-                return (
-                  <li key={index} className="relative group py-1">
-                    <a
-                      href={item.href ? withBase(item.href) : '#'}
-                      onClick={item.href ? undefined : (e) => e.preventDefault()}
-                      className="flex items-center gap-1 px-3 py-2 text-sm lg:text-base font-semibold text-blue-900 hover:text-blue-950 transition-colors rounded-md hover:bg-sky-50/90 border-b-2 border-transparent hover:border-sky-300"
-                    >
-                      {item.title}
+            {/* Desktop Navigation Menu */}
+            <nav className="hidden md:flex items-center justify-center justify-self-center">
+              <ul className="flex flex-wrap justify-center items-center gap-1 lg:gap-4">
+                {menuItems.map((item, index) => {
+                  const hasSubitems = item.subitems.length > 0;
+                  return (
+                    <li key={index} className="relative group py-1">
+                      <a
+                        href={item.href ? withBase(item.href) : '#'}
+                        onClick={item.href ? undefined : (e) => e.preventDefault()}
+                        className="flex items-center gap-1 px-3 py-2 text-sm lg:text-base font-semibold text-blue-900 hover:text-blue-950 transition-colors rounded-md hover:bg-sky-50/90 border-b-2 border-transparent hover:border-sky-300 whitespace-nowrap"
+                      >
+                        {item.title}
+                        {hasSubitems && (
+                          <ChevronDown className="w-4 h-4 text-sky-500 transition-transform duration-200 group-hover:rotate-180" />
+                        )}
+                      </a>
+
+                      {/* Dropdown List */}
                       {hasSubitems && (
-                        <ChevronDown className="w-4 h-4 text-sky-500 transition-transform duration-200 group-hover:rotate-180" />
-                      )}
-                    </a>
-
-                    {/* Dropdown List */}
-                    {hasSubitems && (
-                      <div className="absolute left-1/2 -translate-x-1/2 top-full pt-2 w-56 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
-                        <div className="bg-white rounded-lg shadow-xl border border-gray-100 overflow-hidden py-1">
-                          {item.subitems.map((sub, subIdx) => (
-                            <a
-                              key={subIdx}
-                              href={sub.href ? withBase(sub.href) : '#'}
-                              onClick={(e) => handleSubitemClick(e, sub)}
-                              className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-blue-600 hover:text-white transition-colors"
-                            >
-                              {sub.label}
-                            </a>
-                          ))}
+                        <div className="absolute left-1/2 -translate-x-1/2 top-full pt-2 w-56 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                          <div className="bg-white rounded-lg shadow-xl border border-gray-100 overflow-hidden py-1">
+                            {item.subitems.map((sub, subIdx) => (
+                              <a
+                                key={subIdx}
+                                href={sub.href ? withBase(sub.href) : '#'}
+                                onClick={(e) => handleSubitemClick(e, sub)}
+                                className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-blue-600 hover:text-white transition-colors"
+                              >
+                                {sub.label}
+                              </a>
+                            ))}
+                          </div>
                         </div>
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
+
+            {/* Mobile Menu Button */}
+            <div className="flex md:hidden items-center justify-self-end">
+              <button
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="p-2 rounded-lg text-blue-900 hover:bg-sky-50 hover:text-blue-950 focus:outline-none transition-colors"
+                aria-label="Menú principal"
+              >
+                {mobileMenuOpen ? <X className="w-6 h-6 text-sky-500" /> : <Menu className="w-6 h-6" />}
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* Mobile Dropdown Navigation Menu */}

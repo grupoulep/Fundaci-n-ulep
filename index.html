@@ -33,22 +33,67 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": ["EducationalOrganization", "NGO"],
-        "name": "Fundación ULEP",
-        "url": "https://fundacionulep.fun/",
-        "logo": "https://fundacionulep.fun/assets/media/logo-principal.png",
-        "image": "https://fundacionulep.fun/assets/media/banner-01.png",
-        "description": "Fundación ULEP impulsa la educación, formación continua, campus virtual, convenios empresariales y trámites en línea en Popayán y toda Colombia.",
-        "address": {
-          "@type": "PostalAddress",
-          "addressLocality": "Popayán",
-          "addressRegion": "Cauca",
-          "addressCountry": "CO"
-        },
-        "areaServed": {
-          "@type": "Country",
-          "name": "Colombia"
-        }
+        "@graph": [
+          {
+            "@type": ["Organization", "EducationalOrganization", "NGO"],
+            "@id": "https://fundacionulep.fun/#organization",
+            "name": "Fundación ULEP",
+            "url": "https://fundacionulep.fun/",
+            "logo": "https://fundacionulep.fun/assets/media/logo-principal.png",
+            "image": "https://fundacionulep.fun/assets/media/banner-01.png",
+            "description": "Fundación ULEP impulsa la educación, formación continua, campus virtual, convenios empresariales y trámites en línea en Popayán y toda Colombia.",
+            "address": {
+              "@type": "PostalAddress",
+              "addressLocality": "Popayán",
+              "addressRegion": "Cauca",
+              "addressCountry": "CO"
+            },
+            "areaServed": {
+              "@type": "Country",
+              "name": "Colombia"
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://fundacionulep.fun/#website",
+            "url": "https://fundacionulep.fun/",
+            "name": "Fundación ULEP",
+            "inLanguage": "es-CO",
+            "publisher": {
+              "@id": "https://fundacionulep.fun/#organization"
+            }
+          },
+          {
+            "@type": "SiteNavigationElement",
+            "name": "Formación Continua",
+            "url": "https://fundacionulep.fun/cursos.html"
+          },
+          {
+            "@type": "SiteNavigationElement",
+            "name": "Campus Virtual",
+            "url": "https://fundacionulep.fun/campus.html"
+          },
+          {
+            "@type": "SiteNavigationElement",
+            "name": "Estudiantes",
+            "url": "https://fundacionulep.fun/estudiantes.html"
+          },
+          {
+            "@type": "SiteNavigationElement",
+            "name": "Convenios Empresariales",
+            "url": "https://fundacionulep.fun/empresa.html"
+          },
+          {
+            "@type": "SiteNavigationElement",
+            "name": "Trámites en Línea",
+            "url": "https://fundacionulep.fun/tramites.html"
+          },
+          {
+            "@type": "SiteNavigationElement",
+            "name": "Transparencia",
+            "url": "https://fundacionulep.fun/transparencia.html"
+          }
+        ]
       }
     </script>
   </head>

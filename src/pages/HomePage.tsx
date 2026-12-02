@@ -14,10 +14,23 @@ interface NewsEvent {
 export default function HomePage() {
   const homeData = getHomeData();
   const media = getMediaData();
-  const carouselImages = homeData.carousel.map((item) => ({
-    ...item,
-    url: withBase(item.url)
-  }));
+  const carouselImages = [
+    {
+      url: withBase('/assets/aistudio/1_44bf1e1f.png'),
+      title: 'Fundación ULEP',
+      subtitle: 'Educación, formación y desarrollo comunitario'
+    },
+    {
+      url: withBase('/assets/aistudio/2_31df2e90.png'),
+      title: 'Próximamente paga tu factura en puntos Efecty',
+      subtitle: 'Alianza Fundación ULEP y Efecty'
+    },
+    {
+      url: withBase('/assets/aistudio/3_3ccb36be.png'),
+      title: 'Alegra, nuestros aliados en Contabilidad Inteligente',
+      subtitle: 'Alianza Fundación ULEP y Alegra'
+    }
+  ];
   const eventsData: NewsEvent[] = homeData.events.map((item) => ({
     ...item,
     image: withBase(item.image)
@@ -91,7 +104,7 @@ export default function HomePage() {
         {/* Panel 1: Main Banner Carousel */}
         <section className="w-full bg-white">
           <div className="w-full">
-            <div className="relative w-full aspect-[2/1] overflow-hidden bg-white group">
+            <div className="relative w-full aspect-[4000/1500] overflow-hidden bg-white group">
               {carouselImages.map((slide, index) => (
                 <div
                   key={slide.url}
@@ -102,8 +115,10 @@ export default function HomePage() {
                   <img
                     src={slide.url}
                     alt={slide.title}
+                    width={4000}
+                    height={1500}
                     referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover aspect-[2/1]"
+                    className="w-full h-full object-cover aspect-[4000/1500]"
                   />
                 </div>
               ))}
@@ -114,18 +129,18 @@ export default function HomePage() {
                     type="button"
                     onClick={prevSlide}
                     aria-label="Anterior"
-                    className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-blue-950/65 hover:bg-blue-950/90 text-white hover:text-sky-200 flex items-center justify-center transition-all duration-200 opacity-80 group-hover:opacity-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+                    className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-blue-950/65 hover:bg-blue-950/90 text-white hover:text-sky-200 flex items-center justify-center transition-all duration-200 opacity-80 group-hover:opacity-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
                   >
-                    <ChevronLeft className="w-5 h-5" />
+                    <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
                   </button>
 
                   <button
                     type="button"
                     onClick={nextSlide}
                     aria-label="Siguiente"
-                    className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-blue-950/65 hover:bg-blue-950/90 text-white hover:text-sky-200 flex items-center justify-center transition-all duration-200 opacity-80 group-hover:opacity-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+                    className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-blue-950/65 hover:bg-blue-950/90 text-white hover:text-sky-200 flex items-center justify-center transition-all duration-200 opacity-80 group-hover:opacity-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
                   >
-                    <ChevronRight className="w-5 h-5" />
+                    <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
                   </button>
                 </>
               )}

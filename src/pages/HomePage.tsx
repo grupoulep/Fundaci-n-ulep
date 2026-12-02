@@ -38,19 +38,20 @@ export default function HomePage() {
   const welcomeTimeline = homeData.timeline;
 
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [isCarouselPaused, setIsCarouselPaused] = useState(false);
   const [failedEventImages, setFailedEventImages] = useState<Record<number, boolean>>({});
   const [selectedEvent, setSelectedEvent] = useState<NewsEvent | null>(null);
   const [activeStep, setActiveStep] = useState(0);
   const timelineRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  // Auto-advance top banner every 4 seconds
+  // Auto-advance top banner every 5 seconds unless paused by clicking the banner
   useEffect(() => {
-    if (carouselImages.length <= 1) return;
+    if (carouselImages.length <= 1 || isCarouselPaused) return;
     const timer = setInterval(() => {
       setCurrentIndex((prevIndex) => (prevIndex + 1) % carouselImages.length);
-    }, 4000);
+    }, 5000);
     return () => clearInterval(timer);
-  }, [carouselImages.length]);
+  }, [carouselImages.length, isCarouselPaused, currentIndex]);
 
   // Smoothly progress vertical timeline as the user scrolls through milestones
   useEffect(() => {
@@ -90,12 +91,18 @@ export default function HomePage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedEvent]);
 
-  const prevSlide = () => {
+  const prevSlide = (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
     setCurrentIndex((prevIndex) => (prevIndex === 0 ? carouselImages.length - 1 : prevIndex - 1));
   };
 
-  const nextSlide = () => {
+  const nextSlide = (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
     setCurrentIndex((prevIndex) => (prevIndex + 1) % carouselImages.length);
+  };
+
+  const toggleCarouselPause = () => {
+    setIsCarouselPaused((prev) => !prev);
   };
 
   return (
@@ -104,7 +111,20 @@ export default function HomePage() {
         {/* Panel 1: Main Banner Carousel */}
         <section className="w-full bg-white">
           <div className="w-full">
-            <div className="relative w-full aspect-[4000/1500] overflow-hidden bg-white group">
+            <div
+              onClick={toggleCarouselPause}
+              role="button"
+              tabIndex={0}
+              aria-pressed={isCarouselPaused}
+              aria-label={isCarouselPaused ? 'Reanudar presentación' : 'Pausar presentación'}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  toggleCarouselPause();
+                }
+              }}
+              className="relative w-full aspect-[4000/1500] overflow-hidden bg-white group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            >
               {carouselImages.map((slide, index) => (
                 <div
                   key={slide.url}
@@ -118,7 +138,7 @@ export default function HomePage() {
                     width={4000}
                     height={1500}
                     referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover aspect-[4000/1500]"
+                    className="w-full h-full object-cover aspect-[4000/1500] select-none"
                   />
                 </div>
               ))}

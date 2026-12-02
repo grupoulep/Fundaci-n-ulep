@@ -21,12 +21,13 @@ export default defineConfig(({ command }) => {
         transformIndexHtml(html: string) {
           const csp = [
             "default-src 'self'",
-            "script-src 'self' https://apis.google.com https://www.gstatic.com https://fluted-graph-72ts5.firebaseapp.com",
-            "style-src 'self' 'unsafe-inline'",
+            "script-src 'self' https://apis.google.com https://www.gstatic.com https://fluted-graph-72ts5.firebaseapp.com https://client.crisp.chat https://settings.crisp.chat",
+            "style-src 'self' 'unsafe-inline' https://client.crisp.chat",
             "img-src 'self' https: data:",
             "font-src 'self' https: data:",
-            "connect-src 'self' https://formsubmit.co https://*.googleapis.com https://apis.google.com https://accounts.google.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com",
-            "frame-src 'self' https://fluted-graph-72ts5.firebaseapp.com https://accounts.google.com https://apis.google.com",
+            "media-src 'self' https://client.crisp.chat https://storage.crisp.chat",
+            "connect-src 'self' https://formsubmit.co https://*.googleapis.com https://apis.google.com https://accounts.google.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://client.crisp.chat https://settings.crisp.chat https://storage.crisp.chat wss://client.relay.crisp.chat wss://stream.relay.crisp.chat",
+            "frame-src 'self' https://fluted-graph-72ts5.firebaseapp.com https://accounts.google.com https://apis.google.com https://game.crisp.chat https://client.crisp.chat",
             "form-action 'self' https://formsubmit.co",
             "base-uri 'self'",
             "object-src 'none'",

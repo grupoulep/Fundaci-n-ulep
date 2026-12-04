@@ -31,9 +31,13 @@ export default function HomePage() {
       subtitle: 'Alianza Fundación ULEP y Alegra'
     }
   ];
-  const eventsData: NewsEvent[] = homeData.events.map((item) => ({
+  const newsImageOverrides = [
+    '/assets/aistudio/1796353006411_d17574b7.jpg',
+    '/assets/aistudio/1796352990426_648514ab.jpg'
+  ];
+  const eventsData: NewsEvent[] = homeData.events.map((item, index) => ({
     ...item,
-    image: withBase(item.image)
+    image: withBase(newsImageOverrides[index] ?? item.image)
   }));
   const welcomeTimeline = homeData.timeline;
 
@@ -341,16 +345,6 @@ export default function HomePage() {
                 })}
               </div>
             </div>
-
-            <div className="mt-12 text-center">
-              <a
-                href={withBase('/estudiantes.html')}
-                className="group inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-blue-950 hover:bg-blue-800 text-white text-sm font-semibold transition-colors duration-200 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-              >
-                <span>Explorar campus y cursos</span>
-                <ArrowRight className="w-4 h-4 text-sky-300 transition-transform duration-200 group-hover:translate-x-1" />
-              </a>
-            </div>
           </div>
         </section>
 
@@ -373,10 +367,6 @@ export default function HomePage() {
                 aria-hidden="true"
                 className="w-14 h-1 rounded-full bg-gradient-to-r from-sky-300 to-blue-500 mx-auto mt-3"
               />
-              <p className="text-base text-slate-600 mt-3 leading-relaxed">
-                Conoce los proyectos vigentes, programas de voluntariado y anuncios de nuestra
-                comunidad.
-              </p>
             </div>
 
             <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8">

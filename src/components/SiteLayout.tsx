@@ -86,7 +86,7 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
       {/* Sticky Navigation Header */}
       <header className="w-full bg-white shadow-md sticky top-0 z-50">
         <div className="w-full max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="w-full flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] gap-4 py-2.5">
+          <div className="w-full flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] gap-3 sm:gap-4 py-2 sm:py-2.5">
             {/* Brand Logo on Left */}
             <a
               href={withBase('/')}
@@ -96,7 +96,7 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
               <img
                 src={withBase(media.logoPrimary)}
                 alt="Fundación ULEP Logo"
-                className="h-11 sm:h-12 md:h-14 object-contain"
+                className="h-10 sm:h-12 md:h-14 object-contain"
               />
             </a>
 
@@ -144,9 +144,11 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
             {/* Mobile Menu Button */}
             <div className="flex md:hidden items-center justify-self-end">
               <button
+                type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2 rounded-lg text-blue-900 hover:bg-sky-50 hover:text-blue-950 focus:outline-none transition-colors"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-blue-900 hover:bg-sky-50 hover:text-blue-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors cursor-pointer"
                 aria-label="Menú principal"
+                aria-expanded={mobileMenuOpen}
               >
                 {mobileMenuOpen ? <X className="w-6 h-6 text-sky-500" /> : <Menu className="w-6 h-6" />}
               </button>
@@ -156,17 +158,17 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
 
         {/* Mobile Dropdown Navigation Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden bg-white border-t border-gray-100 px-4 py-3 shadow-lg">
-            <ul className="flex flex-col space-y-2">
+          <div className="md:hidden bg-white border-t border-gray-100 px-4 py-2.5 shadow-lg">
+            <ul className="flex flex-col divide-y divide-gray-100">
               {menuItems.map((item, index) => {
                 const hasSubitems = item.subitems.length > 0;
                 return (
-                  <li key={index} className="border-b border-gray-50 last:border-none pb-2">
+                  <li key={index} className="py-0.5">
                     {hasSubitems ? (
                       <>
                         <div
                           onClick={() => setOpenSubmenuIndex(openSubmenuIndex === index ? null : index)}
-                          className="flex items-center justify-between py-2 text-sm font-semibold text-blue-950 cursor-pointer"
+                          className="flex items-center justify-between min-h-[44px] px-2 text-[15px] font-semibold text-blue-950 cursor-pointer rounded-lg hover:bg-sky-50/70"
                         >
                           {item.href ? (
                             <a
@@ -186,13 +188,13 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
                           />
                         </div>
                         {openSubmenuIndex === index && (
-                          <ul className="pl-4 py-1 space-y-1 bg-gray-50 rounded-md">
+                          <ul className="pl-4 py-1.5 space-y-1 bg-gray-50 rounded-md mb-1">
                             {item.subitems.map((sub, subIdx) => (
                               <li key={subIdx}>
                                 <a
                                   href={sub.href ? withBase(sub.href) : '#'}
                                   onClick={(e) => handleSubitemClick(e, sub)}
-                                  className="block py-1.5 text-xs text-gray-600 hover:text-blue-600"
+                                  className="flex items-center min-h-[40px] px-2 text-sm text-gray-700 hover:text-blue-600"
                                 >
                                   {sub.label}
                                 </a>
@@ -204,7 +206,7 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
                     ) : (
                       <a
                         href={item.href ? withBase(item.href) : '#'}
-                        className="block py-2 text-sm font-semibold text-blue-950 hover:text-blue-600 transition-colors"
+                        className="flex items-center min-h-[44px] px-2.5 text-[15px] font-semibold text-blue-950 hover:text-blue-700 hover:bg-sky-50/70 rounded-lg transition-colors"
                       >
                         {item.title}
                       </a>
@@ -222,10 +224,10 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
 
       {/* Institutional Footer */}
       <footer className="w-full bg-blue-950 text-blue-100 mt-auto border-t-2 border-sky-400/70">
-        <div className="max-w-7xl mx-auto px-6 sm:px-8 py-14">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-12">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-10 sm:py-14">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-8 sm:gap-10 lg:gap-12">
             {/* Brand Column */}
-            <div className="space-y-5">
+            <div className="col-span-2 lg:col-span-1 space-y-4 sm:space-y-5">
               <a
                 href={withBase('/')}
                 className="inline-flex items-center"
@@ -234,13 +236,13 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
                 <img
                   src={withBase(media.logoFooter)}
                   alt="Fundación ULEP Logo"
-                  className="h-16 object-contain"
+                  className="h-12 sm:h-16 object-contain"
                 />
               </a>
-              <p className="text-sm text-blue-200/90 leading-relaxed max-w-xs">
+              <p className="text-[13px] sm:text-sm text-blue-200/90 leading-relaxed max-w-xs">
                 Comprometidos con la educación, el acompañamiento integral y el desarrollo social sostenible de nuestra comunidad.
               </p>
-              <div className="flex items-center gap-3 pt-1">
+              <div className="flex items-center gap-2.5 sm:gap-3 pt-0.5">
                 {[
                   { label: 'Facebook', icon: Facebook },
                   { label: 'Instagram', icon: Instagram },
@@ -261,11 +263,11 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
             </div>
 
             {/* Quick Navigation */}
-            <div>
-              <h3 className="text-sm font-bold text-white tracking-wider mb-5 pb-2 border-b border-sky-400/45 inline-block">
+            <div className="col-span-1">
+              <h3 className="text-[13px] sm:text-sm font-bold text-white tracking-wider mb-3.5 sm:mb-5 pb-1.5 sm:pb-2 border-b border-sky-400/45 inline-block">
                 Navegación
               </h3>
-              <ul className="space-y-3 text-sm">
+              <ul className="space-y-2.5 sm:space-y-3 text-[13px] sm:text-sm">
                 {[
                   { label: 'Inicio', href: '/' },
                   { label: 'Estudiantes', href: '/estudiantes.html' },
@@ -276,7 +278,7 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
                   <li key={link.label}>
                     <a
                       href={withBase(link.href)}
-                      className="text-blue-200/90 hover:text-sky-300 hover:underline underline-offset-4 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 rounded"
+                      className="inline-block py-0.5 text-blue-200/90 hover:text-sky-300 hover:underline underline-offset-4 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 rounded"
                     >
                       {link.label}
                     </a>
@@ -286,11 +288,11 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
             </div>
 
             {/* Services */}
-            <div>
-              <h3 className="text-sm font-bold text-white tracking-wider mb-5 pb-2 border-b border-sky-400/45 inline-block">
+            <div className="col-span-1">
+              <h3 className="text-[13px] sm:text-sm font-bold text-white tracking-wider mb-3.5 sm:mb-5 pb-1.5 sm:pb-2 border-b border-sky-400/45 inline-block">
                 Servicios en Línea
               </h3>
-              <ul className="space-y-3 text-sm">
+              <ul className="space-y-2.5 sm:space-y-3 text-[13px] sm:text-sm">
                 {[
                   { label: 'Consulta tus Pagos', href: '/tramites.html#consulta-pagos' },
                   { label: 'Paz y Salvo', href: '/tramites.html#paz-y-salvo' },
@@ -302,7 +304,7 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
                     <a
                       href={service.href ? withBase(service.href) : '#'}
                       onClick={service.href ? undefined : (e) => e.preventDefault()}
-                      className="text-blue-200/90 hover:text-sky-300 hover:underline underline-offset-4 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 rounded"
+                      className="inline-block py-0.5 text-blue-200/90 hover:text-sky-300 hover:underline underline-offset-4 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 rounded"
                     >
                       {service.label}
                     </a>
@@ -312,29 +314,29 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
             </div>
 
             {/* Contact Info */}
-            <div>
-              <h3 className="text-sm font-bold text-white tracking-wider mb-5 pb-2 border-b border-sky-400/45 inline-block">
+            <div className="col-span-2 lg:col-span-1">
+              <h3 className="text-[13px] sm:text-sm font-bold text-white tracking-wider mb-3.5 sm:mb-5 pb-1.5 sm:pb-2 border-b border-sky-400/45 inline-block">
                 Contacto <span className="text-sky-300">y</span> Horarios
               </h3>
-              <ul className="space-y-3.5 text-sm text-blue-200/90">
-                <li className="flex items-start gap-3">
+              <ul className="space-y-3 sm:space-y-3.5 text-[13px] sm:text-sm text-blue-200/90">
+                <li className="flex items-start gap-2.5 sm:gap-3">
                   <MapPin className="w-4 h-4 text-sky-300 mt-0.5 flex-shrink-0" />
                   <span>{org.addressShort}</span>
                 </li>
-                <li className="flex items-start gap-3">
+                <li className="flex items-start gap-2.5 sm:gap-3">
                   <Phone className="w-4 h-4 text-sky-300 mt-0.5 flex-shrink-0" />
                   <span className="tabular-nums">{org.phonesDash}</span>
                 </li>
-                <li className="flex items-start gap-3">
+                <li className="flex items-start gap-2.5 sm:gap-3">
                   <Mail className="w-4 h-4 text-sky-300 mt-0.5 flex-shrink-0" />
                   <a
                     href={`mailto:${org.emailLegal}`}
-                    className="hover:text-sky-300 transition-colors"
+                    className="hover:text-sky-300 transition-colors break-all"
                   >
                     {org.emailLegal}
                   </a>
                 </li>
-                <li className="flex items-start gap-3">
+                <li className="flex items-start gap-2.5 sm:gap-3">
                   <Clock className="w-4 h-4 text-sky-300 mt-0.5 flex-shrink-0" />
                   <span>{org.schedule}</span>
                 </li>
@@ -343,11 +345,11 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
           </div>
 
           {/* Bottom Copyright Bar */}
-          <div className="mt-12 pt-6 border-t border-blue-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-blue-300/80">
+          <div className="mt-8 sm:mt-12 pt-5 sm:pt-6 border-t border-blue-900 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 text-center sm:text-left text-xs text-blue-300/80">
             <p>
               <span className="text-sky-300 font-semibold">©</span> {new Date().getFullYear()} Fundación ULEP. Todos los derechos reservados.
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 leading-relaxed">
               <a
                 href={withBase('/politica-privacidad.html')}
                 className="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 rounded"

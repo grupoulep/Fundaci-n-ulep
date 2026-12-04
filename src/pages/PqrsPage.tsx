@@ -128,9 +128,9 @@ export default function PqrsPage() {
             aria-hidden="true"
             className="pointer-events-none select-none hidden sm:block absolute right-0 top-1/2 -translate-y-1/2 h-[125%] w-auto max-w-none object-contain -scale-x-100 opacity-[0.18] mix-blend-multiply"
           />
-          <div className="relative z-10 max-w-6xl mx-auto px-6 sm:px-8 py-14 sm:py-18">
+          <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8 py-10 sm:py-18">
             <div className="max-w-3xl">
-              <h1 className="text-3xl sm:text-5xl font-extrabold text-blue-950 tracking-tight leading-tight text-balance">
+              <h1 className="text-[1.75rem] sm:text-5xl font-extrabold text-blue-950 tracking-tight leading-tight text-balance">
                 Sistema de{' '}
                 <span className="text-sky-600 underline decoration-sky-300 decoration-4 underline-offset-4">
                   PQRS
@@ -138,9 +138,9 @@ export default function PqrsPage() {
               </h1>
               <div
                 aria-hidden="true"
-                className="w-16 h-1 rounded-full bg-gradient-to-r from-sky-300 to-blue-500 mt-4"
+                className="w-16 h-1 rounded-full bg-gradient-to-r from-sky-300 to-blue-500 mt-3 sm:mt-4"
               />
-              <p className="text-base sm:text-lg text-gray-600 mt-4 leading-relaxed max-w-2xl">
+              <p className="text-sm sm:text-lg text-gray-600 mt-3.5 sm:mt-4 leading-relaxed max-w-2xl">
                 Radica tus peticiones, quejas, reclamos, sugerencias o felicitaciones de forma
                 formal a través de nuestros canales oficiales.
               </p>
@@ -151,13 +151,13 @@ export default function PqrsPage() {
         {/* Section 1: Radicar Solicitud PQRS Form */}
         <section
           id="radicar-solicitud"
-          className="scroll-mt-24 max-w-6xl mx-auto px-6 sm:px-8 py-14 sm:py-18"
+          className="scroll-mt-24 max-w-6xl mx-auto px-4 sm:px-8 py-10 sm:py-18"
         >
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-start">
             {/* Main Form Column */}
-            <div className="lg:col-span-8 bg-white rounded-2xl border border-gray-200 p-6 sm:p-9">
+            <div className="lg:col-span-8 bg-white rounded-2xl border border-gray-200 p-4 sm:p-9">
               {submittedRecord ? (
-                <div className="py-8 space-y-5 text-center">
+                <div className="py-6 sm:py-8 space-y-5 text-center">
                   <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-800 flex items-center justify-center mx-auto">
                     <CheckCircle2 className="w-6 h-6" />
                   </div>
@@ -165,7 +165,7 @@ export default function PqrsPage() {
                     <p className="text-xs font-bold text-blue-700 uppercase tracking-wider tabular-nums">
                       Referencia: {submittedRecord.radicado}
                     </p>
-                    <h2 className="text-2xl font-bold text-blue-950 mt-1.5">
+                    <h2 className="text-xl sm:text-2xl font-bold text-blue-950 mt-1.5">
                       Solicitud PQRS radicada correctamente
                     </h2>
                     <p className="text-sm sm:text-base text-gray-600 mt-2.5 leading-relaxed max-w-xl mx-auto">
@@ -178,7 +178,7 @@ export default function PqrsPage() {
                         {submittedRecord.pqrsType}
                       </strong>{' '}
                       al equipo de atención de Fundación ULEP. Recibirás respuesta en el correo{' '}
-                      <span className="font-medium text-blue-900">{submittedRecord.email}</span>{' '}
+                      <span className="font-medium text-blue-900 break-all">{submittedRecord.email}</span>{' '}
                       dentro de los términos legales vigentes.
                     </p>
                   </div>
@@ -186,21 +186,21 @@ export default function PqrsPage() {
                     <button
                       type="button"
                       onClick={handleResetForm}
-                      className="px-5 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 text-white text-sm font-semibold transition-colors cursor-pointer"
+                      className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 text-white text-sm font-semibold transition-colors cursor-pointer"
                     >
                       Radicar otra solicitud
                     </button>
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+                <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5" noValidate>
 
-                  <div className="pb-4 border-b border-gray-200 flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-sky-50 text-sky-600 border border-sky-200/80 flex items-center justify-center shrink-0 mt-0.5">
-                      <FileText className="w-5 h-5" />
+                  <div className="pb-3.5 sm:pb-4 border-b border-gray-200 flex items-start gap-3">
+                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-sky-50 text-sky-600 border border-sky-200/80 flex items-center justify-center shrink-0 mt-0.5">
+                      <FileText className="w-4 h-4 sm:w-5 sm:h-5" />
                     </div>
                     <div>
-                      <h2 className="text-xl sm:text-2xl font-extrabold text-blue-950 tracking-tight">
+                      <h2 className="text-lg sm:text-2xl font-extrabold text-blue-950 tracking-tight">
                         Radicar Solicitud PQRS
                       </h2>
                       <p className="text-xs sm:text-sm text-gray-500 mt-1">
@@ -232,7 +232,7 @@ export default function PqrsPage() {
                         name="tipo_pqrs"
                         value={pqrsType}
                         onChange={(e) => setPqrsType(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                        className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
                       >
                         {pqrsTypes.map((type) => (
                           <option key={type} value={type}>
@@ -253,7 +253,7 @@ export default function PqrsPage() {
                         name="area_relacionada"
                         value={area}
                         onChange={(e) => setArea(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                        className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
                       >
                         {relatedAreas.map((item) => (
                           <option key={item} value={item}>
@@ -280,7 +280,7 @@ export default function PqrsPage() {
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         placeholder="Nombres y apellidos"
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                        className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
                       />
                     </div>
                     <div>
@@ -297,7 +297,7 @@ export default function PqrsPage() {
                         value={documentNumber}
                         onChange={(e) => setDocumentNumber(e.target.value)}
                         placeholder="CC / TI / CE / NIT"
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-sm text-gray-900 tabular-nums focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                        className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 tabular-nums focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
                       />
                     </div>
                   </div>
@@ -318,7 +318,7 @@ export default function PqrsPage() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="correo@ejemplo.com"
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                        className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
                       />
                     </div>
                     <div>
@@ -336,7 +336,7 @@ export default function PqrsPage() {
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder={org.phonePlaceholder}
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-sm text-gray-900 tabular-nums focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                        className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 tabular-nums focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
                       />
                     </div>
                   </div>
@@ -356,7 +356,7 @@ export default function PqrsPage() {
                       value={subject}
                       onChange={(e) => setSubject(e.target.value)}
                       placeholder="Resumen breve de tu petición, queja, reclamo o sugerencia"
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
                     />
                   </div>
 
@@ -375,18 +375,18 @@ export default function PqrsPage() {
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
                       placeholder="Describe los hechos, fechas, programa o solicitud con el mayor detalle posible para brindarte una respuesta oportuna."
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100 resize-y"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100 resize-y"
                     />
                   </div>
 
-                  <label className="flex items-start gap-2.5 text-xs text-gray-600 cursor-pointer">
+                  <label className="flex items-start gap-2.5 py-1 text-xs text-gray-600 cursor-pointer">
                     <input
                       type="checkbox"
                       name="autorizacion_datos"
                       value="Sí, autorizo"
                       checked={acceptedPolicy}
                       onChange={(e) => setAcceptedPolicy(e.target.checked)}
-                      className="mt-0.5 rounded border-gray-300 text-blue-800 focus:ring-blue-600"
+                      className="mt-0.5 w-4 h-4 rounded border-gray-300 text-blue-800 focus:ring-blue-600 shrink-0"
                     />
                     <span>
                       Autorizo el tratamiento de mis datos personales conforme a la Ley 1581 de
@@ -405,7 +405,7 @@ export default function PqrsPage() {
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-blue-950 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                      className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-blue-950 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
                     >
                       {submitting ? 'Radicando solicitud...' : 'Radicar solicitud'}
                       <ArrowRight className="w-4 h-4 text-sky-300" />
@@ -416,8 +416,8 @@ export default function PqrsPage() {
             </div>
 
             {/* Institutional Guidance Sidebar */}
-            <aside className="lg:col-span-4 space-y-6">
-              <div className="bg-white rounded-2xl border border-gray-200 border-t-2 border-t-sky-400 p-6 space-y-4">
+            <aside className="lg:col-span-4 space-y-4 sm:space-y-6">
+              <div className="bg-white rounded-2xl border border-gray-200 border-t-2 border-t-sky-400 p-5 sm:p-6 space-y-3.5 sm:space-y-4">
                 <div className="flex items-center gap-2.5">
                   <Clock className="w-5 h-5 text-sky-500 shrink-0" />
                   <h3 className="text-base font-bold text-blue-950">Tiempos de respuesta</h3>
@@ -444,7 +444,7 @@ export default function PqrsPage() {
                 </ul>
               </div>
 
-              <div className="bg-white rounded-2xl border border-gray-200 border-t-2 border-t-sky-400 p-6 space-y-4">
+              <div className="bg-white rounded-2xl border border-gray-200 border-t-2 border-t-sky-400 p-5 sm:p-6 space-y-3.5 sm:space-y-4">
                 <div className="flex items-center gap-2.5">
                   <ShieldCheck className="w-5 h-5 text-sky-500 shrink-0" />
                   <h3 className="text-base font-bold text-blue-950">Canales oficiales</h3>

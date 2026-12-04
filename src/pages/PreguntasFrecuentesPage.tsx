@@ -367,10 +367,10 @@ export function FaqAccordionContent() {
   };
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-7 sm:space-y-10">
       {faqCategories.map((category) => (
         <div key={category.title}>
-          <h2 className="text-lg sm:text-xl font-extrabold text-blue-950 tracking-tight pb-3 border-b-2 border-sky-300 mb-4">
+          <h2 className="text-base sm:text-xl font-extrabold text-blue-950 tracking-tight pb-2.5 sm:pb-3 border-b-2 border-sky-300 mb-3 sm:mb-4">
             {category.title}
           </h2>
 
@@ -386,9 +386,9 @@ export function FaqAccordionContent() {
                     aria-expanded={isOpen}
                     aria-controls={panelId}
                     onClick={() => toggleFaq(item.id)}
-                    className="w-full py-4 sm:py-5 px-2 sm:px-3 flex items-center justify-between gap-4 text-left hover:bg-sky-50/50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-lg"
+                    className="w-full min-h-[48px] py-3.5 sm:py-5 px-1.5 sm:px-3 flex items-center justify-between gap-3 sm:gap-4 text-left hover:bg-sky-50/50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-lg"
                   >
-                    <span className="flex items-baseline gap-3">
+                    <span className="flex items-baseline gap-2.5 sm:gap-3">
                       <span className="text-xs font-bold text-sky-600 border-b-2 border-sky-300 pb-0.5 tabular-nums shrink-0">
                         {item.number}
                         <span className="text-sky-400">.</span>
@@ -408,7 +408,7 @@ export function FaqAccordionContent() {
                   {isOpen && (
                     <div
                       id={panelId}
-                      className="px-2 sm:px-3 pb-5 pl-9 sm:pl-11 text-sm sm:text-[15px] text-gray-600 leading-relaxed"
+                      className="pr-1.5 sm:px-3 pb-4 sm:pb-5 pl-7 sm:pl-11 text-[13.5px] sm:text-[15px] text-gray-600 leading-relaxed"
                     >
                       {item.answer}
                     </div>
@@ -437,19 +437,19 @@ export default function PreguntasFrecuentesPage() {
             aria-hidden="true"
             className="pointer-events-none select-none hidden sm:block absolute right-0 top-1/2 -translate-y-1/2 h-[125%] w-auto max-w-none object-contain -scale-x-100 opacity-[0.18] mix-blend-multiply"
           />
-          <div className="relative z-10 max-w-6xl mx-auto px-6 sm:px-8 py-14 sm:py-18">
+          <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8 py-10 sm:py-18">
             <div className="max-w-3xl">
-              <h1 className="text-3xl sm:text-5xl font-extrabold text-blue-950 tracking-tight leading-tight text-balance">
+              <h1 className="text-[1.75rem] leading-tight sm:text-5xl font-extrabold text-blue-950 tracking-tight text-balance">
                 Preguntas{' '}
-                <span className="text-sky-600 underline decoration-sky-300 decoration-4 underline-offset-4">
+                <span className="text-sky-600 underline decoration-sky-300 decoration-[3px] sm:decoration-4 underline-offset-4">
                   Frecuentes
                 </span>
               </h1>
               <div
                 aria-hidden="true"
-                className="w-16 h-1 rounded-full bg-gradient-to-r from-sky-300 to-blue-500 mt-4"
+                className="w-12 sm:w-16 h-1 rounded-full bg-gradient-to-r from-sky-300 to-blue-500 mt-3.5 sm:mt-4"
               />
-              <p className="text-base sm:text-lg text-gray-600 mt-4 leading-relaxed max-w-2xl">
+              <p className="text-sm sm:text-lg text-gray-600 mt-3.5 sm:mt-4 leading-relaxed max-w-2xl">
                 Consulta respuestas rápidas sobre nuestra Fundación, programas, voluntariado,
                 alianzas y canales oficiales de atención.
               </p>
@@ -460,7 +460,7 @@ export default function PreguntasFrecuentesPage() {
         {/* Collapsible Frequently Asked Questions */}
         <section
           id="preguntas-frecuentes"
-          className="scroll-mt-24 relative overflow-hidden w-full bg-white py-14 sm:py-20"
+          className="scroll-mt-20 sm:scroll-mt-24 relative overflow-hidden w-full bg-white py-10 sm:py-20"
         >
           <img
             src={withBase(media.patternBg)}
@@ -475,7 +475,7 @@ export default function PreguntasFrecuentesPage() {
             className="pointer-events-none select-none hidden md:block absolute right-0 bottom-12 h-[540px] w-auto max-w-none object-contain -scale-x-100 opacity-[0.14] mix-blend-multiply"
           />
 
-          <div className="relative z-10 max-w-4xl mx-auto px-6 sm:px-8">
+          <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-8">
             <FaqAccordionContent />
           </div>
         </section>

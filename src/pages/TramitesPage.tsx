@@ -142,12 +142,12 @@ function PublicConsultaPagosPanel({
               }
             }}
             onChange={(e) => setCedulaInput(e.target.value.replace(/\D/g, '').slice(0, 15))}
-            className="flex-1 px-4 py-2.5 rounded-lg bg-white border border-slate-300 text-sm text-slate-900 tabular-nums focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+            className="flex-1 min-h-[44px] px-4 py-2.5 rounded-lg bg-white border border-slate-300 text-base sm:text-sm text-slate-900 tabular-nums focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
           />
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
             <Search className="w-4 h-4 text-sky-300" />
             <span>{loading ? 'Consultando...' : 'Consultar pago'}</span>
@@ -349,12 +349,12 @@ function PublicPazYSalvoPanel({
               }
             }}
             onChange={(e) => setCedulaInput(e.target.value.replace(/\D/g, '').slice(0, 15))}
-            className="flex-1 px-4 py-2.5 rounded-lg bg-white border border-slate-300 text-sm text-slate-900 tabular-nums focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+            className="flex-1 min-h-[44px] px-4 py-2.5 rounded-lg bg-white border border-slate-300 text-base sm:text-sm text-slate-900 tabular-nums focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
           />
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
             <Search className="w-4 h-4 text-sky-300" />
             <span>{loading ? 'Consultando...' : 'Consultar Paz y Salvo'}</span>
@@ -524,11 +524,11 @@ export default function TramitesPage() {
   };
 
   const getButtonClassName = (panelId: TramitesPanelId) =>
-    `group flex items-center justify-center rounded-xl border ${
+    `group flex items-center justify-start sm:justify-center min-h-[72px] sm:min-h-[96px] py-3.5 sm:py-4 px-4 rounded-xl border ${
       activePanel === panelId
         ? 'border-sky-400 bg-sky-50/70 ring-2 ring-sky-200/80'
         : 'border-blue-200 bg-white hover:border-sky-400 hover:bg-sky-50/50'
-    } shadow-sm hover:shadow-md transition-all px-4 cursor-pointer`;
+    } shadow-sm hover:shadow-md transition-all cursor-pointer`;
 
   return (
     <SiteLayout>
@@ -537,7 +537,7 @@ export default function TramitesPage() {
           src={withBase(media.patternBg)}
           alt=""
           aria-hidden="true"
-          className="pointer-events-none select-none absolute left-0 top-1/2 -translate-y-1/2 h-[125%] w-auto max-w-none object-contain opacity-[0.18] mix-blend-multiply"
+          className="pointer-events-none select-none hidden sm:block absolute left-0 top-1/2 -translate-y-1/2 h-[125%] w-auto max-w-none object-contain opacity-[0.18] mix-blend-multiply"
         />
         <img
           src={withBase(media.patternBg)}
@@ -545,16 +545,16 @@ export default function TramitesPage() {
           aria-hidden="true"
           className="pointer-events-none select-none hidden sm:block absolute right-0 top-1/2 -translate-y-1/2 h-[125%] w-auto max-w-none object-contain -scale-x-100 opacity-[0.18] mix-blend-multiply"
         />
-        <div className="relative z-10 w-[calc(100%-1cm)] max-w-5xl mx-auto py-16 sm:py-24">
-          <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-blue-950 tracking-tight text-balance">
+        <div className="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-8 py-10 sm:py-24">
+          <div className="text-center max-w-2xl mx-auto mb-7 sm:mb-12">
+            <h1 className="text-[1.75rem] leading-tight sm:text-4xl font-extrabold text-blue-950 tracking-tight text-balance">
               Trámites <span className="text-sky-500">y</span> Servicios en Línea
             </h1>
             <div
               aria-hidden="true"
-              className="w-16 h-1 rounded-full bg-gradient-to-r from-sky-300 to-blue-500 mx-auto mt-3"
+              className="w-12 sm:w-16 h-1 rounded-full bg-gradient-to-r from-sky-300 to-blue-500 mx-auto mt-3"
             />
-            <p className="text-base sm:text-lg text-gray-600 mt-3 leading-relaxed">
+            <p className="text-sm sm:text-lg text-gray-600 mt-3 leading-relaxed">
               Consulta tus pagos, solicita tu paz y salvo, apoya con donaciones, radica
               solicitudes PQRS y revisa nuestras preguntas frecuentes desde un solo lugar.{' '}
               <button
@@ -567,22 +567,21 @@ export default function TramitesPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             <a
               id="consulta-pagos"
               href="#consulta-pagos"
               onClick={(e) => handleTogglePanel(e, 'consulta-pagos')}
               aria-expanded={activePanel === 'consulta-pagos'}
               className={getButtonClassName('consulta-pagos')}
-              style={{ height: '96px' }}
             >
-              <div className="flex items-center gap-3 mx-auto text-center sm:text-left">
+              <div className="flex items-center gap-3.5 sm:gap-3 sm:mx-auto text-left">
                 <ReceiptText className="w-6 h-6 text-sky-500 group-hover:text-blue-600 transition-colors flex-shrink-0" />
                 <span className="flex flex-col leading-tight">
-                  <span className="text-xs font-semibold text-sky-600 tracking-wider">
+                  <span className="text-[11px] sm:text-xs font-semibold text-sky-600 tracking-wider">
                     CONSULTA DE
                   </span>
-                  <span className="text-lg font-black text-blue-950 uppercase tracking-wide mt-0.5">
+                  <span className="text-base sm:text-lg font-black text-blue-950 uppercase tracking-wide mt-0.5">
                     PAGOS
                   </span>
                 </span>
@@ -595,15 +594,14 @@ export default function TramitesPage() {
               onClick={(e) => handleTogglePanel(e, 'paz-y-salvo')}
               aria-expanded={activePanel === 'paz-y-salvo'}
               className={getButtonClassName('paz-y-salvo')}
-              style={{ height: '96px' }}
             >
-              <div className="flex items-center gap-3 mx-auto text-center sm:text-left">
+              <div className="flex items-center gap-3.5 sm:gap-3 sm:mx-auto text-left">
                 <FileCheck2 className="w-6 h-6 text-sky-500 group-hover:text-blue-600 transition-colors flex-shrink-0" />
                 <span className="flex flex-col leading-tight">
-                  <span className="text-xs font-semibold text-sky-600 tracking-wider">
+                  <span className="text-[11px] sm:text-xs font-semibold text-sky-600 tracking-wider">
                     SOLICITA TU
                   </span>
-                  <span className="text-lg font-black text-blue-950 uppercase tracking-wide mt-0.5">
+                  <span className="text-base sm:text-lg font-black text-blue-950 uppercase tracking-wide mt-0.5">
                     PAZ <span className="text-sky-500">Y</span> SALVO
                   </span>
                 </span>
@@ -616,15 +614,14 @@ export default function TramitesPage() {
               onClick={(e) => handleTogglePanel(e, 'donaciones')}
               aria-expanded={activePanel === 'donaciones'}
               className={getButtonClassName('donaciones')}
-              style={{ height: '96px' }}
             >
-              <div className="flex items-center gap-3 mx-auto text-center sm:text-left">
+              <div className="flex items-center gap-3.5 sm:gap-3 sm:mx-auto text-left">
                 <HeartHandshake className="w-6 h-6 text-sky-500 group-hover:text-blue-600 transition-colors flex-shrink-0" />
                 <span className="flex flex-col leading-tight">
-                  <span className="text-xs font-semibold text-sky-600 tracking-wider">
+                  <span className="text-[11px] sm:text-xs font-semibold text-sky-600 tracking-wider">
                     APOYA CON
                   </span>
-                  <span className="text-lg font-black text-blue-950 uppercase tracking-wide mt-0.5">
+                  <span className="text-base sm:text-lg font-black text-blue-950 uppercase tracking-wide mt-0.5">
                     DONACIONES
                   </span>
                 </span>
@@ -637,15 +634,14 @@ export default function TramitesPage() {
               onClick={(e) => handleTogglePanel(e, 'pqrs')}
               aria-expanded={activePanel === 'pqrs'}
               className={getButtonClassName('pqrs')}
-              style={{ height: '96px' }}
             >
-              <div className="flex items-center gap-3 mx-auto text-center sm:text-left">
+              <div className="flex items-center gap-3.5 sm:gap-3 sm:mx-auto text-left">
                 <FileText className="w-6 h-6 text-sky-500 group-hover:text-blue-600 transition-colors flex-shrink-0" />
                 <span className="flex flex-col leading-tight">
-                  <span className="text-xs font-semibold text-sky-600 tracking-wider">
+                  <span className="text-[11px] sm:text-xs font-semibold text-sky-600 tracking-wider">
                     DILIGENCIA TU
                   </span>
-                  <span className="text-lg font-black text-blue-950 uppercase tracking-wide mt-0.5">
+                  <span className="text-base sm:text-lg font-black text-blue-950 uppercase tracking-wide mt-0.5">
                     PQRS
                   </span>
                 </span>
@@ -658,15 +654,14 @@ export default function TramitesPage() {
               onClick={(e) => handleTogglePanel(e, 'preguntas-frecuentes')}
               aria-expanded={activePanel === 'preguntas-frecuentes'}
               className={getButtonClassName('preguntas-frecuentes')}
-              style={{ height: '96px' }}
             >
-              <div className="flex items-center gap-3 mx-auto text-center sm:text-left">
+              <div className="flex items-center gap-3.5 sm:gap-3 sm:mx-auto text-left">
                 <HelpCircle className="w-6 h-6 text-sky-500 group-hover:text-blue-600 transition-colors flex-shrink-0" />
                 <span className="flex flex-col leading-tight">
-                  <span className="text-xs font-semibold text-sky-600 tracking-wider">
+                  <span className="text-[11px] sm:text-xs font-semibold text-sky-600 tracking-wider">
                     PREGUNTAS
                   </span>
-                  <span className="text-lg font-black text-blue-950 uppercase tracking-wide mt-0.5">
+                  <span className="text-base sm:text-lg font-black text-blue-950 uppercase tracking-wide mt-0.5">
                     FRECUENTES
                   </span>
                 </span>
@@ -677,13 +672,13 @@ export default function TramitesPage() {
           {activePanel && (
             <div
               ref={panelContainerRef}
-              className="mt-8 h-[1250px] overflow-y-auto rounded-2xl border border-blue-200 border-t-2 border-t-sky-400 bg-white p-6 sm:p-8 shadow-sm relative"
+              className="mt-6 sm:mt-8 rounded-xl sm:rounded-2xl border border-blue-200 border-t-2 border-t-sky-400 bg-white p-4 sm:p-8 shadow-sm relative"
             >
               <button
                 type="button"
                 onClick={() => setActivePanel(null)}
                 aria-label="Cerrar panel"
-                className="absolute right-4 top-4 p-2 rounded-lg text-gray-500 hover:text-blue-950 hover:bg-gray-100 transition-colors cursor-pointer"
+                className="absolute right-2 top-2 sm:right-4 sm:top-4 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-gray-500 hover:text-blue-950 hover:bg-gray-100 transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>

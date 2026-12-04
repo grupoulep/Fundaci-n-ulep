@@ -139,7 +139,7 @@ export default function EstudiantesPage() {
         {/* Campus Virtual Panel */}
         <section
           id="campus-virtual"
-          className="scroll-mt-24 relative overflow-hidden w-full bg-white py-16 sm:py-24"
+          className="scroll-mt-20 sm:scroll-mt-24 relative overflow-hidden w-full bg-white py-10 sm:py-24"
         >
           <img
             src={withBase(media.patternBg)}
@@ -147,13 +147,13 @@ export default function EstudiantesPage() {
             aria-hidden="true"
             className="pointer-events-none select-none hidden sm:block absolute right-0 top-1/2 -translate-y-1/2 h-[108%] w-auto max-w-none object-contain -scale-x-100 opacity-[0.17] mix-blend-multiply"
           />
-          <div className="relative z-10 max-w-6xl mx-auto px-6 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+          <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 lg:gap-14 items-center">
             {/* Left Side: Campus Virtual Illustration */}
             <div className="lg:col-span-5 flex items-center justify-center">
               {campusImageError ? (
-                <div className="w-full max-w-md aspect-[4/3] rounded-2xl bg-blue-50 border border-blue-100 flex flex-col items-center justify-center p-8 text-center">
-                  <MonitorPlay className="w-10 h-10 text-blue-700 mb-3" />
-                  <p className="text-base font-bold text-blue-950">Campus Virtual ULEP</p>
+                <div className="w-full max-w-[260px] sm:max-w-md aspect-[4/3] rounded-2xl bg-blue-50 border border-blue-100 flex flex-col items-center justify-center p-6 sm:p-8 text-center">
+                  <MonitorPlay className="w-9 h-9 sm:w-10 sm:h-10 text-blue-700 mb-3" />
+                  <p className="text-sm sm:text-base font-bold text-blue-950">Campus Virtual ULEP</p>
                   <p className="text-xs text-gray-600 mt-1">
                     Plataforma digital de formación, clases en línea y recursos académicos.
                   </p>
@@ -164,16 +164,16 @@ export default function EstudiantesPage() {
                   alt="Ilustración institucional del Campus Virtual de Fundación ULEP"
                   referrerPolicy="no-referrer"
                   onError={() => setCampusImageError(true)}
-                  className="w-full max-w-md mx-auto object-contain"
+                  className="w-full max-w-[260px] sm:max-w-md mx-auto object-contain"
                 />
               )}
             </div>
 
             {/* Right Side: Campus Virtual Message */}
             <div className="lg:col-span-7 text-center lg:text-left">
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-blue-950 tracking-tight leading-tight text-balance">
+              <h1 className="text-[1.75rem] leading-tight sm:text-4xl lg:text-5xl font-extrabold text-blue-950 tracking-tight text-balance">
                 Tu{' '}
-                <span className="text-sky-600 underline decoration-sky-300 decoration-4 underline-offset-4">
+                <span className="text-sky-600 underline decoration-sky-300 decoration-[3px] sm:decoration-4 underline-offset-4">
                   Campus Virtual
                 </span>
                 <span className="text-sky-500">:</span> aprende a tu ritmo, sin barreras ni
@@ -181,20 +181,20 @@ export default function EstudiantesPage() {
               </h1>
               <div
                 aria-hidden="true"
-                className="w-16 h-1 rounded-full bg-gradient-to-r from-sky-300 to-blue-500 mt-4 mx-auto lg:mx-0"
+                className="w-12 sm:w-16 h-1 rounded-full bg-gradient-to-r from-sky-300 to-blue-500 mt-3 sm:mt-4 mx-auto lg:mx-0"
               />
-              <p className="text-base sm:text-lg text-gray-600 mt-5 leading-relaxed max-w-2xl mx-auto lg:mx-0">
+              <p className="text-sm sm:text-lg text-gray-600 mt-3.5 sm:mt-5 leading-relaxed max-w-2xl mx-auto lg:mx-0">
                 Accede a un entorno académico moderno diseñado para acompañar tu crecimiento
                 profesional. En el Campus Virtual de Fundación ULEP encuentras tus aulas en línea,
                 guías de estudio, actividades prácticas, seguimiento docente y tus certificados en
                 un solo lugar.
               </p>
 
-              <div className="mt-7 flex flex-wrap items-center justify-center lg:justify-start gap-4">
+              <div className="mt-6 sm:mt-7 flex flex-wrap items-center justify-center lg:justify-start gap-4">
                 <button
                   type="button"
                   onClick={(e) => e.preventDefault()}
-                  className="group inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-blue-950 hover:bg-blue-800 text-white text-sm font-semibold transition-all duration-200 active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+                  className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 rounded-lg bg-blue-950 hover:bg-blue-800 text-white text-sm font-semibold transition-all duration-200 active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                 >
                   <span>Ingresar al Campus Virtual</span>
                   <ArrowRight className="w-4 h-4 text-sky-300 transition-transform duration-200 group-hover:translate-x-1" />
@@ -207,7 +207,7 @@ export default function EstudiantesPage() {
         {/* Courses Panel (2:3 Cards + Simple Search + Checkbox Filter Dropdown) */}
         <section
           id="cursos"
-          className="scroll-mt-24 relative overflow-hidden w-full bg-gray-50 border-t border-gray-200/80 py-14 sm:py-20"
+          className="scroll-mt-20 sm:scroll-mt-24 relative overflow-hidden w-full bg-gray-50 border-t border-gray-200/80 py-10 sm:py-20"
         >
           <img
             src={withBase(media.patternBg)}
@@ -215,19 +215,19 @@ export default function EstudiantesPage() {
             aria-hidden="true"
             className="pointer-events-none select-none hidden md:block absolute left-0 top-0 h-[540px] w-auto max-w-none object-contain opacity-[0.14] mix-blend-multiply"
           />
-          <div className="relative z-10 max-w-6xl mx-auto px-6 sm:px-8">
+          <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8">
             {/* Header + Search & Filter Controls */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 mb-10">
-              <div>
-                <h2 className="text-3xl sm:text-4xl font-extrabold text-blue-950 tracking-tight">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-5 mb-7 sm:mb-10">
+              <div className="text-center md:text-left">
+                <h2 className="text-2xl sm:text-4xl font-extrabold text-blue-950 tracking-tight">
                   Cursos{' '}
-                  <span className="text-sky-600 underline decoration-sky-300 decoration-4 underline-offset-4">
+                  <span className="text-sky-600 underline decoration-sky-300 decoration-[3px] sm:decoration-4 underline-offset-4">
                     Disponibles
                   </span>
                 </h2>
                 <div
                   aria-hidden="true"
-                  className="w-14 h-1 rounded-full bg-gradient-to-r from-sky-300 to-blue-500 mt-2.5"
+                  className="w-12 sm:w-14 h-1 rounded-full bg-gradient-to-r from-sky-300 to-blue-500 mt-2.5 mx-auto md:mx-0"
                 />
               </div>
 
@@ -244,14 +244,14 @@ export default function EstudiantesPage() {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Buscar curso..."
                     aria-label="Buscar curso"
-                    className="w-full pl-10 pr-9 py-2.5 rounded-lg bg-white border border-gray-300 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                    className="w-full h-[44px] pl-10 pr-9 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
                       aria-label="Limpiar búsqueda"
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-700 cursor-pointer"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-700 cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -266,7 +266,7 @@ export default function EstudiantesPage() {
                     aria-expanded={filterOpen}
                     aria-haspopup="true"
                     aria-label="Filtrar cursos por categoría"
-                    className={`inline-flex items-center justify-center gap-2 h-[42px] px-3.5 rounded-lg border text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                    className={`inline-flex items-center justify-center gap-2 min-w-[44px] h-[44px] px-3.5 rounded-lg border text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                       filterOpen || selectedCategories.length > 0
                         ? 'bg-blue-950 border-blue-950 text-white'
                         : 'bg-white border-gray-300 text-blue-950 hover:border-sky-400'
@@ -344,7 +344,7 @@ export default function EstudiantesPage() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
                 {filteredCourses.map((course) => (
                   <article
                     key={course.id}
@@ -353,8 +353,8 @@ export default function EstudiantesPage() {
                     {/* 2:3 Portrait Course Cover */}
                     <div className="w-full aspect-[2/3] bg-sky-50 overflow-hidden">
                       {failedCourseImages[course.id] ? (
-                        <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center">
-                          <BookOpen className="w-8 h-8 text-sky-500 mb-2" />
+                        <div className="w-full h-full flex flex-col items-center justify-center p-4 sm:p-6 text-center">
+                          <BookOpen className="w-7 h-7 sm:w-8 sm:h-8 text-sky-500 mb-2" />
                           <span className="text-xs font-semibold text-blue-950">
                             {course.name}
                           </span>
@@ -373,14 +373,14 @@ export default function EstudiantesPage() {
                     </div>
 
                     {/* Course Name + Inscribirme Button */}
-                    <div className="p-5 flex flex-col flex-1 justify-between gap-4">
-                      <h3 className="text-base font-bold text-blue-950 leading-snug">
+                    <div className="p-3 sm:p-5 flex flex-col flex-1 justify-between gap-3 sm:gap-4">
+                      <h3 className="text-[13px] sm:text-base font-bold text-blue-950 leading-snug">
                         {course.name}
                       </h3>
                       <button
                         type="button"
                         onClick={() => openEnrollModal(course)}
-                        className="w-full py-2.5 px-4 rounded-lg bg-blue-950 hover:bg-blue-800 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+                        className="w-full min-h-[40px] py-2 sm:py-2.5 px-3 sm:px-4 rounded-lg bg-blue-950 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                       >
                         Inscribirme
                       </button>
@@ -402,7 +402,7 @@ export default function EstudiantesPage() {
             onClick={closeEnrollModal}
           >
             <div
-              className="bg-white rounded-2xl border border-gray-200 max-w-md w-full p-6 sm:p-7 shadow-xl"
+              className="bg-white rounded-2xl border border-gray-200 max-w-md w-full p-5 sm:p-7 shadow-xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex justify-end">
@@ -410,14 +410,14 @@ export default function EstudiantesPage() {
                   type="button"
                   onClick={closeEnrollModal}
                   aria-label="Cerrar ventana"
-                  className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 cursor-pointer"
+                  className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               {enrollSuccess ? (
-                <div className="pt-6 space-y-4 text-center">
+                <div className="pt-4 sm:pt-6 space-y-4 text-center">
                   <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center mx-auto">
                     <CheckCircle2 className="w-6 h-6" />
                   </div>
@@ -434,7 +434,7 @@ export default function EstudiantesPage() {
                   <button
                     type="button"
                     onClick={closeEnrollModal}
-                    className="w-full py-2.5 px-4 rounded-lg bg-blue-950 hover:bg-blue-800 text-white text-sm font-semibold transition-colors cursor-pointer"
+                    className="w-full min-h-[44px] py-2.5 px-4 rounded-lg bg-blue-950 hover:bg-blue-800 text-white text-sm font-semibold transition-colors cursor-pointer"
                   >
                     Aceptar
                   </button>
@@ -446,7 +446,7 @@ export default function EstudiantesPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onSubmit={handleEnrollSubmit}
-                  className="pt-3 space-y-4"
+                  className="pt-2 space-y-4"
                   noValidate
                 >
                   <input type="hidden" name="curso" value={enrollingCourse.name} />
@@ -487,7 +487,7 @@ export default function EstudiantesPage() {
                       value={studentName}
                       onChange={(e) => setStudentName(e.target.value)}
                       placeholder="Tu nombre completo"
-                      className="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-gray-300 text-base sm:text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
                     />
                   </div>
                   <div>
@@ -505,7 +505,7 @@ export default function EstudiantesPage() {
                       value={studentEmail}
                       onChange={(e) => setStudentEmail(e.target.value)}
                       placeholder="correo@ejemplo.com"
-                      className="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-gray-300 text-base sm:text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
                     />
                   </div>
                   <div>
@@ -523,12 +523,12 @@ export default function EstudiantesPage() {
                       value={studentPhone}
                       onChange={(e) => setStudentPhone(e.target.value)}
                       placeholder={org.phonePlaceholder}
-                      className="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-sm text-gray-900 tabular-nums focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-gray-300 text-base sm:text-sm text-gray-900 tabular-nums focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="w-full py-2.5 px-4 rounded-lg bg-blue-950 hover:bg-blue-800 text-white text-sm font-semibold transition-colors cursor-pointer"
+                    className="w-full min-h-[44px] py-2.5 px-4 rounded-lg bg-blue-950 hover:bg-blue-800 text-white text-sm font-semibold transition-colors cursor-pointer"
                   >
                     Confirmar inscripción
                   </button>

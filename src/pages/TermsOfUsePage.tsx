@@ -9,22 +9,22 @@ export default function TermsOfUsePage() {
   return (
     <SiteLayout>
       <main className="w-full flex-1 bg-white">
-        <article className="max-w-4xl mx-auto px-6 sm:px-10 py-14 sm:py-20 text-gray-800">
+        <article className="max-w-4xl mx-auto px-4 sm:px-10 py-10 sm:py-20 text-gray-800">
           {/* Document Header */}
-          <header className="pb-8 border-b border-gray-200 mb-10">
-            <p className="text-sm font-semibold text-blue-700 tracking-wide mb-3">
+          <header className="pb-6 sm:pb-8 border-b border-gray-200 mb-7 sm:mb-10">
+            <p className="text-xs sm:text-sm font-semibold text-blue-700 tracking-wide mb-2 sm:mb-3">
               FUNDACIÓN ULEP
             </p>
-            <h1 className="text-2xl sm:text-4xl font-extrabold text-blue-950 tracking-tight leading-tight text-balance">
+            <h1 className="text-xl sm:text-4xl font-extrabold text-blue-950 tracking-tight leading-tight text-balance">
               TÉRMINOS Y CONDICIONES DE USO DEL SITIO WEB
             </h1>
-            <p className="text-sm text-gray-500 mt-4">
+            <p className="text-xs sm:text-sm text-gray-500 mt-3 sm:mt-4">
               Fecha de última actualización: 19 de noviembre de 2026
             </p>
           </header>
 
           {/* Document Body */}
-          <div className="space-y-10 text-[15px] sm:text-base leading-relaxed text-gray-700">
+          <div className="space-y-8 sm:space-y-10 text-sm sm:text-base leading-relaxed text-gray-700">
             {/* Section 1 */}
             <section className="space-y-4">
               <h2 className="text-lg sm:text-xl font-bold text-blue-950">

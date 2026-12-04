@@ -159,12 +159,12 @@ export default function PqrsInlinePanel() {
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
 
-            <div className="pb-4 border-b border-gray-200 flex items-start gap-3">
+            <div className="pb-4 border-b border-gray-200 flex items-start gap-3 pr-10 sm:pr-0">
               <div className="w-10 h-10 rounded-lg bg-sky-50 text-sky-600 border border-sky-200/80 flex items-center justify-center shrink-0 mt-0.5">
                 <FileText className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-xl font-extrabold text-blue-950 tracking-tight">
+                <h2 className="text-lg sm:text-xl font-extrabold text-blue-950 tracking-tight">
                   Radicar Solicitud PQRS
                 </h2>
                 <p className="text-xs sm:text-sm text-gray-500 mt-1">
@@ -196,7 +196,7 @@ export default function PqrsInlinePanel() {
                   name="tipo_pqrs"
                   value={pqrsType}
                   onChange={(e) => setPqrsType(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
                 >
                   {pqrsTypes.map((type) => (
                     <option key={type} value={type}>
@@ -217,7 +217,7 @@ export default function PqrsInlinePanel() {
                   name="area_relacionada"
                   value={area}
                   onChange={(e) => setArea(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
                 >
                   {relatedAreas.map((item) => (
                     <option key={item} value={item}>
@@ -244,7 +244,7 @@ export default function PqrsInlinePanel() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Nombres y apellidos"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
                 />
               </div>
               <div>
@@ -261,7 +261,7 @@ export default function PqrsInlinePanel() {
                   value={documentNumber}
                   onChange={(e) => setDocumentNumber(e.target.value)}
                   placeholder="CC / TI / CE / NIT"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-sm text-gray-900 tabular-nums focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 tabular-nums focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
                 />
               </div>
             </div>
@@ -282,7 +282,7 @@ export default function PqrsInlinePanel() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="correo@ejemplo.com"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
                 />
               </div>
               <div>
@@ -300,7 +300,7 @@ export default function PqrsInlinePanel() {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder={org.phonePlaceholder}
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-sm text-gray-900 tabular-nums focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 tabular-nums focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
                 />
               </div>
             </div>
@@ -320,7 +320,7 @@ export default function PqrsInlinePanel() {
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="Resumen breve de tu petición, queja, reclamo o sugerencia"
-                className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
@@ -339,18 +339,18 @@ export default function PqrsInlinePanel() {
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Describe los hechos, fechas, programa o solicitud con el mayor detalle posible."
-                className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100 resize-y"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100 resize-y"
               />
             </div>
 
-            <label className="flex items-start gap-2.5 text-xs text-gray-600 cursor-pointer">
+            <label className="flex items-start gap-2.5 py-1 text-xs text-gray-600 cursor-pointer">
               <input
                 type="checkbox"
                 name="autorizacion_datos"
                 value="Sí, autorizo"
                 checked={acceptedPolicy}
                 onChange={(e) => setAcceptedPolicy(e.target.checked)}
-                className="mt-0.5 rounded border-gray-300 text-blue-800 focus:ring-blue-600"
+                className="mt-0.5 w-4 h-4 rounded border-gray-300 text-blue-800 focus:ring-blue-600 shrink-0"
               />
               <span>
                 Autorizo el tratamiento de mis datos personales conforme a la Ley 1581 de 2012 y la{' '}
@@ -368,7 +368,7 @@ export default function PqrsInlinePanel() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer"
               >
                 {submitting ? 'Radicando solicitud...' : 'Radicar solicitud'}
                 <ArrowRight className="w-4 h-4 text-sky-300" />

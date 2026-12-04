@@ -94,7 +94,7 @@ export default function ColombiaInteractiveMap({ mapSrc }: ColombiaInteractiveMa
   };
 
   return (
-    <div className="w-full max-w-sm mx-auto">
+    <div className="w-full max-w-[270px] sm:max-w-sm mx-auto">
       <div
         className="relative w-full select-none touch-manipulation"
         onMouseLeave={() => {
@@ -175,25 +175,25 @@ export default function ColombiaInteractiveMap({ mapSrc }: ColombiaInteractiveMa
               <div
                 role="status"
                 aria-live="polite"
-                className={`pointer-events-none absolute z-30 w-64 max-w-[92%] rounded-xl bg-white/95 backdrop-blur-sm border border-sky-200 border-t-2 border-t-sky-400 shadow-lg p-3.5 transition-opacity duration-150 ${
+                className={`pointer-events-none absolute z-30 w-52 sm:w-64 max-w-[94%] rounded-xl bg-white/95 backdrop-blur-sm border border-sky-200 border-t-2 border-t-sky-400 shadow-lg p-2.5 sm:p-3.5 transition-opacity duration-150 ${
                   pos.isHorizontalAnchored ? pos.horizontal : '-translate-x-1/2'
-                } ${pos.showBelow ? 'mt-3' : '-translate-y-full -mt-3'}`}
+                } ${pos.showBelow ? 'mt-2 sm:mt-3' : '-translate-y-full -mt-2 sm:-mt-3'}`}
                 style={{
                   top: `${topPct}%`,
                   ...(pos.isHorizontalAnchored ? {} : { left: `${leftPct}%` }),
                 }}
               >
-                <p className="text-[11px] font-semibold text-sky-600">
+                <p className="text-[10px] sm:text-[11px] font-semibold text-sky-600">
                   {activeDept.capital}{' '}
                   <span aria-hidden="true" className="text-sky-400 font-bold">
                     ·
                   </span>{' '}
                   <span className="text-blue-800">Colombia</span>
                 </p>
-                <p className="text-sm font-bold text-blue-950 mt-0.5 leading-snug">
+                <p className="text-xs sm:text-sm font-bold text-blue-950 mt-0.5 leading-snug">
                   {activeDept.name}
                 </p>
-                <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                <p className="text-[11px] sm:text-xs text-slate-600 mt-1 sm:mt-1.5 leading-relaxed">
                   {activeDept.educationalMessage}
                 </p>
               </div>

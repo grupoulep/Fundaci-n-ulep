@@ -7,65 +7,65 @@ export default function PrivacyPolicyPage() {
   const org = getOrgData();
   return (
     <SiteLayout>
-      <main className="w-full flex-1 bg-white">
-        <article className="max-w-4xl mx-auto px-4 sm:px-10 py-10 sm:py-20 text-gray-800">
+      <main className="w-full flex-1 bg-surface">
+        <article className="max-w-4xl mx-auto px-4 sm:px-10 py-10 sm:py-20 text-ink">
           {/* Document Header */}
-          <header className="pb-6 sm:pb-8 border-b border-gray-200 mb-7 sm:mb-10">
-            <p className="text-xs sm:text-sm font-semibold text-blue-700 tracking-wide mb-2 sm:mb-3">
+          <header className="pb-6 sm:pb-8 border-b border-border-subtle mb-7 sm:mb-10">
+            <p className="text-xs sm:text-sm font-semibold text-brand tracking-wide mb-2 sm:mb-3">
               FUNDACIÓN ULEP
             </p>
-            <h1 className="text-xl sm:text-4xl font-extrabold text-blue-950 tracking-tight leading-tight text-balance">
+            <h1 className="text-xl sm:text-4xl font-extrabold text-brand-dark tracking-tight leading-tight text-balance">
               POLÍTICA DE PRIVACIDAD Y TRATAMIENTO DE DATOS PERSONALES
             </h1>
-            <p className="text-xs sm:text-sm text-gray-500 mt-3 sm:mt-4">
+            <p className="text-xs sm:text-sm text-ink-muted mt-3 sm:mt-4">
               Fecha de última actualización: 19 de noviembre de 2026
             </p>
           </header>
 
           {/* Document Body */}
-          <div className="space-y-8 sm:space-y-10 text-sm sm:text-base leading-relaxed text-gray-700">
+          <div className="space-y-8 sm:space-y-10 text-sm sm:text-base leading-relaxed text-ink-muted">
             {/* Section 1 */}
             <section className="space-y-4">
-              <h2 className="text-lg sm:text-xl font-bold text-blue-950">
+              <h2 className="text-lg sm:text-xl font-bold text-brand-dark">
                 1. IDENTIFICACIÓN DEL RESPONSABLE DEL TRATAMIENTO
               </h2>
-              <ul className="space-y-2 list-disc pl-6 marker:text-blue-600">
+              <ul className="space-y-2 list-disc pl-6 marker:text-brand">
                 <li>
-                  <strong className="font-semibold text-gray-900">Razón Social:</strong> FUNDACIÓN ULEP
+                  <strong className="font-semibold text-ink">Razón Social:</strong> FUNDACIÓN ULEP
                 </li>
                 <li>
-                  <strong className="font-semibold text-gray-900">NIT:</strong>{' '}
+                  <strong className="font-semibold text-ink">NIT:</strong>{' '}
                   <span className="tabular-nums">{org.nit}</span>
                 </li>
                 <li>
-                  <strong className="font-semibold text-gray-900">Domicilio Principal:</strong>{' '}
+                  <strong className="font-semibold text-ink">Domicilio Principal:</strong>{' '}
                   {org.addressFull}
                 </li>
                 <li>
-                  <strong className="font-semibold text-gray-900">Representante Legal:</strong>{' '}
+                  <strong className="font-semibold text-ink">Representante Legal:</strong>{' '}
                   {org.legalRep}
                 </li>
                 <li>
-                  <strong className="font-semibold text-gray-900">Teléfono:</strong>{' '}
+                  <strong className="font-semibold text-ink">Teléfono:</strong>{' '}
                   <span className="tabular-nums">{org.phonesDash}</span>
                 </li>
                 <li>
-                  <strong className="font-semibold text-gray-900">Sitio Web:</strong>{' '}
+                  <strong className="font-semibold text-ink">Sitio Web:</strong>{' '}
                   <a
                     href={sanitizeExternalUrl(org.websiteUrl)}
                     rel="noopener noreferrer"
-                    className="text-blue-700 hover:text-blue-900 underline underline-offset-2"
+                    className="text-brand hover:text-brand-hover underline underline-offset-2"
                   >
                     {org.websiteUrl}
                   </a>
                 </li>
                 <li>
-                  <strong className="font-semibold text-gray-900">
+                  <strong className="font-semibold text-ink">
                     Correo Electrónico para Protección de Datos (PQR):
                   </strong>{' '}
                   <a
                     href={`mailto:${org.emailLegal}`}
-                    className="text-blue-700 hover:text-blue-900 underline underline-offset-2"
+                    className="text-brand hover:text-brand-hover underline underline-offset-2"
                   >
                     {org.emailLegal}
                   </a>
@@ -74,8 +74,8 @@ export default function PrivacyPolicyPage() {
             </section>
 
             {/* Section 2 */}
-            <section className="space-y-4 pt-6 border-t border-gray-100">
-              <h2 className="text-lg sm:text-xl font-bold text-blue-950">
+            <section className="space-y-4 pt-6 border-t border-border-subtle">
+              <h2 className="text-lg sm:text-xl font-bold text-brand-dark">
                 2. MARCO LEGAL Y OBJETO
               </h2>
               <p>
@@ -84,14 +84,14 @@ export default function PrivacyPolicyPage() {
             </section>
 
             {/* Section 3 */}
-            <section className="space-y-4 pt-6 border-t border-gray-100">
-              <h2 className="text-lg sm:text-xl font-bold text-blue-950">
+            <section className="space-y-4 pt-6 border-t border-border-subtle">
+              <h2 className="text-lg sm:text-xl font-bold text-brand-dark">
                 3. FINALIDADES DEL TRATAMIENTO
               </h2>
               <p>
                 Los datos personales recolectados de beneficiarios, estudiantes, voluntarios, donantes, aliados, proveedores y visitantes del sitio web serán tratados exclusivamente para las siguientes finalidades:
               </p>
-              <ul className="space-y-2.5 list-disc pl-6 marker:text-blue-600">
+              <ul className="space-y-2.5 list-disc pl-6 marker:text-brand">
                 <li>
                   Gestionar solicitudes de información, contacto, peticiones, quejas o reclamos enviados a través de los formularios del sitio web.
                 </li>
@@ -114,8 +114,8 @@ export default function PrivacyPolicyPage() {
             </section>
 
             {/* Section 4 */}
-            <section className="space-y-4 pt-6 border-t border-gray-100">
-              <h2 className="text-lg sm:text-xl font-bold text-blue-950">
+            <section className="space-y-4 pt-6 border-t border-border-subtle">
+              <h2 className="text-lg sm:text-xl font-bold text-brand-dark">
                 4. DATOS SENSIBLES Y DE MENORES DE EDAD
               </h2>
               <p>
@@ -124,14 +124,14 @@ export default function PrivacyPolicyPage() {
             </section>
 
             {/* Section 5 */}
-            <section className="space-y-4 pt-6 border-t border-gray-100">
-              <h2 className="text-lg sm:text-xl font-bold text-blue-950">
+            <section className="space-y-4 pt-6 border-t border-border-subtle">
+              <h2 className="text-lg sm:text-xl font-bold text-brand-dark">
                 5. DERECHOS DE LOS TITULARES
               </h2>
               <p>
                 De conformidad con el artículo 8 de la Ley 1581 de 2012, el titular de los datos personales tiene derecho a:
               </p>
-              <ul className="space-y-2.5 list-disc pl-6 marker:text-blue-600">
+              <ul className="space-y-2.5 list-disc pl-6 marker:text-brand">
                 <li>
                   Conocer, actualizar y rectificar sus datos personales frente a la Fundación.
                 </li>
@@ -154,26 +154,26 @@ export default function PrivacyPolicyPage() {
             </section>
 
             {/* Section 6 */}
-            <section className="space-y-4 pt-6 border-t border-gray-100">
-              <h2 className="text-lg sm:text-xl font-bold text-blue-950">
+            <section className="space-y-4 pt-6 border-t border-border-subtle">
+              <h2 className="text-lg sm:text-xl font-bold text-brand-dark">
                 6. ÁREA RESPONSABLE Y PROCEDIMIENTO PARA CONSULTAS Y RECLAMOS (PQR)
               </h2>
               <p>
                 El área responsable de atender las peticiones, consultas y reclamos sobre datos personales puede ser contactada a través del correo electrónico{' '}
                 <a
                   href={`mailto:${org.emailLegal}`}
-                  className="text-blue-700 hover:text-blue-900 underline underline-offset-2"
+                  className="text-brand hover:text-brand-hover underline underline-offset-2"
                 >
                   {org.emailLegal}
                 </a>{' '}
                 o mediante comunicación escrita dirigida a la {org.addressShort}.
               </p>
-              <ul className="space-y-3 list-disc pl-6 marker:text-blue-600">
+              <ul className="space-y-3 list-disc pl-6 marker:text-brand">
                 <li>
-                  <strong className="font-semibold text-gray-900">Consultas:</strong> Serán atendidas en un término máximo de diez (10) días hábiles contados a partir de la fecha de recibo. Si no fuere posible atenderla dentro de dicho término, se informará al interesado los motivos de la demora y la nueva fecha de respuesta, la cual no superará los cinco (5) días hábiles siguientes al vencimiento del primer plazo.
+                  <strong className="font-semibold text-ink">Consultas:</strong> Serán atendidas en un término máximo de diez (10) días hábiles contados a partir de la fecha de recibo. Si no fuere posible atenderla dentro de dicho término, se informará al interesado los motivos de la demora y la nueva fecha de respuesta, la cual no superará los cinco (5) días hábiles siguientes al vencimiento del primer plazo.
                 </li>
                 <li>
-                  <strong className="font-semibold text-gray-900">
+                  <strong className="font-semibold text-ink">
                     Reclamos (corrección, actualización o supresión):
                   </strong>{' '}
                   Deberán contener la identificación del titular, la descripción de los hechos, la dirección o correo de notificación y los documentos de soporte. Se resolverán en un término máximo de quince (15) días hábiles contados a partir del día siguiente a su recibo, prorrogables hasta por ocho (8) días hábiles adicionales previa notificación al solicitante.
@@ -182,8 +182,8 @@ export default function PrivacyPolicyPage() {
             </section>
 
             {/* Section 7 */}
-            <section className="space-y-4 pt-6 border-t border-gray-100">
-              <h2 className="text-lg sm:text-xl font-bold text-blue-950">
+            <section className="space-y-4 pt-6 border-t border-border-subtle">
+              <h2 className="text-lg sm:text-xl font-bold text-brand-dark">
                 7. SEGURIDAD DE LA INFORMACIÓN Y ENCARGADOS DEL TRATAMIENTO
               </h2>
               <p>
@@ -192,8 +192,8 @@ export default function PrivacyPolicyPage() {
             </section>
 
             {/* Section 8 */}
-            <section className="space-y-4 pt-6 border-t border-gray-100">
-              <h2 className="text-lg sm:text-xl font-bold text-blue-950">
+            <section className="space-y-4 pt-6 border-t border-border-subtle">
+              <h2 className="text-lg sm:text-xl font-bold text-brand-dark">
                 8. VIGENCIA
               </h2>
               <p>

@@ -186,10 +186,10 @@ export default function AdminPqrsSection({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
-          <h3 className="text-lg sm:text-xl font-extrabold text-blue-950">
+          <h3 className="text-lg sm:text-xl font-extrabold text-brand-dark">
             Solicitudes PQRS ({items.length})
           </h3>
-          <p className="text-xs sm:text-sm text-slate-600 mt-1">
+          <p className="text-xs sm:text-sm text-ink-muted mt-1">
             Control de radicados ciudadanos con cuenta regresiva de 15 días. Se ordenan primero los
             vencidos, luego los próximos a vencer y al final los marcados como hechos.
           </p>
@@ -199,9 +199,9 @@ export default function AdminPqrsSection({
           type="button"
           disabled={filteredItems.length === 0}
           onClick={() => onExportCsv(filteredItems.map((entry) => entry.record))}
-          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary disabled:opacity-50 text-ink text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
-          <Download className="w-3.5 h-3.5 text-blue-700" />
+          <Download className="w-3.5 h-3.5 text-brand" />
           <span>Exportar CSV</span>
         </button>
       </div>
@@ -220,9 +220,9 @@ export default function AdminPqrsSection({
             {counts.porVencer}
           </p>
         </div>
-        <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3.5">
-          <p className="text-xs font-semibold text-blue-700">En tiempo</p>
-          <p className="text-2xl font-extrabold text-blue-950 tabular-nums mt-0.5">
+        <div className="rounded-xl border border-brand/25 bg-surface-secondary p-3.5">
+          <p className="text-xs font-semibold text-brand">En tiempo</p>
+          <p className="text-2xl font-extrabold text-brand-dark tabular-nums mt-0.5">
             {counts.enTiempo}
           </p>
         </div>
@@ -247,20 +247,20 @@ export default function AdminPqrsSection({
       {/* Search & Filter Controls */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Buscar por radicado, nombre, documento, correo, asunto o tipo..."
-            className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-blue-700"
+            className="w-full pl-9 pr-3 py-2 rounded-lg bg-surface-secondary border border-border-subtle text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:bg-surface focus:border-brand"
           />
         </div>
         <select
           aria-label="Filtrar PQRS por estado"
           value={filterMode}
           onChange={(e) => setFilterMode(e.target.value as PqrsFilter)}
-          className="px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:border-blue-700"
+          className="px-3.5 py-2 rounded-lg border border-border-subtle bg-surface-secondary text-xs font-semibold text-ink focus:outline-none focus:bg-surface focus:border-brand"
         >
           <option value="TODOS">Todos ({items.length})</option>
           <option value="VENCIDOS">Vencidos ({counts.vencidos})</option>
@@ -275,16 +275,16 @@ export default function AdminPqrsSection({
 
       {/* PQRS List */}
       {!isFirebaseAdmin ? (
-        <div className="rounded-xl border border-slate-200 bg-slate-50 py-10 px-4 text-center text-sm text-slate-500">
+        <div className="rounded-xl border border-border-subtle bg-surface-secondary py-10 px-4 text-center text-sm text-ink-muted">
           Conecta tu cuenta Google autorizada en la parte superior para visualizar y gestionar las
           PQRS registradas.
         </div>
       ) : loading ? (
-        <div className="rounded-xl border border-slate-200 bg-slate-50 py-10 px-4 text-center text-sm text-slate-500">
+        <div className="rounded-xl border border-border-subtle bg-surface-secondary py-10 px-4 text-center text-sm text-ink-muted">
           Cargando solicitudes PQRS...
         </div>
       ) : filteredItems.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-slate-50 py-10 px-4 text-center text-sm text-slate-500">
+        <div className="rounded-xl border border-border-subtle bg-surface-secondary py-10 px-4 text-center text-sm text-ink-muted">
           {items.length === 0
             ? 'Aún no se han radicado solicitudes PQRS.'
             : 'No hay solicitudes que coincidan con el filtro aplicado.'}
@@ -297,12 +297,12 @@ export default function AdminPqrsSection({
 
             const cardBorder =
               urgency === 'VENCIDO'
-                ? 'border-red-300 bg-white'
+                ? 'border-red-300 bg-surface'
                 : urgency === 'POR_VENCER'
-                ? 'border-amber-300 bg-white'
+                ? 'border-amber-300 bg-surface'
                 : urgency === 'HECHO'
-                ? 'border-slate-200 bg-slate-50/70'
-                : 'border-slate-200 bg-white';
+                ? 'border-border-subtle bg-surface-secondary/70'
+                : 'border-border-subtle bg-surface';
 
             const bannerStyle =
               urgency === 'VENCIDO'
@@ -311,7 +311,7 @@ export default function AdminPqrsSection({
                 ? 'bg-amber-50 border-b border-amber-200 text-amber-950'
                 : urgency === 'HECHO'
                 ? 'bg-emerald-50/70 border-b border-emerald-200 text-emerald-900'
-                : 'bg-blue-50/60 border-b border-blue-100 text-blue-950';
+                : 'bg-surface-secondary border-b border-border-subtle text-brand-dark';
 
             return (
               <article
@@ -331,7 +331,7 @@ export default function AdminPqrsSection({
                       ) : urgency === 'HECHO' ? (
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                       ) : (
-                        <Clock className="w-3.5 h-3.5 text-blue-700 shrink-0" />
+                        <Clock className="w-3.5 h-3.5 text-brand shrink-0" />
                       )}
                       <span>{countdownLabel}</span>
                     </span>
@@ -359,13 +359,13 @@ export default function AdminPqrsSection({
                 <div className={`p-4 sm:p-5 space-y-4 ${isDone ? 'opacity-80' : ''}`}>
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                     <div className="space-y-1 min-w-0">
-                      <h4 className="text-sm sm:text-base font-bold text-blue-950 leading-snug">
+                      <h4 className="text-sm sm:text-base font-bold text-brand-dark leading-snug">
                         {record.subject}
                       </h4>
-                      <p className="text-xs text-slate-500">
-                        Área: <strong className="text-slate-700">{record.area}</strong> · Radicado
+                      <p className="text-xs text-ink-muted">
+                        Área: <strong className="text-ink">{record.area}</strong> · Radicado
                         el{' '}
-                        <span className="tabular-nums font-medium text-slate-700">
+                        <span className="tabular-nums font-medium text-ink">
                           {formatDateTime(record.createdAt)}
                         </span>
                       </p>
@@ -377,7 +377,7 @@ export default function AdminPqrsSection({
                           type="button"
                           disabled={isBusy}
                           onClick={() => onToggleStatus(record, 'HECHO')}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-on-brand text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
                         >
                           <Check className="w-4 h-4" />
                           <span>{isBusy ? 'Guardando...' : 'Hecho'}</span>
@@ -387,7 +387,7 @@ export default function AdminPqrsSection({
                           type="button"
                           disabled={isBusy}
                           onClick={() => onToggleStatus(record, 'PENDIENTE')}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary disabled:opacity-50 text-ink text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
                           <span>{isBusy ? 'Actualizando...' : 'Reabrir'}</span>
@@ -399,7 +399,7 @@ export default function AdminPqrsSection({
                         disabled={isBusy}
                         onClick={() => onDelete(record)}
                         aria-label={`Eliminar PQRS ${record.radicado}`}
-                        className="p-2 rounded-lg border border-slate-200 bg-white hover:bg-red-50 disabled:opacity-50 text-red-600 transition-colors cursor-pointer"
+                        className="p-2 rounded-lg border border-border-subtle bg-surface hover:bg-red-50 disabled:opacity-50 text-red-600 transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -407,50 +407,50 @@ export default function AdminPqrsSection({
                   </div>
 
                   {/* Citizen Contact Details Grid */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 rounded-lg bg-slate-50 border border-slate-200/80 p-3 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 rounded-lg bg-surface-secondary border border-border-subtle p-3 text-xs">
                     <div className="min-w-0">
-                      <p className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
+                      <p className="text-[11px] font-semibold text-ink-muted flex items-center gap-1">
                         <UserIcon className="w-3 h-3 shrink-0" />
                         <span>Persona</span>
                       </p>
-                      <p className="font-semibold text-slate-900 mt-0.5 truncate">
+                      <p className="font-semibold text-ink mt-0.5 truncate">
                         {record.fullName}
                       </p>
                     </div>
 
                     <div className="min-w-0">
-                      <p className="text-[11px] font-semibold text-slate-500">Documento</p>
-                      <p className="font-semibold text-slate-900 tabular-nums mt-0.5">
+                      <p className="text-[11px] font-semibold text-ink-muted">Documento</p>
+                      <p className="font-semibold text-ink tabular-nums mt-0.5">
                         {record.documentNumber || 'No suministrado'}
                       </p>
                     </div>
 
                     <div className="min-w-0">
-                      <p className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
+                      <p className="text-[11px] font-semibold text-ink-muted flex items-center gap-1">
                         <Mail className="w-3 h-3 shrink-0" />
                         <span>Correo</span>
                       </p>
                       <a
                         href={`mailto:${record.email}`}
-                        className="font-medium text-blue-700 hover:underline mt-0.5 block truncate"
+                        className="font-medium text-brand hover:text-brand-hover hover:underline mt-0.5 block truncate"
                       >
                         {record.email}
                       </a>
                     </div>
 
                     <div className="min-w-0">
-                      <p className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
+                      <p className="text-[11px] font-semibold text-ink-muted flex items-center gap-1">
                         <Phone className="w-3 h-3 shrink-0" />
                         <span>Teléfono / WhatsApp</span>
                       </p>
-                      <p className="font-semibold text-slate-900 tabular-nums mt-0.5">
+                      <p className="font-semibold text-ink tabular-nums mt-0.5">
                         {record.phone}
                       </p>
                     </div>
                   </div>
 
                   {/* Detailed Description */}
-                  <div className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line bg-white rounded-lg border border-slate-100 p-3">
+                  <div className="text-xs sm:text-sm text-ink-muted leading-relaxed whitespace-pre-line bg-surface rounded-lg border border-border-subtle p-3">
                     {record.message}
                   </div>
                 </div>

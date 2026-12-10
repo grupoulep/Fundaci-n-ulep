@@ -60,10 +60,10 @@ export default function ColombiaInteractiveMap({ mapSrc }: ColombiaInteractiveMa
 
   if (imageError) {
     return (
-      <div className="w-full max-w-sm aspect-[3/4] rounded-2xl bg-blue-50 border border-blue-100 flex flex-col items-center justify-center p-8 text-center">
-        <MapPin className="w-10 h-10 text-blue-700 mb-3" />
-        <p className="text-base font-bold text-blue-950">Presencia en toda Colombia</p>
-        <p className="text-xs text-slate-600 mt-1">
+      <div className="w-full max-w-sm aspect-[3/4] rounded-2xl bg-surface-secondary border border-border-subtle flex flex-col items-center justify-center p-8 text-center">
+        <MapPin className="w-10 h-10 text-brand mb-3" />
+        <p className="text-base font-bold text-ink">Presencia en toda Colombia</p>
+        <p className="text-xs text-ink-muted mt-1">
           Desde Popayán, Cauca hacia todos los departamentos del país.
         </p>
       </div>
@@ -152,8 +152,8 @@ export default function ColombiaInteractiveMap({ mapSrc }: ColombiaInteractiveMa
                   <path
                     key={idx}
                     d={d}
-                    fill={isActive ? 'rgba(56, 189, 248, 0.34)' : 'rgba(255, 255, 255, 0.001)'}
-                    stroke={isActive ? '#0284c7' : 'transparent'}
+                    fill={isActive ? 'rgba(18, 64, 196, 0.28)' : 'rgba(255, 255, 255, 0.001)'}
+                    stroke={isActive ? '#1240C4' : 'transparent'}
                     strokeWidth={isActive ? 3 : 0}
                     strokeLinejoin="round"
                     className="transition-all duration-150"
@@ -175,7 +175,7 @@ export default function ColombiaInteractiveMap({ mapSrc }: ColombiaInteractiveMa
               <div
                 role="status"
                 aria-live="polite"
-                className={`pointer-events-none absolute z-30 w-52 sm:w-64 max-w-[94%] rounded-xl bg-white/95 backdrop-blur-sm border border-sky-200 border-t-2 border-t-sky-400 shadow-lg p-2.5 sm:p-3.5 transition-opacity duration-150 ${
+                className={`pointer-events-none absolute z-30 w-52 sm:w-64 max-w-[94%] rounded-xl bg-surface/95 backdrop-blur-sm border border-border-subtle border-t-2 border-t-brand shadow-md p-2.5 sm:p-3.5 transition-opacity duration-150 ${
                   pos.isHorizontalAnchored ? pos.horizontal : '-translate-x-1/2'
                 } ${pos.showBelow ? 'mt-2 sm:mt-3' : '-translate-y-full -mt-2 sm:-mt-3'}`}
                 style={{
@@ -183,17 +183,17 @@ export default function ColombiaInteractiveMap({ mapSrc }: ColombiaInteractiveMa
                   ...(pos.isHorizontalAnchored ? {} : { left: `${leftPct}%` }),
                 }}
               >
-                <p className="text-[10px] sm:text-[11px] font-semibold text-sky-600">
+                <p className="text-[10px] sm:text-[11px] font-semibold text-brand">
                   {activeDept.capital}{' '}
-                  <span aria-hidden="true" className="text-sky-400 font-bold">
+                  <span aria-hidden="true" className="text-brand font-bold">
                     ·
                   </span>{' '}
-                  <span className="text-blue-800">Colombia</span>
+                  <span className="text-brand-dark">Colombia</span>
                 </p>
-                <p className="text-xs sm:text-sm font-bold text-blue-950 mt-0.5 leading-snug">
+                <p className="text-xs sm:text-sm font-bold text-ink mt-0.5 leading-snug">
                   {activeDept.name}
                 </p>
-                <p className="text-[11px] sm:text-xs text-slate-600 mt-1 sm:mt-1.5 leading-relaxed">
+                <p className="text-[11px] sm:text-xs text-ink-muted mt-1 sm:mt-1.5 leading-relaxed">
                   {activeDept.educationalMessage}
                 </p>
               </div>
@@ -201,11 +201,11 @@ export default function ColombiaInteractiveMap({ mapSrc }: ColombiaInteractiveMa
           })()}
       </div>
 
-      <p className="text-xs text-slate-500 text-center mt-3">
+      <p className="text-xs text-ink-muted text-center mt-3">
         {activeDept ? (
           <>
             {activeDept.name}{' '}
-            <span aria-hidden="true" className="text-sky-500 font-bold">
+            <span aria-hidden="true" className="text-brand font-bold">
               ·
             </span>{' '}
             {activeDept.capital}

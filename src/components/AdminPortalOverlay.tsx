@@ -227,21 +227,21 @@ function getActionMeta(action: string): { label: string; colorClass: string } {
     case 'CREAR':
       return { label: 'Registro', colorClass: 'text-emerald-700' };
     case 'EDITAR':
-      return { label: 'Edición', colorClass: 'text-blue-700' };
+      return { label: 'Edición', colorClass: 'text-brand' };
     case 'CAMBIAR_ESTADO':
       return { label: 'Cambio de estado', colorClass: 'text-amber-700' };
     case 'ELIMINAR':
       return { label: 'Eliminación', colorClass: 'text-red-700' };
     case 'CARGA_MASIVA':
-      return { label: 'Carga masiva', colorClass: 'text-indigo-700' };
+      return { label: 'Carga masiva', colorClass: 'text-brand-dark' };
     case 'EXPORTAR':
       return { label: 'Exportación CSV', colorClass: 'text-teal-700' };
     case 'INICIO_SESION':
-      return { label: 'Inicio de sesión', colorClass: 'text-sky-700' };
+      return { label: 'Inicio de sesión', colorClass: 'text-brand-hover' };
     case 'CIERRE_SESION':
-      return { label: 'Cierre de sesión', colorClass: 'text-slate-600' };
+      return { label: 'Cierre de sesión', colorClass: 'text-ink-muted' };
     default:
-      return { label: action, colorClass: 'text-slate-700' };
+      return { label: action, colorClass: 'text-ink' };
   }
 }
 
@@ -1740,14 +1740,14 @@ export default function AdminPortalOverlay({
         role="dialog"
         aria-modal="true"
         aria-label="Acceso administrativo"
-        className="fixed inset-0 z-50 bg-white flex flex-col"
+        className="fixed inset-0 z-50 bg-surface flex flex-col"
       >
         <div className="flex items-center justify-end p-5">
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-blue-950 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-ink-muted hover:bg-surface-secondary hover:text-brand-dark transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
             <span>Cerrar</span>
@@ -1756,10 +1756,10 @@ export default function AdminPortalOverlay({
 
         <div className="flex-1 flex items-center justify-center px-6 pb-16">
           <div className="w-full max-w-sm">
-            <h2 className="text-2xl font-extrabold text-blue-950 tracking-tight text-center">
+            <h2 className="text-2xl font-extrabold text-brand-dark tracking-tight text-center">
               {authConfigured === false ? 'Activar acceso administrativo' : 'Ingreso administrativo'}
             </h2>
-            <p className="text-sm text-slate-600 text-center mt-2">
+            <p className="text-sm text-ink-muted text-center mt-2">
               {authConfigured === false
                 ? 'Define el usuario y contraseña administrativa por primera vez para ingresar.'
                 : 'Ingresa tu usuario y contraseña para administrar Pagos y Paz y Salvo.'}
@@ -1779,7 +1779,7 @@ export default function AdminPortalOverlay({
               <div>
                 <label
                   htmlFor="admin-username"
-                  className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  className="block text-xs font-semibold text-ink mb-1.5"
                 >
                   Usuario
                 </label>
@@ -1790,14 +1790,14 @@ export default function AdminPortalOverlay({
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="Ingresa tu usuario"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-surface-secondary border border-border-subtle text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-surface focus:border-brand focus:ring-2 focus:ring-brand/15"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="admin-password"
-                  className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  className="block text-xs font-semibold text-ink mb-1.5"
                 >
                   Contraseña
                 </label>
@@ -1808,14 +1808,14 @@ export default function AdminPortalOverlay({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Ingresa tu contraseña"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-surface-secondary border border-border-subtle text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-surface focus:border-brand focus:ring-2 focus:ring-brand/15"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={authLoading}
-                className="w-full py-2.5 px-4 rounded-lg bg-blue-950 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-60 text-on-brand text-sm font-semibold transition-colors cursor-pointer"
               >
                 {authLoading
                   ? 'Verificando...'
@@ -1825,12 +1825,12 @@ export default function AdminPortalOverlay({
               </button>
             </form>
 
-            <div className="mt-5 pt-5 border-t border-slate-200">
+            <div className="mt-5 pt-5 border-t border-border-subtle">
               <button
                 type="button"
                 onClick={handleGoogleSignIn}
                 disabled={googleLoading}
-                className="w-full py-2.5 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary disabled:opacity-60 text-ink text-xs font-semibold transition-colors cursor-pointer"
               >
                 {googleLoading ? 'Verificando cuenta Google...' : 'Ingresar con Google autorizado'}
               </button>
@@ -1847,15 +1847,15 @@ export default function AdminPortalOverlay({
       role="dialog"
       aria-modal="true"
       aria-label="Panel administrativo de Trámites"
-      className="fixed inset-0 z-50 bg-white flex flex-col md:flex-row overflow-hidden"
+      className="fixed inset-0 z-50 bg-surface flex flex-col md:flex-row overflow-hidden"
     >
       {/* Left Sidebar Navigation */}
-      <aside className="w-full md:w-64 shrink-0 bg-slate-50 border-b md:border-b-0 md:border-r border-slate-200 flex flex-col justify-between">
+      <aside className="w-full md:w-64 shrink-0 bg-brand-dark text-on-brand border-b md:border-b-0 md:border-r border-brand-dark flex flex-col justify-between">
         <div>
-          <div className="px-5 py-5 border-b border-slate-200 flex items-center justify-between">
+          <div className="px-5 py-5 border-b border-on-brand/15 flex items-center justify-between">
             <div>
-              <p className="text-xs font-semibold text-blue-600">Fundación ULEP</p>
-              <h2 className="text-base font-extrabold text-blue-950 tracking-tight">
+              <p className="text-xs font-semibold text-accent">Fundación ULEP</p>
+              <h2 className="text-base font-extrabold text-on-brand tracking-tight">
                 Administración
               </h2>
             </div>
@@ -1864,7 +1864,7 @@ export default function AdminPortalOverlay({
                 type="button"
                 onClick={handleLogout}
                 aria-label="Cerrar sesión"
-                className="p-2 rounded-lg text-red-700 hover:bg-red-50 cursor-pointer"
+                className="p-2 rounded-lg text-red-200 hover:bg-red-500/20 cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -1872,7 +1872,7 @@ export default function AdminPortalOverlay({
                 type="button"
                 onClick={onClose}
                 aria-label="Cerrar panel"
-                className="p-2 rounded-lg text-slate-500 hover:bg-slate-200 cursor-pointer"
+                className="p-2 rounded-lg text-on-brand/80 hover:bg-on-brand/10 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1888,8 +1888,8 @@ export default function AdminPortalOverlay({
               onClick={() => setActiveSection('pagos')}
               className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 activeSection === 'pagos'
-                  ? 'bg-blue-950 text-white'
-                  : 'text-slate-700 hover:bg-slate-200/70 hover:text-blue-950'
+                  ? 'bg-brand text-on-brand'
+                  : 'text-on-brand/80 hover:bg-on-brand/10 hover:text-on-brand'
               }`}
             >
               <ReceiptText className="w-4 h-4 shrink-0" />
@@ -1901,8 +1901,8 @@ export default function AdminPortalOverlay({
               onClick={() => setActiveSection('paz-y-salvo')}
               className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 activeSection === 'paz-y-salvo'
-                  ? 'bg-blue-950 text-white'
-                  : 'text-slate-700 hover:bg-slate-200/70 hover:text-blue-950'
+                  ? 'bg-brand text-on-brand'
+                  : 'text-on-brand/80 hover:bg-on-brand/10 hover:text-on-brand'
               }`}
             >
               <FileCheck2 className="w-4 h-4 shrink-0" />
@@ -1914,8 +1914,8 @@ export default function AdminPortalOverlay({
               onClick={() => setActiveSection('pqrs')}
               className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 activeSection === 'pqrs'
-                  ? 'bg-blue-950 text-white'
-                  : 'text-slate-700 hover:bg-slate-200/70 hover:text-blue-950'
+                  ? 'bg-brand text-on-brand'
+                  : 'text-on-brand/80 hover:bg-on-brand/10 hover:text-on-brand'
               }`}
             >
               <span className="flex items-center gap-2.5">
@@ -1923,13 +1923,7 @@ export default function AdminPortalOverlay({
                 <span>PQRS</span>
               </span>
               {pqrsSubmissions.filter((item) => item.status === 'PENDIENTE').length > 0 && (
-                <span
-                  className={`text-[11px] font-bold tabular-nums px-1.5 py-0.5 rounded ${
-                    activeSection === 'pqrs'
-                      ? 'bg-white/20 text-white'
-                      : 'bg-blue-100 text-blue-900'
-                  }`}
-                >
+                <span className="text-[11px] font-bold tabular-nums px-1.5 py-0.5 rounded bg-accent text-ink">
                   {pqrsSubmissions.filter((item) => item.status === 'PENDIENTE').length}
                 </span>
               )}
@@ -1940,8 +1934,8 @@ export default function AdminPortalOverlay({
               onClick={() => setActiveSection('form-empresa')}
               className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 activeSection === 'form-empresa'
-                  ? 'bg-blue-950 text-white'
-                  : 'text-slate-700 hover:bg-slate-200/70 hover:text-blue-950'
+                  ? 'bg-brand text-on-brand'
+                  : 'text-on-brand/80 hover:bg-on-brand/10 hover:text-on-brand'
               }`}
             >
               <span className="flex items-center gap-2.5">
@@ -1952,8 +1946,8 @@ export default function AdminPortalOverlay({
                 <span
                   className={`text-[11px] font-bold tabular-nums px-1.5 py-0.5 rounded ${
                     activeSection === 'form-empresa'
-                      ? 'bg-white/20 text-white'
-                      : 'bg-slate-200 text-slate-800'
+                      ? 'bg-accent text-ink'
+                      : 'bg-on-brand/15 text-on-brand'
                   }`}
                 >
                   {empresaSubmissions.length}
@@ -1966,8 +1960,8 @@ export default function AdminPortalOverlay({
               onClick={() => setActiveSection('plantillas')}
               className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 activeSection === 'plantillas'
-                  ? 'bg-blue-950 text-white'
-                  : 'text-slate-700 hover:bg-slate-200/70 hover:text-blue-950'
+                  ? 'bg-brand text-on-brand'
+                  : 'text-on-brand/80 hover:bg-on-brand/10 hover:text-on-brand'
               }`}
             >
               <FileSpreadsheet className="w-4 h-4 shrink-0" />
@@ -1979,8 +1973,8 @@ export default function AdminPortalOverlay({
               onClick={() => setActiveSection('auditoria')}
               className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 activeSection === 'auditoria'
-                  ? 'bg-blue-950 text-white'
-                  : 'text-slate-700 hover:bg-slate-200/70 hover:text-blue-950'
+                  ? 'bg-brand text-on-brand'
+                  : 'text-on-brand/80 hover:bg-on-brand/10 hover:text-on-brand'
               }`}
             >
               <ClipboardList className="w-4 h-4 shrink-0" />
@@ -1989,11 +1983,11 @@ export default function AdminPortalOverlay({
           </nav>
         </div>
 
-        <div className="hidden md:flex flex-col gap-2 p-4 border-t border-slate-200">
+        <div className="hidden md:flex flex-col gap-2 p-4 border-t border-on-brand/15">
           <button
             type="button"
             onClick={onClose}
-            className="w-full flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg border border-on-brand/25 bg-on-brand/10 hover:bg-on-brand/20 text-on-brand text-xs font-semibold transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
             <span>Volver a Trámites</span>
@@ -2001,7 +1995,7 @@ export default function AdminPortalOverlay({
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-red-700 hover:bg-red-50 text-xs font-semibold transition-colors cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-red-200 hover:bg-red-500/20 hover:text-on-brand text-xs font-semibold transition-colors cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
             <span>Cerrar sesión</span>
@@ -2010,7 +2004,7 @@ export default function AdminPortalOverlay({
       </aside>
 
       {/* Right Main Admin Workspace */}
-      <div className="flex-1 overflow-y-auto bg-white">
+      <div className="flex-1 overflow-y-auto bg-surface">
         <div
           className={`${
             activeSection === 'auditoria' ||
@@ -2025,10 +2019,10 @@ export default function AdminPortalOverlay({
               activeSection === 'paz-y-salvo' ||
               activeSection === 'pqrs' ||
               activeSection === 'form-empresa') && (
-            <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 space-y-2.5">
+            <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4 space-y-2.5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="text-xs text-slate-700 leading-relaxed">
-                  <p className="font-bold text-blue-950">
+                <div className="text-xs text-ink-muted leading-relaxed">
+                  <p className="font-bold text-brand-dark">
                     Conecta tu cuenta administradora para operar en Firestore
                   </p>
                   <p className="mt-0.5">
@@ -2040,7 +2034,7 @@ export default function AdminPortalOverlay({
                   type="button"
                   disabled={connectingFirestoreGoogle}
                   onClick={handleConnectFirestoreGoogle}
-                  className="px-4 py-2 rounded-lg bg-blue-950 hover:bg-blue-800 disabled:opacity-60 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  className="px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-60 text-on-brand text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   {connectingFirestoreGoogle ? 'Conectando...' : 'Conectar con Google'}
                 </button>
@@ -2058,15 +2052,15 @@ export default function AdminPortalOverlay({
           {activeSection === 'pagos' && (
             <div className="space-y-8">
               {/* Banner to register payments for citizen lookup */}
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6">
+              <div className="rounded-2xl border border-border-subtle bg-surface-secondary p-5 sm:p-6">
                 <div className="mb-5 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   <div>
-                    <h3 className="text-lg sm:text-xl font-extrabold text-blue-950">
+                    <h3 className="text-lg sm:text-xl font-extrabold text-brand-dark">
                       {editingPaymentCedula
                         ? `Editar pago · Cédula ${editingPaymentCedula}`
                         : 'Registrar pago para consulta'}
                     </h3>
-                    <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                    <p className="text-xs sm:text-sm text-ink-muted mt-1">
                       Registra la cédula, referencia, valor, estado y fecha límite para que las
                       personas puedan consultar su estado de pago.
                     </p>
@@ -2084,9 +2078,9 @@ export default function AdminPortalOverlay({
                       type="button"
                       disabled={paymentImporting}
                       onClick={() => paymentFileInputRef.current?.click()}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-blue-200 bg-white hover:bg-blue-50 disabled:opacity-60 text-blue-950 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary disabled:opacity-60 text-brand-dark text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
                     >
-                      <Upload className="w-4 h-4 text-blue-700" />
+                      <Upload className="w-4 h-4 text-brand" />
                       <span>{paymentImporting ? 'Cargando...' : 'Cargar usuarios'}</span>
                     </button>
                   </div>
@@ -2110,7 +2104,7 @@ export default function AdminPortalOverlay({
                     <div>
                       <label
                         htmlFor="pago-cedula"
-                        className="block text-xs font-semibold text-slate-700 mb-1"
+                        className="block text-xs font-semibold text-ink mb-1"
                       >
                         Número de cédula *
                       </label>
@@ -2122,14 +2116,14 @@ export default function AdminPortalOverlay({
                         value={pCedula}
                         onChange={(e) => setPCedula(e.target.value.replace(/\D/g, '').slice(0, 15))}
                         placeholder="Ej. 1061700001"
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-slate-300 text-sm text-slate-900 tabular-nums disabled:bg-slate-100 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-border-subtle text-sm text-ink placeholder:text-ink-muted tabular-nums disabled:bg-surface-secondary disabled:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
                       />
                     </div>
 
                     <div>
                       <label
                         htmlFor="pago-referencia"
-                        className="block text-xs font-semibold text-slate-700 mb-1"
+                        className="block text-xs font-semibold text-ink mb-1"
                       >
                         Referencia de pago *
                       </label>
@@ -2140,14 +2134,14 @@ export default function AdminPortalOverlay({
                         value={pReference}
                         onChange={(e) => setPReference(e.target.value)}
                         placeholder="Ej. REF-2026-001"
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-border-subtle text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
                       />
                     </div>
 
                     <div>
                       <label
                         htmlFor="pago-valor"
-                        className="block text-xs font-semibold text-slate-700 mb-1"
+                        className="block text-xs font-semibold text-ink mb-1"
                       >
                         Valor a pagar
                       </label>
@@ -2158,14 +2152,14 @@ export default function AdminPortalOverlay({
                         value={pAmount}
                         onChange={(e) => setPAmount(e.target.value)}
                         placeholder="Ej. $150.000"
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-slate-300 text-sm text-slate-900 tabular-nums focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-border-subtle text-sm text-ink placeholder:text-ink-muted tabular-nums focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
                       />
                     </div>
 
                     <div>
                       <label
                         htmlFor="pago-concepto"
-                        className="block text-xs font-semibold text-slate-700 mb-1"
+                        className="block text-xs font-semibold text-ink mb-1"
                       >
                         Concepto
                       </label>
@@ -2176,24 +2170,24 @@ export default function AdminPortalOverlay({
                         value={pConcept}
                         onChange={(e) => setPConcept(e.target.value)}
                         placeholder="Ej. Cuota de formación / Matrícula"
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-border-subtle text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                     <div>
-                      <span className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      <span className="block text-xs font-semibold text-ink mb-1.5">
                         Estado del pago *
                       </span>
-                      <div className="flex items-center gap-1 p-1 bg-white border border-slate-300 rounded-lg">
+                      <div className="flex items-center gap-1 p-1 bg-surface border border-border-subtle rounded-lg">
                         <button
                           type="button"
                           onClick={() => setPIsPaid(false)}
                           className={`flex-1 py-2 px-3 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                             !pIsPaid
-                              ? 'bg-amber-600 text-white'
-                              : 'text-slate-600 hover:text-slate-900'
+                              ? 'bg-amber-600 text-on-brand'
+                              : 'text-ink-muted hover:text-ink'
                           }`}
                         >
                           Pendiente por pagar
@@ -2203,8 +2197,8 @@ export default function AdminPortalOverlay({
                           onClick={() => setPIsPaid(true)}
                           className={`flex-1 py-2 px-3 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                             pIsPaid
-                              ? 'bg-emerald-700 text-white'
-                              : 'text-slate-600 hover:text-slate-900'
+                              ? 'bg-emerald-700 text-on-brand'
+                              : 'text-ink-muted hover:text-ink'
                           }`}
                         >
                           Pagado
@@ -2216,11 +2210,11 @@ export default function AdminPortalOverlay({
                       <div className="flex items-center justify-between mb-1.5">
                         <label
                           htmlFor="pago-fecha"
-                          className="text-xs font-semibold text-slate-700"
+                          className="text-xs font-semibold text-ink"
                         >
                           Fecha límite de pago
                         </label>
-                        <label className="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer select-none">
+                        <label className="inline-flex items-center gap-1.5 text-xs text-ink-muted cursor-pointer select-none">
                           <input
                             type="checkbox"
                             checked={pNoDueDate}
@@ -2228,7 +2222,7 @@ export default function AdminPortalOverlay({
                               setPNoDueDate(e.target.checked);
                               if (e.target.checked) setPDueDate('');
                             }}
-                            className="w-3.5 h-3.5 rounded border-slate-300 text-blue-700 focus:ring-blue-500"
+                            className="w-3.5 h-3.5 rounded border-border-subtle text-brand focus:ring-brand"
                           />
                           <span>Sin fecha límite</span>
                         </label>
@@ -2239,7 +2233,7 @@ export default function AdminPortalOverlay({
                         disabled={pNoDueDate}
                         value={pDueDate}
                         onChange={(e) => setPDueDate(e.target.value)}
-                        className="w-full px-3.5 py-2 rounded-lg bg-white border border-slate-300 text-sm text-slate-900 disabled:bg-slate-100 disabled:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                        className="w-full px-3.5 py-2 rounded-lg bg-surface border border-border-subtle text-sm text-ink disabled:bg-surface-secondary disabled:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
                       />
                     </div>
                   </div>
@@ -2248,7 +2242,7 @@ export default function AdminPortalOverlay({
                     <button
                       type="submit"
                       disabled={paymentSaving}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 disabled:opacity-50 text-white text-sm font-semibold transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-50 text-on-brand text-sm font-semibold transition-colors cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
                       <span>
@@ -2264,7 +2258,7 @@ export default function AdminPortalOverlay({
                       <button
                         type="button"
                         onClick={resetPaymentForm}
-                        className="px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold transition-colors cursor-pointer"
+                        className="px-4 py-2.5 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary text-ink text-sm font-semibold transition-colors cursor-pointer"
                       >
                         Cancelar edición
                       </button>
@@ -2276,38 +2270,38 @@ export default function AdminPortalOverlay({
               {/* Registered Payments List */}
               <div className="space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <h4 className="text-base font-bold text-blue-950">
+                  <h4 className="text-base font-bold text-brand-dark">
                     Pagos registrados ({payments.length})
                   </h4>
                   <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full sm:w-auto">
                     <div className="relative w-full sm:w-64">
-                      <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="text"
                         value={paymentSearch}
                         onChange={(e) => setPaymentSearch(e.target.value)}
                         placeholder="Buscar por cédula o referencia..."
-                        className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-blue-700"
+                        className="w-full pl-9 pr-3 py-2 rounded-lg bg-surface-secondary border border-border-subtle text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:bg-surface focus:border-brand"
                       />
                     </div>
                     <button
                       type="button"
                       disabled={filteredPayments.length === 0}
                       onClick={handleExportPaymentsCsv}
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary disabled:opacity-50 text-ink text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     >
-                      <Download className="w-3.5 h-3.5 text-blue-700" />
+                      <Download className="w-3.5 h-3.5 text-brand" />
                       <span>Exportar CSV</span>
                     </button>
                   </div>
                 </div>
 
                 {loadingPayments ? (
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 py-10 px-4 text-center text-sm text-slate-500">
+                  <div className="rounded-xl border border-border-subtle bg-surface-secondary py-10 px-4 text-center text-sm text-ink-muted">
                     Cargando registros...
                   </div>
                 ) : filteredPayments.length === 0 ? (
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 py-10 px-4 text-center text-sm text-slate-500">
+                  <div className="rounded-xl border border-border-subtle bg-surface-secondary py-10 px-4 text-center text-sm text-ink-muted">
                     Aún no hay pagos registrados.
                   </div>
                 ) : (
@@ -2315,32 +2309,32 @@ export default function AdminPortalOverlay({
                     {filteredPayments.map((item) => (
                       <div
                         key={item.cedula}
-                        className="rounded-xl border border-slate-200 bg-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                        className="rounded-xl border border-border-subtle bg-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                       >
                         <div className="space-y-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                            <span className="font-bold text-blue-950 tabular-nums">
+                            <span className="font-bold text-brand-dark tabular-nums">
                               Cédula: {item.cedula}
                             </span>
-                            <span className="text-slate-300" aria-hidden="true">
+                            <span className="text-border-subtle" aria-hidden="true">
                               ·
                             </span>
-                            <span className="font-semibold text-slate-700 tabular-nums">
+                            <span className="font-semibold text-ink tabular-nums">
                               Ref: {item.reference}
                             </span>
                             {item.amount && (
                               <>
-                                <span className="text-slate-300" aria-hidden="true">
+                                <span className="text-border-subtle" aria-hidden="true">
                                   ·
                                 </span>
-                                <span className="font-bold text-blue-700 tabular-nums">
+                                <span className="font-bold text-brand tabular-nums">
                                   {item.amount}
                                 </span>
                               </>
                             )}
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
                             <span
                               className={`inline-flex items-center gap-1 font-semibold ${
                                 item.isPaid ? 'text-emerald-700' : 'text-amber-700'
@@ -2372,7 +2366,7 @@ export default function AdminPortalOverlay({
                           <button
                             type="button"
                             onClick={() => handleTogglePaymentStatus(item)}
-                            className="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                            className="px-3 py-1.5 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary text-xs font-semibold text-ink transition-colors cursor-pointer"
                           >
                             {item.isPaid ? 'Marcar pendiente' : 'Marcar pagado'}
                           </button>
@@ -2380,7 +2374,7 @@ export default function AdminPortalOverlay({
                             type="button"
                             onClick={() => handleEditPayment(item)}
                             aria-label={`Editar pago de cédula ${item.cedula}`}
-                            className="p-2 rounded-lg border border-slate-200 hover:bg-blue-50 text-blue-700 transition-colors cursor-pointer"
+                            className="p-2 rounded-lg border border-border-subtle hover:bg-surface-secondary text-brand transition-colors cursor-pointer"
                           >
                             <Pencil className="w-4 h-4" />
                           </button>
@@ -2388,7 +2382,7 @@ export default function AdminPortalOverlay({
                             type="button"
                             onClick={() => handleDeletePayment(item.cedula)}
                             aria-label={`Eliminar pago de cédula ${item.cedula}`}
-                            className="p-2 rounded-lg border border-slate-200 hover:bg-red-50 text-red-600 transition-colors cursor-pointer"
+                            className="p-2 rounded-lg border border-border-subtle hover:bg-red-50 text-red-600 transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -2404,15 +2398,15 @@ export default function AdminPortalOverlay({
           {/* PAZ Y SALVO SECTION */}
           {activeSection === 'paz-y-salvo' && (
             <div className="space-y-8">
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6">
+              <div className="rounded-2xl border border-border-subtle bg-surface-secondary p-5 sm:p-6">
                 <div className="mb-5 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   <div>
-                    <h3 className="text-lg sm:text-xl font-extrabold text-blue-950">
+                    <h3 className="text-lg sm:text-xl font-extrabold text-brand-dark">
                       {editingPazId !== null
                         ? 'Editar Paz y Salvo'
                         : 'Agregar Paz y Salvo por cédula'}
                     </h3>
-                    <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                    <p className="text-xs sm:text-sm text-ink-muted mt-1">
                       Asocia uno o varios Paz y Salvo a una cédula. Solo la persona que consulte su
                       número de cédula exacto podrá visualizar y descargar sus certificados.
                     </p>
@@ -2430,9 +2424,9 @@ export default function AdminPortalOverlay({
                       type="button"
                       disabled={pazImporting}
                       onClick={() => pazFileInputRef.current?.click()}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-blue-200 bg-white hover:bg-blue-50 disabled:opacity-60 text-blue-950 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary disabled:opacity-60 text-brand-dark text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
                     >
-                      <Upload className="w-4 h-4 text-blue-700" />
+                      <Upload className="w-4 h-4 text-brand" />
                       <span>{pazImporting ? 'Cargando...' : 'Cargar usuarios'}</span>
                     </button>
                   </div>
@@ -2456,7 +2450,7 @@ export default function AdminPortalOverlay({
                     <div>
                       <label
                         htmlFor="ps-cedula"
-                        className="block text-xs font-semibold text-slate-700 mb-1"
+                        className="block text-xs font-semibold text-ink mb-1"
                       >
                         Número de cédula *
                       </label>
@@ -2469,14 +2463,14 @@ export default function AdminPortalOverlay({
                         value={psCedula}
                         onChange={(e) => setPsCedula(e.target.value.replace(/\D/g, '').slice(0, 15))}
                         placeholder="Ej. 1061700001"
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-slate-300 text-sm text-slate-900 tabular-nums focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-border-subtle text-sm text-ink placeholder:text-ink-muted tabular-nums focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
                       />
                     </div>
 
                     <div>
                       <label
                         htmlFor="ps-registro"
-                        className="block text-xs font-semibold text-slate-700 mb-1"
+                        className="block text-xs font-semibold text-ink mb-1"
                       >
                         Número de registro *
                       </label>
@@ -2487,14 +2481,14 @@ export default function AdminPortalOverlay({
                         value={psRegNumber}
                         onChange={(e) => setPsRegNumber(e.target.value)}
                         placeholder="Ej. PS-2026-001"
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-border-subtle text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
                       />
                     </div>
 
                     <div>
                       <label
                         htmlFor="ps-nombre"
-                        className="block text-xs font-semibold text-slate-700 mb-1"
+                        className="block text-xs font-semibold text-ink mb-1"
                       >
                         Nombre del Paz y Salvo *
                       </label>
@@ -2505,7 +2499,7 @@ export default function AdminPortalOverlay({
                         value={psName}
                         onChange={(e) => setPsName(e.target.value)}
                         placeholder="Ej. Paz y Salvo Académico / Administrativo"
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-border-subtle text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
                       />
                     </div>
                   </div>
@@ -2513,7 +2507,7 @@ export default function AdminPortalOverlay({
                   <div>
                     <label
                       htmlFor="ps-link"
-                      className="block text-xs font-semibold text-slate-700 mb-1"
+                      className="block text-xs font-semibold text-ink mb-1"
                     >
                       Link de descarga (https://) *
                     </label>
@@ -2524,14 +2518,14 @@ export default function AdminPortalOverlay({
                       value={psDownloadUrl}
                       onChange={(e) => setPsDownloadUrl(e.target.value)}
                       placeholder="https://drive.google.com/..."
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-border-subtle text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="ps-descripcion"
-                      className="block text-xs font-semibold text-slate-700 mb-1"
+                      className="block text-xs font-semibold text-ink mb-1"
                     >
                       Pequeña descripción desplegable
                     </label>
@@ -2542,7 +2536,7 @@ export default function AdminPortalOverlay({
                       value={psDescription}
                       onChange={(e) => setPsDescription(e.target.value)}
                       placeholder="Escribe una breve descripción o instrucciones que se mostrarán al desplegar este Paz y Salvo..."
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100 resize-y"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-border-subtle text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 resize-y"
                     />
                   </div>
 
@@ -2550,7 +2544,7 @@ export default function AdminPortalOverlay({
                     <button
                       type="submit"
                       disabled={pazSaving}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 disabled:opacity-50 text-white text-sm font-semibold transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-50 text-on-brand text-sm font-semibold transition-colors cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
                       <span>
@@ -2566,7 +2560,7 @@ export default function AdminPortalOverlay({
                       <button
                         type="button"
                         onClick={resetPazForm}
-                        className="px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold transition-colors cursor-pointer"
+                        className="px-4 py-2.5 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary text-ink text-sm font-semibold transition-colors cursor-pointer"
                       >
                         Cancelar edición
                       </button>
@@ -2578,38 +2572,38 @@ export default function AdminPortalOverlay({
               {/* Registered Paz y Salvo List */}
               <div className="space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <h4 className="text-base font-bold text-blue-950">
+                  <h4 className="text-base font-bold text-brand-dark">
                     Paz y Salvos registrados ({pazYSalvos.length})
                   </h4>
                   <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full sm:w-auto">
                     <div className="relative w-full sm:w-64">
-                      <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="text"
                         value={pazSearch}
                         onChange={(e) => setPazSearch(e.target.value)}
                         placeholder="Buscar por cédula, registro o nombre..."
-                        className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-blue-700"
+                        className="w-full pl-9 pr-3 py-2 rounded-lg bg-surface-secondary border border-border-subtle text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:bg-surface focus:border-brand"
                       />
                     </div>
                     <button
                       type="button"
                       disabled={filteredPazYSalvos.length === 0}
                       onClick={handleExportPazCsv}
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary disabled:opacity-50 text-ink text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     >
-                      <Download className="w-3.5 h-3.5 text-blue-700" />
+                      <Download className="w-3.5 h-3.5 text-brand" />
                       <span>Exportar CSV</span>
                     </button>
                   </div>
                 </div>
 
                 {loadingPaz ? (
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 py-10 px-4 text-center text-sm text-slate-500">
+                  <div className="rounded-xl border border-border-subtle bg-surface-secondary py-10 px-4 text-center text-sm text-ink-muted">
                     Cargando registros...
                   </div>
                 ) : filteredPazYSalvos.length === 0 ? (
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 py-10 px-4 text-center text-sm text-slate-500">
+                  <div className="rounded-xl border border-border-subtle bg-surface-secondary py-10 px-4 text-center text-sm text-ink-muted">
                     {pazYSalvos.length === 0
                       ? 'Aún no has agregado ningún Paz y Salvo.'
                       : 'No se encontraron registros que coincidan con tu búsqueda.'}
@@ -2621,12 +2615,12 @@ export default function AdminPortalOverlay({
                       return (
                         <div
                           key={item.id}
-                          className="rounded-xl border border-slate-200 bg-white p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
+                          className="rounded-xl border border-border-subtle bg-surface p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
                         >
                           <div className="space-y-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                               {item.cedula ? (
-                                <span className="text-xs font-bold text-slate-900 tabular-nums">
+                                <span className="text-xs font-bold text-ink tabular-nums">
                                   C.C. {item.cedula}
                                 </span>
                               ) : (
@@ -2634,19 +2628,19 @@ export default function AdminPortalOverlay({
                                   Sin cédula asignada (edita para habilitar consulta)
                                 </span>
                               )}
-                              <span className="text-slate-300" aria-hidden="true">
+                              <span className="text-border-subtle" aria-hidden="true">
                                 ·
                               </span>
-                              <span className="text-xs font-semibold text-blue-700 tabular-nums">
+                              <span className="text-xs font-semibold text-brand tabular-nums">
                                 Reg. {item.registrationNumber}
                               </span>
-                              <span className="text-slate-300" aria-hidden="true">
+                              <span className="text-border-subtle" aria-hidden="true">
                                 ·
                               </span>
-                              <span className="text-sm font-bold text-blue-950">{item.name}</span>
+                              <span className="text-sm font-bold text-brand-dark">{item.name}</span>
                             </div>
                             {item.description && (
-                              <p className="text-xs text-slate-600 leading-relaxed">
+                              <p className="text-xs text-ink-muted leading-relaxed">
                                 {item.description}
                               </p>
                             )}
@@ -2655,7 +2649,7 @@ export default function AdminPortalOverlay({
                                 href={safeHref}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline break-all pt-0.5"
+                                className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:text-brand-hover hover:underline break-all pt-0.5"
                               >
                                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                                 <span>{item.downloadUrl}</span>
@@ -2668,7 +2662,7 @@ export default function AdminPortalOverlay({
                               type="button"
                               onClick={() => handleEditPaz(item)}
                               aria-label={`Editar ${item.name}`}
-                              className="p-2 rounded-lg border border-slate-200 hover:bg-blue-50 text-blue-700 transition-colors cursor-pointer"
+                              className="p-2 rounded-lg border border-border-subtle hover:bg-surface-secondary text-brand transition-colors cursor-pointer"
                             >
                               <Pencil className="w-4 h-4" />
                             </button>
@@ -2676,7 +2670,7 @@ export default function AdminPortalOverlay({
                               type="button"
                               onClick={() => handleDeletePaz(item.id)}
                               aria-label={`Eliminar ${item.name}`}
-                              className="p-2 rounded-lg border border-slate-200 hover:bg-red-50 text-red-600 transition-colors cursor-pointer"
+                              className="p-2 rounded-lg border border-border-subtle hover:bg-red-50 text-red-600 transition-colors cursor-pointer"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -2694,51 +2688,51 @@ export default function AdminPortalOverlay({
           {activeSection === 'plantillas' && (
             <div className="space-y-6">
               <div>
-                <h3 className="text-lg sm:text-xl font-extrabold text-blue-950">
+                <h3 className="text-lg sm:text-xl font-extrabold text-brand-dark">
                   Plantillas para carga masiva
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                <p className="text-xs sm:text-sm text-ink-muted mt-1">
                   Descarga el formato oficial en CSV (compatible con Excel), diligencia los datos y
-                  cárgalo desde el botón <strong>Cargar usuarios</strong> en la sección
+                  cárgalo desde el botón <strong className="text-ink">Cargar usuarios</strong> en la sección
                   correspondiente.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {/* Plantilla Pagos */}
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6 flex flex-col justify-between gap-5">
+                <div className="rounded-2xl border border-border-subtle bg-surface-secondary p-5 sm:p-6 flex flex-col justify-between gap-5">
                   <div className="space-y-3">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center shrink-0">
+                      <div className="w-9 h-9 rounded-lg bg-brand/10 text-brand flex items-center justify-center shrink-0">
                         <ReceiptText className="w-5 h-5" />
                       </div>
                       <div>
-                        <h4 className="text-base font-bold text-blue-950">Plantilla de Pagos</h4>
-                        <p className="text-xs text-slate-500">plantilla_pagos_ulep.csv</p>
+                        <h4 className="text-base font-bold text-brand-dark">Plantilla de Pagos</h4>
+                        <p className="text-xs text-ink-muted">plantilla_pagos_ulep.csv</p>
                       </div>
                     </div>
 
-                    <p className="text-xs text-slate-600 leading-relaxed">
+                    <p className="text-xs text-ink-muted leading-relaxed">
                       Permite registrar o actualizar múltiples cédulas al tiempo con su referencia,
                       valor, concepto, estado y fecha límite.
                     </p>
 
-                    <div className="rounded-xl bg-white border border-slate-200 p-3.5 text-xs space-y-1.5 text-slate-700">
-                      <p className="font-semibold text-blue-950">Columnas requeridas:</p>
+                    <div className="rounded-xl bg-surface border border-border-subtle p-3.5 text-xs space-y-1.5 text-ink-muted">
+                      <p className="font-semibold text-brand-dark">Columnas requeridas:</p>
                       <p>
-                        <strong>cedula</strong>: solo dígitos (5 a 15 números)
+                        <strong className="text-ink">cedula</strong>: solo dígitos (5 a 15 números)
                       </p>
                       <p>
-                        <strong>referencia</strong>: código de referencia del pago
+                        <strong className="text-ink">referencia</strong>: código de referencia del pago
                       </p>
                       <p>
-                        <strong>valor</strong> y <strong>concepto</strong>: opcionales
+                        <strong className="text-ink">valor</strong> y <strong className="text-ink">concepto</strong>: opcionales
                       </p>
                       <p>
-                        <strong>pagado</strong>: escribe <code>SI</code> o <code>NO</code>
+                        <strong className="text-ink">pagado</strong>: escribe <code>SI</code> o <code>NO</code>
                       </p>
                       <p>
-                        <strong>fecha_limite</strong>: formato <code>AAAA-MM-DD</code> o vacío si no
+                        <strong className="text-ink">fecha_limite</strong>: formato <code>AAAA-MM-DD</code> o vacío si no
                         tiene fecha
                       </p>
                     </div>
@@ -2747,7 +2741,7 @@ export default function AdminPortalOverlay({
                   <button
                     type="button"
                     onClick={handleDownloadPaymentsTemplate}
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 text-white text-sm font-semibold transition-colors cursor-pointer"
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-brand hover:bg-brand-hover text-on-brand text-sm font-semibold transition-colors cursor-pointer"
                   >
                     <Download className="w-4 h-4" />
                     <span>Descargar plantilla de Pagos</span>
@@ -2755,42 +2749,42 @@ export default function AdminPortalOverlay({
                 </div>
 
                 {/* Plantilla Paz y Salvo */}
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6 flex flex-col justify-between gap-5">
+                <div className="rounded-2xl border border-border-subtle bg-surface-secondary p-5 sm:p-6 flex flex-col justify-between gap-5">
                   <div className="space-y-3">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center shrink-0">
+                      <div className="w-9 h-9 rounded-lg bg-brand/10 text-brand flex items-center justify-center shrink-0">
                         <FileCheck2 className="w-5 h-5" />
                       </div>
                       <div>
-                        <h4 className="text-base font-bold text-blue-950">
+                        <h4 className="text-base font-bold text-brand-dark">
                           Plantilla de Paz y Salvo
                         </h4>
-                        <p className="text-xs text-slate-500">plantilla_paz_y_salvo_ulep.csv</p>
+                        <p className="text-xs text-ink-muted">plantilla_paz_y_salvo_ulep.csv</p>
                       </div>
                     </div>
 
-                    <p className="text-xs text-slate-600 leading-relaxed">
+                    <p className="text-xs text-ink-muted leading-relaxed">
                       Permite cargar uno o varios Paz y Salvo asociados a cada número de cédula con
                       su registro, nombre, descripción desplegable y enlace de descarga.
                     </p>
 
-                    <div className="rounded-xl bg-white border border-slate-200 p-3.5 text-xs space-y-1.5 text-slate-700">
-                      <p className="font-semibold text-blue-950">Columnas requeridas:</p>
+                    <div className="rounded-xl bg-surface border border-border-subtle p-3.5 text-xs space-y-1.5 text-ink-muted">
+                      <p className="font-semibold text-brand-dark">Columnas requeridas:</p>
                       <p>
-                        <strong>cedula</strong>: solo dígitos (5 a 15 números; puede repetirse si
+                        <strong className="text-ink">cedula</strong>: solo dígitos (5 a 15 números; puede repetirse si
                         una persona tiene varios Paz y Salvo)
                       </p>
                       <p>
-                        <strong>numero_registro</strong>: código identificador del certificado
+                        <strong className="text-ink">numero_registro</strong>: código identificador del certificado
                       </p>
                       <p>
-                        <strong>nombre</strong>: título visible del Paz y Salvo
+                        <strong className="text-ink">nombre</strong>: título visible del Paz y Salvo
                       </p>
                       <p>
-                        <strong>descripcion</strong>: texto breve desplegable (opcional)
+                        <strong className="text-ink">descripcion</strong>: texto breve desplegable (opcional)
                       </p>
                       <p>
-                        <strong>link_descarga</strong>: enlace seguro que inicie con{' '}
+                        <strong className="text-ink">link_descarga</strong>: enlace seguro que inicie con{' '}
                         <code>https://</code>
                       </p>
                     </div>
@@ -2799,7 +2793,7 @@ export default function AdminPortalOverlay({
                   <button
                     type="button"
                     onClick={handleDownloadPazTemplate}
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 text-white text-sm font-semibold transition-colors cursor-pointer"
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-brand hover:bg-brand-hover text-on-brand text-sm font-semibold transition-colors cursor-pointer"
                   >
                     <Download className="w-4 h-4" />
                     <span>Descargar plantilla de Paz y Salvo</span>

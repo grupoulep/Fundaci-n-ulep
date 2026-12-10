@@ -98,11 +98,11 @@ function PublicConsultaPagosPanel({
   return (
     <div className="max-w-2xl mx-auto space-y-6 py-2">
       <div className="text-center space-y-3">
-        <div className="w-12 h-12 rounded-xl bg-sky-50 text-sky-600 border border-sky-200/80 flex items-center justify-center mx-auto">
+        <div className="w-12 h-12 rounded-xl bg-surface-secondary text-brand border border-border-subtle flex items-center justify-center mx-auto">
           <ReceiptText className="w-6 h-6" />
         </div>
-        <h2 className="text-xl sm:text-2xl font-bold text-blue-950">Consulta de Pagos</h2>
-        <p className="text-sm sm:text-base text-gray-600 leading-relaxed">
+        <h2 className="text-xl sm:text-2xl font-bold text-ink">Consulta de Pagos</h2>
+        <p className="text-sm sm:text-base text-ink-muted leading-relaxed">
           Ingresa tu número de cédula para verificar el estado de tu pago, referencia y fecha
           límite.
         </p>
@@ -110,10 +110,10 @@ function PublicConsultaPagosPanel({
 
       <form
         onSubmit={handleLookup}
-        className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5 space-y-3"
+        className="rounded-xl border border-border-subtle bg-surface-secondary p-4 sm:p-5 space-y-3"
         noValidate
       >
-        <label htmlFor="consulta-cedula" className="block text-xs font-semibold text-slate-700">
+        <label htmlFor="consulta-cedula" className="block text-xs font-semibold text-ink">
           Número de cédula
         </label>
         <div className="flex flex-col sm:flex-row gap-2.5">
@@ -142,14 +142,14 @@ function PublicConsultaPagosPanel({
               }
             }}
             onChange={(e) => setCedulaInput(e.target.value.replace(/\D/g, '').slice(0, 15))}
-            className="flex-1 min-h-[44px] px-4 py-2.5 rounded-lg bg-white border border-slate-300 text-base sm:text-sm text-slate-900 tabular-nums focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+            className="flex-1 min-h-[44px] px-4 py-2.5 rounded-lg bg-surface border border-border-subtle text-base sm:text-sm text-ink placeholder:text-ink-muted tabular-nums focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
           />
           <button
             type="submit"
             disabled={loading}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-60 text-on-brand text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Search className="w-4 h-4 text-sky-300" />
+            <Search className="w-4 h-4 text-on-brand" />
             <span>{loading ? 'Consultando...' : 'Consultar pago'}</span>
           </button>
         </div>
@@ -165,11 +165,11 @@ function PublicConsultaPagosPanel({
       {searchedCedula && !loading && !errorMsg && (
         <div>
           {result ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 space-y-5 shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <div className="rounded-xl border border-border-subtle bg-surface p-5 sm:p-6 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border-subtle">
                 <div>
-                  <p className="text-xs font-semibold text-slate-500">Documento consultado</p>
-                  <p className="text-lg font-extrabold text-blue-950 tabular-nums">
+                  <p className="text-xs font-semibold text-ink-muted">Documento consultado</p>
+                  <p className="text-lg font-extrabold text-ink tabular-nums">
                     C.C. {result.cedula}
                   </p>
                 </div>
@@ -189,14 +189,14 @@ function PublicConsultaPagosPanel({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                <div className="rounded-lg bg-slate-50 border border-slate-200 p-3.5">
-                  <p className="text-xs font-semibold text-slate-500">Referencia de pago</p>
-                  <p className="mt-1 font-bold text-blue-950 tabular-nums">{result.reference}</p>
+                <div className="rounded-lg bg-surface-secondary border border-border-subtle p-3.5">
+                  <p className="text-xs font-semibold text-ink-muted">Referencia de pago</p>
+                  <p className="mt-1 font-bold text-ink tabular-nums">{result.reference}</p>
                 </div>
 
-                <div className="rounded-lg bg-slate-50 border border-slate-200 p-3.5">
-                  <p className="text-xs font-semibold text-slate-500">Fecha límite</p>
-                  <p className="mt-1 font-bold text-blue-950">
+                <div className="rounded-lg bg-surface-secondary border border-border-subtle p-3.5">
+                  <p className="text-xs font-semibold text-ink-muted">Fecha límite</p>
+                  <p className="mt-1 font-bold text-ink">
                     {result.hasDueDate && result.dueDate
                       ? formatSpanishDate(result.dueDate)
                       : 'Sin fecha límite'}
@@ -204,30 +204,30 @@ function PublicConsultaPagosPanel({
                 </div>
 
                 {result.amount && (
-                  <div className="rounded-lg bg-slate-50 border border-slate-200 p-3.5">
-                    <p className="text-xs font-semibold text-slate-500">
+                  <div className="rounded-lg bg-surface-secondary border border-border-subtle p-3.5">
+                    <p className="text-xs font-semibold text-ink-muted">
                       {result.isPaid ? 'Valor cancelado' : 'Valor pendiente por pagar'}
                     </p>
-                    <p className="mt-1 text-base font-extrabold text-blue-700 tabular-nums">
+                    <p className="mt-1 text-base font-extrabold text-brand tabular-nums">
                       {result.amount}
                     </p>
                   </div>
                 )}
 
                 {result.concept && (
-                  <div className="rounded-lg bg-slate-50 border border-slate-200 p-3.5">
-                    <p className="text-xs font-semibold text-slate-500">Concepto</p>
-                    <p className="mt-1 font-semibold text-slate-800">{result.concept}</p>
+                  <div className="rounded-lg bg-surface-secondary border border-border-subtle p-3.5">
+                    <p className="text-xs font-semibold text-ink-muted">Concepto</p>
+                    <p className="mt-1 font-semibold text-ink">{result.concept}</p>
                   </div>
                 )}
               </div>
             </div>
           ) : (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center space-y-2">
-              <p className="text-sm font-bold text-blue-950">
+            <div className="rounded-xl border border-border-subtle bg-surface-secondary p-6 text-center space-y-2">
+              <p className="text-sm font-bold text-ink">
                 No se encontraron pagos registrados para la cédula {searchedCedula}.
               </p>
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-ink-muted">
                 Si consideras que debes tener un registro activo, comunícate con nuestra área
                 administrativa al teléfono {phoneMain} o al correo {emailAdmin}.
               </p>
@@ -237,24 +237,24 @@ function PublicConsultaPagosPanel({
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left pt-2">
-        <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
-          <div className="flex items-center gap-2 text-xs font-semibold text-blue-950">
-            <Mail className="w-4 h-4 text-blue-700" />
+        <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4">
+          <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+            <Mail className="w-4 h-4 text-brand" />
             Correo administrativo
           </div>
           <a
             href={`mailto:${emailAdmin}`}
-            className="mt-1 block text-xs text-blue-700 hover:underline break-all"
+            className="mt-1 block text-xs text-brand hover:text-brand-hover hover:underline break-all"
           >
             {emailAdmin}
           </a>
         </div>
-        <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
-          <div className="flex items-center gap-2 text-xs font-semibold text-blue-950">
-            <Phone className="w-4 h-4 text-sky-500" />
+        <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4">
+          <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+            <Phone className="w-4 h-4 text-brand" />
             Teléfono de atención
           </div>
-          <p className="mt-1 text-xs text-gray-700 tabular-nums">{phoneMain}</p>
+          <p className="mt-1 text-xs text-ink-muted tabular-nums">{phoneMain}</p>
         </div>
       </div>
     </div>
@@ -302,11 +302,11 @@ function PublicPazYSalvoPanel({
   return (
     <div className="max-w-3xl mx-auto space-y-6 py-2">
       <div className="text-center space-y-3">
-        <div className="w-12 h-12 rounded-xl bg-sky-50 text-sky-600 border border-sky-200/80 flex items-center justify-center mx-auto">
+        <div className="w-12 h-12 rounded-xl bg-surface-secondary text-brand border border-border-subtle flex items-center justify-center mx-auto">
           <FileCheck2 className="w-6 h-6" />
         </div>
-        <h2 className="text-xl sm:text-2xl font-bold text-blue-950">Paz y Salvo</h2>
-        <p className="text-sm sm:text-base text-gray-600 leading-relaxed">
+        <h2 className="text-xl sm:text-2xl font-bold text-ink">Paz y Salvo</h2>
+        <p className="text-sm sm:text-base text-ink-muted leading-relaxed">
           Ingresa tu número de cédula para consultar y descargar tus certificados de paz y salvo
           disponibles.
         </p>
@@ -314,12 +314,12 @@ function PublicPazYSalvoPanel({
 
       <form
         onSubmit={handleLookup}
-        className="max-w-2xl mx-auto rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5 space-y-3"
+        className="max-w-2xl mx-auto rounded-xl border border-border-subtle bg-surface-secondary p-4 sm:p-5 space-y-3"
         noValidate
       >
         <label
           htmlFor="consulta-paz-cedula"
-          className="block text-xs font-semibold text-slate-700"
+          className="block text-xs font-semibold text-ink"
         >
           Número de cédula
         </label>
@@ -349,14 +349,14 @@ function PublicPazYSalvoPanel({
               }
             }}
             onChange={(e) => setCedulaInput(e.target.value.replace(/\D/g, '').slice(0, 15))}
-            className="flex-1 min-h-[44px] px-4 py-2.5 rounded-lg bg-white border border-slate-300 text-base sm:text-sm text-slate-900 tabular-nums focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+            className="flex-1 min-h-[44px] px-4 py-2.5 rounded-lg bg-surface border border-border-subtle text-base sm:text-sm text-ink placeholder:text-ink-muted tabular-nums focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
           />
           <button
             type="submit"
             disabled={loading}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-60 text-on-brand text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Search className="w-4 h-4 text-sky-300" />
+            <Search className="w-4 h-4 text-on-brand" />
             <span>{loading ? 'Consultando...' : 'Consultar Paz y Salvo'}</span>
           </button>
         </div>
@@ -375,12 +375,12 @@ function PublicPazYSalvoPanel({
             <>
               <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                 <div>
-                  <p className="text-xs font-semibold text-slate-500">Documento consultado</p>
-                  <p className="text-base font-extrabold text-blue-950 tabular-nums">
+                  <p className="text-xs font-semibold text-ink-muted">Documento consultado</p>
+                  <p className="text-base font-extrabold text-ink tabular-nums">
                     C.C. {searchedCedula}
                   </p>
                 </div>
-                <p className="text-xs font-semibold text-blue-700 tabular-nums">
+                <p className="text-xs font-semibold text-brand tabular-nums">
                   {items.length}{' '}
                   {items.length === 1 ? 'certificado disponible' : 'certificados disponibles'}
                 </p>
@@ -393,20 +393,20 @@ function PublicPazYSalvoPanel({
                   return (
                     <div
                       key={item.id}
-                      className="rounded-xl border border-slate-200 bg-white overflow-hidden transition-colors"
+                      className="rounded-xl border border-border-subtle bg-surface overflow-hidden transition-colors"
                     >
                       <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div className="min-w-0 space-y-1">
-                          <p className="text-xs font-semibold text-blue-700 tabular-nums">
+                          <p className="text-xs font-semibold text-brand tabular-nums">
                             Registro N.º {item.registrationNumber}
                           </p>
-                          <h3 className="text-base font-bold text-blue-950">{item.name}</h3>
+                          <h3 className="text-base font-bold text-ink">{item.name}</h3>
                           {item.description && (
                             <button
                               type="button"
                               onClick={() => setExpandedId(isExpanded ? null : item.id)}
                               aria-expanded={isExpanded}
-                              className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-blue-800 transition-colors cursor-pointer pt-0.5"
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-ink-muted hover:text-brand transition-colors cursor-pointer pt-0.5"
                             >
                               <span>
                                 {isExpanded ? 'Ocultar descripción' : 'Ver descripción'}
@@ -425,16 +425,16 @@ function PublicPazYSalvoPanel({
                             href={safeHref}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold transition-colors shrink-0 whitespace-nowrap"
+                            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-brand hover:bg-brand-hover text-on-brand text-xs sm:text-sm font-semibold transition-colors shrink-0 whitespace-nowrap"
                           >
-                            <Download className="w-4 h-4 text-sky-300" />
+                            <Download className="w-4 h-4 text-on-brand" />
                             <span>Descargar Paz y Salvo</span>
                           </a>
                         )}
                       </div>
 
                       {item.description && isExpanded && (
-                        <div className="px-4 sm:px-5 pb-4 pt-3 border-t border-slate-100 bg-slate-50 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                        <div className="px-4 sm:px-5 pb-4 pt-3 border-t border-border-subtle bg-surface-secondary text-xs sm:text-sm text-ink-muted leading-relaxed">
                           {item.description}
                         </div>
                       )}
@@ -444,11 +444,11 @@ function PublicPazYSalvoPanel({
               </div>
             </>
           ) : (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center space-y-2">
-              <p className="text-sm font-bold text-blue-950">
+            <div className="rounded-xl border border-border-subtle bg-surface-secondary p-6 text-center space-y-2">
+              <p className="text-sm font-bold text-ink">
                 No se encontraron certificados de Paz y Salvo para la cédula {searchedCedula}.
               </p>
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-ink-muted">
                 Si consideras que debes tener un paz y salvo disponible, comunícate con nuestra
                 área administrativa al teléfono {phoneMain} o al correo {emailAdmin}.
               </p>
@@ -458,24 +458,24 @@ function PublicPazYSalvoPanel({
       )}
 
       <div className="max-w-2xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-3 text-left pt-2">
-        <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
-          <div className="flex items-center gap-2 text-xs font-semibold text-blue-950">
-            <Mail className="w-4 h-4 text-blue-700" />
+        <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4">
+          <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+            <Mail className="w-4 h-4 text-brand" />
             Correo de soporte
           </div>
           <a
             href={`mailto:${emailAdmin}`}
-            className="mt-1 block text-xs text-blue-700 hover:underline break-all"
+            className="mt-1 block text-xs text-brand hover:text-brand-hover hover:underline break-all"
           >
             {emailAdmin}
           </a>
         </div>
-        <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
-          <div className="flex items-center gap-2 text-xs font-semibold text-blue-950">
-            <Phone className="w-4 h-4 text-sky-500" />
+        <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4">
+          <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+            <Phone className="w-4 h-4 text-brand" />
             Línea de atención
           </div>
-          <p className="mt-1 text-xs text-gray-700 tabular-nums">{phoneMain}</p>
+          <p className="mt-1 text-xs text-ink-muted tabular-nums">{phoneMain}</p>
         </div>
       </div>
     </div>
@@ -526,41 +526,41 @@ export default function TramitesPage() {
   const getButtonClassName = (panelId: TramitesPanelId) =>
     `group flex items-center justify-start sm:justify-center min-h-[72px] sm:min-h-[96px] py-3.5 sm:py-4 px-4 rounded-xl border ${
       activePanel === panelId
-        ? 'border-sky-400 bg-sky-50/70 ring-2 ring-sky-200/80'
-        : 'border-blue-200 bg-white hover:border-sky-400 hover:bg-sky-50/50'
-    } shadow-sm hover:shadow-md transition-all cursor-pointer`;
+        ? 'border-brand bg-brand text-on-brand'
+        : 'border-border-subtle bg-surface-secondary hover:border-brand hover:bg-surface'
+    } transition-all cursor-pointer`;
 
   return (
     <SiteLayout>
-      <main className="relative overflow-hidden w-full flex-1 bg-white">
+      <main className="relative overflow-hidden w-full flex-1 bg-surface">
         <img
           src={withBase(media.patternBg)}
           alt=""
           aria-hidden="true"
-          className="pointer-events-none select-none hidden sm:block absolute left-0 top-1/2 -translate-y-1/2 h-[125%] w-auto max-w-none object-contain opacity-[0.18] mix-blend-multiply"
+          className="pointer-events-none select-none hidden sm:block absolute left-0 top-1/2 -translate-y-1/2 h-[125%] w-auto max-w-none object-contain opacity-[0.1] mix-blend-multiply"
         />
         <img
           src={withBase(media.patternBg)}
           alt=""
           aria-hidden="true"
-          className="pointer-events-none select-none hidden sm:block absolute right-0 top-1/2 -translate-y-1/2 h-[125%] w-auto max-w-none object-contain -scale-x-100 opacity-[0.18] mix-blend-multiply"
+          className="pointer-events-none select-none hidden sm:block absolute right-0 top-1/2 -translate-y-1/2 h-[125%] w-auto max-w-none object-contain -scale-x-100 opacity-[0.1] mix-blend-multiply"
         />
         <div className="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-8 py-10 sm:py-24">
           <div className="text-center max-w-2xl mx-auto mb-7 sm:mb-12">
-            <h1 className="text-[1.75rem] leading-tight sm:text-4xl font-extrabold text-blue-950 tracking-tight text-balance">
-              Trámites <span className="text-sky-500">y</span> Servicios en Línea
+            <h1 className="text-[1.75rem] leading-tight sm:text-4xl font-extrabold text-ink tracking-tight text-balance">
+              Trámites <span className="text-brand">y</span> Servicios en Línea
             </h1>
             <div
               aria-hidden="true"
-              className="w-12 sm:w-16 h-1 rounded-full bg-gradient-to-r from-sky-300 to-blue-500 mx-auto mt-3"
+              className="w-12 sm:w-16 h-1 rounded-full bg-brand-gradient mx-auto mt-3"
             />
-            <p className="text-sm sm:text-lg text-gray-600 mt-3 leading-relaxed">
+            <p className="text-sm sm:text-lg text-ink-muted mt-3 leading-relaxed">
               Consulta tus pagos, solicita tu paz y salvo, apoya con donaciones, radica
               solicitudes PQRS y revisa nuestras preguntas frecuentes desde un solo lugar.{' '}
               <button
                 type="button"
                 onClick={() => setAdminOpen(true)}
-                className="text-xs text-blue-700 hover:text-blue-950 transition-colors cursor-pointer bg-transparent border-0 p-0 align-baseline"
+                className="text-xs font-semibold text-brand hover:text-brand-hover transition-colors cursor-pointer bg-transparent border-0 p-0 align-baseline"
               >
                 login
               </button>
@@ -576,12 +576,26 @@ export default function TramitesPage() {
               className={getButtonClassName('consulta-pagos')}
             >
               <div className="flex items-center gap-3.5 sm:gap-3 sm:mx-auto text-left">
-                <ReceiptText className="w-6 h-6 text-sky-500 group-hover:text-blue-600 transition-colors flex-shrink-0" />
+                <ReceiptText
+                  className={`w-6 h-6 transition-colors flex-shrink-0 ${
+                    activePanel === 'consulta-pagos'
+                      ? 'text-accent'
+                      : 'text-brand group-hover:text-brand-hover'
+                  }`}
+                />
                 <span className="flex flex-col leading-tight">
-                  <span className="text-[11px] sm:text-xs font-semibold text-sky-600 tracking-wider">
+                  <span
+                    className={`text-[11px] sm:text-xs font-semibold tracking-wider ${
+                      activePanel === 'consulta-pagos' ? 'text-on-brand/85' : 'text-ink-muted'
+                    }`}
+                  >
                     CONSULTA DE
                   </span>
-                  <span className="text-base sm:text-lg font-black text-blue-950 uppercase tracking-wide mt-0.5">
+                  <span
+                    className={`text-base sm:text-lg font-black uppercase tracking-wide mt-0.5 ${
+                      activePanel === 'consulta-pagos' ? 'text-on-brand' : 'text-ink'
+                    }`}
+                  >
                     PAGOS
                   </span>
                 </span>
@@ -596,13 +610,27 @@ export default function TramitesPage() {
               className={getButtonClassName('paz-y-salvo')}
             >
               <div className="flex items-center gap-3.5 sm:gap-3 sm:mx-auto text-left">
-                <FileCheck2 className="w-6 h-6 text-sky-500 group-hover:text-blue-600 transition-colors flex-shrink-0" />
+                <FileCheck2
+                  className={`w-6 h-6 transition-colors flex-shrink-0 ${
+                    activePanel === 'paz-y-salvo'
+                      ? 'text-accent'
+                      : 'text-brand group-hover:text-brand-hover'
+                  }`}
+                />
                 <span className="flex flex-col leading-tight">
-                  <span className="text-[11px] sm:text-xs font-semibold text-sky-600 tracking-wider">
+                  <span
+                    className={`text-[11px] sm:text-xs font-semibold tracking-wider ${
+                      activePanel === 'paz-y-salvo' ? 'text-on-brand/85' : 'text-ink-muted'
+                    }`}
+                  >
                     SOLICITA TU
                   </span>
-                  <span className="text-base sm:text-lg font-black text-blue-950 uppercase tracking-wide mt-0.5">
-                    PAZ <span className="text-sky-500">Y</span> SALVO
+                  <span
+                    className={`text-base sm:text-lg font-black uppercase tracking-wide mt-0.5 ${
+                      activePanel === 'paz-y-salvo' ? 'text-on-brand' : 'text-ink'
+                    }`}
+                  >
+                    PAZ <span className={activePanel === 'paz-y-salvo' ? 'text-accent' : 'text-brand'}>Y</span> SALVO
                   </span>
                 </span>
               </div>
@@ -616,12 +644,26 @@ export default function TramitesPage() {
               className={getButtonClassName('donaciones')}
             >
               <div className="flex items-center gap-3.5 sm:gap-3 sm:mx-auto text-left">
-                <HeartHandshake className="w-6 h-6 text-sky-500 group-hover:text-blue-600 transition-colors flex-shrink-0" />
+                <HeartHandshake
+                  className={`w-6 h-6 transition-colors flex-shrink-0 ${
+                    activePanel === 'donaciones'
+                      ? 'text-accent'
+                      : 'text-brand group-hover:text-brand-hover'
+                  }`}
+                />
                 <span className="flex flex-col leading-tight">
-                  <span className="text-[11px] sm:text-xs font-semibold text-sky-600 tracking-wider">
+                  <span
+                    className={`text-[11px] sm:text-xs font-semibold tracking-wider ${
+                      activePanel === 'donaciones' ? 'text-on-brand/85' : 'text-ink-muted'
+                    }`}
+                  >
                     APOYA CON
                   </span>
-                  <span className="text-base sm:text-lg font-black text-blue-950 uppercase tracking-wide mt-0.5">
+                  <span
+                    className={`text-base sm:text-lg font-black uppercase tracking-wide mt-0.5 ${
+                      activePanel === 'donaciones' ? 'text-on-brand' : 'text-ink'
+                    }`}
+                  >
                     DONACIONES
                   </span>
                 </span>
@@ -636,12 +678,26 @@ export default function TramitesPage() {
               className={getButtonClassName('pqrs')}
             >
               <div className="flex items-center gap-3.5 sm:gap-3 sm:mx-auto text-left">
-                <FileText className="w-6 h-6 text-sky-500 group-hover:text-blue-600 transition-colors flex-shrink-0" />
+                <FileText
+                  className={`w-6 h-6 transition-colors flex-shrink-0 ${
+                    activePanel === 'pqrs'
+                      ? 'text-accent'
+                      : 'text-brand group-hover:text-brand-hover'
+                  }`}
+                />
                 <span className="flex flex-col leading-tight">
-                  <span className="text-[11px] sm:text-xs font-semibold text-sky-600 tracking-wider">
+                  <span
+                    className={`text-[11px] sm:text-xs font-semibold tracking-wider ${
+                      activePanel === 'pqrs' ? 'text-on-brand/85' : 'text-ink-muted'
+                    }`}
+                  >
                     DILIGENCIA TU
                   </span>
-                  <span className="text-base sm:text-lg font-black text-blue-950 uppercase tracking-wide mt-0.5">
+                  <span
+                    className={`text-base sm:text-lg font-black uppercase tracking-wide mt-0.5 ${
+                      activePanel === 'pqrs' ? 'text-on-brand' : 'text-ink'
+                    }`}
+                  >
                     PQRS
                   </span>
                 </span>
@@ -656,12 +712,26 @@ export default function TramitesPage() {
               className={getButtonClassName('preguntas-frecuentes')}
             >
               <div className="flex items-center gap-3.5 sm:gap-3 sm:mx-auto text-left">
-                <HelpCircle className="w-6 h-6 text-sky-500 group-hover:text-blue-600 transition-colors flex-shrink-0" />
+                <HelpCircle
+                  className={`w-6 h-6 transition-colors flex-shrink-0 ${
+                    activePanel === 'preguntas-frecuentes'
+                      ? 'text-accent'
+                      : 'text-brand group-hover:text-brand-hover'
+                  }`}
+                />
                 <span className="flex flex-col leading-tight">
-                  <span className="text-[11px] sm:text-xs font-semibold text-sky-600 tracking-wider">
+                  <span
+                    className={`text-[11px] sm:text-xs font-semibold tracking-wider ${
+                      activePanel === 'preguntas-frecuentes' ? 'text-on-brand/85' : 'text-ink-muted'
+                    }`}
+                  >
                     PREGUNTAS
                   </span>
-                  <span className="text-base sm:text-lg font-black text-blue-950 uppercase tracking-wide mt-0.5">
+                  <span
+                    className={`text-base sm:text-lg font-black uppercase tracking-wide mt-0.5 ${
+                      activePanel === 'preguntas-frecuentes' ? 'text-on-brand' : 'text-ink'
+                    }`}
+                  >
                     FRECUENTES
                   </span>
                 </span>
@@ -672,13 +742,13 @@ export default function TramitesPage() {
           {activePanel && (
             <div
               ref={panelContainerRef}
-              className="mt-6 sm:mt-8 rounded-xl sm:rounded-2xl border border-blue-200 border-t-2 border-t-sky-400 bg-white p-4 sm:p-8 shadow-sm relative"
+              className="mt-6 sm:mt-8 rounded-xl sm:rounded-2xl border border-border-subtle border-t-2 border-t-brand bg-surface p-4 sm:p-8 relative"
             >
               <button
                 type="button"
                 onClick={() => setActivePanel(null)}
                 aria-label="Cerrar panel"
-                className="absolute right-2 top-2 sm:right-4 sm:top-4 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-gray-500 hover:text-blue-950 hover:bg-gray-100 transition-colors cursor-pointer"
+                className="absolute right-2 top-2 sm:right-4 sm:top-4 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-ink-muted hover:text-ink hover:bg-surface-secondary transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -703,43 +773,43 @@ export default function TramitesPage() {
 
               {activePanel === 'donaciones' && (
                 <div className="max-w-2xl mx-auto text-center space-y-5 py-2">
-                  <div className="w-12 h-12 rounded-xl bg-sky-50 text-sky-600 border border-sky-200/80 flex items-center justify-center mx-auto">
+                  <div className="w-12 h-12 rounded-xl bg-surface-secondary text-brand border border-border-subtle flex items-center justify-center mx-auto">
                     <HeartHandshake className="w-6 h-6" />
                   </div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-blue-950">
+                  <h2 className="text-xl sm:text-2xl font-bold text-ink">
                     Apoya con Donaciones
                   </h2>
-                  <p className="text-sm sm:text-base text-gray-600 leading-relaxed">
+                  <p className="text-sm sm:text-base text-ink-muted leading-relaxed">
                     Tu aporte contribuye al desarrollo de programas educativos y sociales de
                     Fundación ULEP. Para coordinar tu donación o solicitar certificado de donación,
                     comunícate con nuestra área administrativa:
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left pt-2">
-                    <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-blue-950">
-                        <Mail className="w-4 h-4 text-blue-700" />
+                    <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+                        <Mail className="w-4 h-4 text-brand" />
                         Correo
                       </div>
                       <a
                         href={`mailto:${org.emailAdmin}`}
-                        className="mt-1 block text-xs text-blue-700 hover:underline break-all"
+                        className="mt-1 block text-xs text-brand hover:text-brand-hover hover:underline break-all"
                       >
                         {org.emailAdmin}
                       </a>
                     </div>
-                    <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-blue-950">
-                        <Phone className="w-4 h-4 text-sky-500" />
+                    <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+                        <Phone className="w-4 h-4 text-brand" />
                         Teléfono
                       </div>
-                      <p className="mt-1 text-xs text-gray-700 tabular-nums">{org.phoneMain}</p>
+                      <p className="mt-1 text-xs text-ink-muted tabular-nums">{org.phoneMain}</p>
                     </div>
-                    <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-blue-950">
-                        <Clock className="w-4 h-4 text-sky-500" />
+                    <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+                        <Clock className="w-4 h-4 text-brand" />
                         Horario
                       </div>
-                      <p className="mt-1 text-xs text-gray-700">{org.schedule}</p>
+                      <p className="mt-1 text-xs text-ink-muted">{org.schedule}</p>
                     </div>
                   </div>
                 </div>
@@ -750,10 +820,10 @@ export default function TramitesPage() {
               {activePanel === 'preguntas-frecuentes' && (
                 <div className="max-w-4xl mx-auto pt-2">
                   <div className="mb-8 pr-8">
-                    <h2 className="text-xl sm:text-2xl font-extrabold text-blue-950 tracking-tight">
+                    <h2 className="text-xl sm:text-2xl font-extrabold text-ink tracking-tight">
                       Preguntas Frecuentes
                     </h2>
-                    <p className="text-sm text-gray-600 mt-1">
+                    <p className="text-sm text-ink-muted mt-1">
                       Consulta respuestas rápidas sobre nuestra Fundación, programas, voluntariado,
                       alianzas y canales oficiales de atención.
                     </p>

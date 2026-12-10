@@ -243,44 +243,44 @@ export default function TechFloatingBackground() {
         {/* Left technological circuit traces */}
         <path
           d="M36 120 L110 120 L145 155 L145 265 L85 325 L85 470 L150 535 L150 675 L70 755"
-          stroke="#3b82f6"
+          stroke="#1240C4"
           strokeWidth="1.2"
           strokeDasharray="4 6"
-          strokeOpacity="0.42"
+          strokeOpacity="0.35"
         />
         <path
           d="M18 310 L75 310 L115 350 L115 430"
-          stroke="#eab308"
+          stroke="#1E66F5"
           strokeWidth="1.2"
           strokeDasharray="3 5"
-          strokeOpacity="0.5"
+          strokeOpacity="0.35"
         />
 
         {/* Right technological circuit traces */}
         <path
           d="M1404 140 L1325 140 L1290 175 L1290 295 L1355 360 L1355 510 L1295 570 L1295 720 L1370 795"
-          stroke="#3b82f6"
+          stroke="#1240C4"
           strokeWidth="1.2"
           strokeDasharray="4 6"
-          strokeOpacity="0.42"
+          strokeOpacity="0.35"
         />
         <path
           d="M1420 420 L1355 420 L1315 460 L1315 550"
-          stroke="#eab308"
+          stroke="#1E66F5"
           strokeWidth="1.2"
           strokeDasharray="3 5"
-          strokeOpacity="0.5"
+          strokeOpacity="0.35"
         />
 
-        {/*Glowing circuit connection nodes */}
-        <circle cx="110" cy="120" r="3" fill="#3b82f6" fillOpacity="0.45" />
-        <circle cx="145" cy="265" r="3.5" fill="#eab308" fillOpacity="0.6" />
-        <circle cx="85" cy="470" r="3" fill="#1d4ed8" fillOpacity="0.45" />
-        <circle cx="150" cy="675" r="3.5" fill="#eab308" fillOpacity="0.6" />
-        <circle cx="1325" cy="140" r="3.5" fill="#eab308" fillOpacity="0.6" />
-        <circle cx="1290" cy="295" r="3" fill="#3b82f6" fillOpacity="0.45" />
-        <circle cx="1355" cy="510" r="3.5" fill="#eab308" fillOpacity="0.6" />
-        <circle cx="1295" cy="720" r="3" fill="#1d4ed8" fillOpacity="0.45" />
+        {/* Subtle circuit connection nodes */}
+        <circle cx="110" cy="120" r="3" fill="#1240C4" fillOpacity="0.4" />
+        <circle cx="145" cy="265" r="3" fill="#1E66F5" fillOpacity="0.45" />
+        <circle cx="85" cy="470" r="3" fill="#07165E" fillOpacity="0.38" />
+        <circle cx="150" cy="675" r="3" fill="#1240C4" fillOpacity="0.45" />
+        <circle cx="1325" cy="140" r="3" fill="#1E66F5" fillOpacity="0.45" />
+        <circle cx="1290" cy="295" r="3" fill="#1240C4" fillOpacity="0.4" />
+        <circle cx="1355" cy="510" r="3" fill="#1E66F5" fillOpacity="0.45" />
+        <circle cx="1295" cy="720" r="3" fill="#07165E" fillOpacity="0.38" />
       </svg>
 
       {/* Floating technological icons */}
@@ -302,17 +302,17 @@ export default function TechFloatingBackground() {
 
         const toneStyles =
           tone === 'yellow'
-            ? 'bg-yellow-50/45 border-yellow-300/45 text-yellow-500/55 shadow-[0_4px_20px_-4px_rgba(250,204,21,0.18)]'
+            ? 'bg-surface-secondary/75 border-border-subtle text-brand-dark/50'
             : tone === 'navy'
-            ? 'bg-blue-50/35 border-blue-300/35 text-blue-900/35 shadow-[0_4px_20px_-4px_rgba(30,58,138,0.12)]'
-            : 'bg-blue-50/40 border-blue-200/45 text-blue-600/40 shadow-[0_4px_20px_-4px_rgba(37,99,235,0.14)]';
+            ? 'bg-surface-secondary/65 border-border-subtle text-brand-dark/40'
+            : 'bg-surface-secondary/70 border-border-subtle text-brand/45';
 
         const dotColor =
           tone === 'yellow'
-            ? 'bg-yellow-400/65'
+            ? 'bg-accent border border-brand-dark/25'
             : tone === 'navy'
-            ? 'bg-blue-800/45'
-            : 'bg-blue-500/50';
+            ? 'bg-brand-dark/45'
+            : 'bg-brand/50';
 
         return (
           <div

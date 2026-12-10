@@ -137,10 +137,10 @@ export default function AuditLogsTableSection({
       {/* Section Header */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div>
-          <h3 className="text-lg sm:text-xl font-extrabold text-blue-950">
+          <h3 className="text-lg sm:text-xl font-extrabold text-brand-dark">
             Auditoría de movimientos
           </h3>
-          <p className="text-xs sm:text-sm text-slate-600 mt-1">
+          <p className="text-xs sm:text-sm text-ink-muted mt-1">
             Tabla de registros almacenados en Firestore con fecha, acción realizada, dirección IP,
             ubicación aproximada y usuario responsable.
           </p>
@@ -154,7 +154,7 @@ export default function AuditLogsTableSection({
             className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
               geoStatus === 'active'
                 ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                : 'border-slate-300 bg-white hover:bg-slate-50 text-slate-700'
+                : 'border-border-subtle bg-surface hover:bg-surface-secondary text-ink'
             }`}
           >
             <MapPin className="w-3.5 h-3.5" />
@@ -171,9 +171,9 @@ export default function AuditLogsTableSection({
             type="button"
             disabled={!isFirebaseAdmin || filteredLogs.length === 0}
             onClick={() => onExportCsv(filteredLogs)}
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary disabled:opacity-50 text-ink text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Download className="w-3.5 h-3.5 text-blue-700" />
+            <Download className="w-3.5 h-3.5 text-brand" />
             <span>Exportar CSV</span>
           </button>
 
@@ -181,7 +181,7 @@ export default function AuditLogsTableSection({
             type="button"
             disabled={!isFirebaseAdmin || loading}
             onClick={onRefresh}
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-700 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary disabled:opacity-60 text-ink text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Actualizar</span>
@@ -191,16 +191,16 @@ export default function AuditLogsTableSection({
 
       {/* Firebase Admin Auth Prompt when signed in only with local credentials */}
       {!isFirebaseAdmin ? (
-        <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-2xl border border-border-subtle bg-surface-secondary p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-800 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="text-sm font-bold text-blue-950">
+              <h4 className="text-sm font-bold text-brand-dark">
                 Conecta tu cuenta administradora para consultar Firestore
               </h4>
-              <p className="text-xs text-slate-700 mt-1 leading-relaxed max-w-xl">
+              <p className="text-xs text-ink-muted mt-1 leading-relaxed max-w-xl">
                 Por seguridad, los registros de auditoría en Firestore (direcciones IP, ubicación
                 aproximada y usuarios) solo son visibles al verificar la sesión con la cuenta Google
                 autorizada.
@@ -211,7 +211,7 @@ export default function AuditLogsTableSection({
             type="button"
             disabled={connectingGoogle}
             onClick={onConnectGoogle}
-            className="px-4 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 disabled:opacity-60 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="px-4 py-2.5 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-60 text-on-brand text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             {connectingGoogle ? 'Conectando...' : 'Conectar con Google'}
           </button>
@@ -229,11 +229,11 @@ export default function AuditLogsTableSection({
           )}
 
           {/* Filter Bar */}
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-3">
+          <div className="rounded-xl border border-border-subtle bg-surface-secondary p-3.5 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
               {/* General Search */}
               <div className="relative lg:col-span-2">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   aria-label="Buscar en auditoría"
@@ -243,7 +243,7 @@ export default function AuditLogsTableSection({
                     setPage(1);
                   }}
                   placeholder="Buscar por IP, ubicación, usuario o acción..."
-                  className="w-full pl-9 pr-3 py-2 rounded-lg bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-blue-700"
+                  className="w-full pl-9 pr-3 py-2 rounded-lg bg-surface border border-border-subtle text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand"
                 />
               </div>
 
@@ -255,7 +255,7 @@ export default function AuditLogsTableSection({
                   setActionFilter(e.target.value);
                   setPage(1);
                 }}
-                className="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-xs text-slate-800 focus:outline-none focus:border-blue-700"
+                className="w-full px-3 py-2 rounded-lg bg-surface border border-border-subtle text-xs text-ink focus:outline-none focus:border-brand"
               >
                 <option value="ALL">Todas las acciones</option>
                 <option value="CREAR">Registro</option>
@@ -276,7 +276,7 @@ export default function AuditLogsTableSection({
                   setUserFilter(e.target.value);
                   setPage(1);
                 }}
-                className="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-xs text-slate-800 focus:outline-none focus:border-blue-700"
+                className="w-full px-3 py-2 rounded-lg bg-surface border border-border-subtle text-xs text-ink focus:outline-none focus:border-brand"
               >
                 <option value="ALL">Todos los usuarios</option>
                 {uniqueUsers.map((actor) => (
@@ -297,7 +297,7 @@ export default function AuditLogsTableSection({
                     setDateFrom(e.target.value);
                     setPage(1);
                   }}
-                  className="w-full px-2 py-2 rounded-lg bg-white border border-slate-300 text-[11px] text-slate-800 focus:outline-none focus:border-blue-700"
+                  className="w-full px-2 py-2 rounded-lg bg-surface border border-border-subtle text-[11px] text-ink focus:outline-none focus:border-brand"
                 />
                 <input
                   type="date"
@@ -308,22 +308,22 @@ export default function AuditLogsTableSection({
                     setDateTo(e.target.value);
                     setPage(1);
                   }}
-                  className="w-full px-2 py-2 rounded-lg bg-white border border-slate-300 text-[11px] text-slate-800 focus:outline-none focus:border-blue-700"
+                  className="w-full px-2 py-2 rounded-lg bg-surface border border-border-subtle text-[11px] text-ink focus:outline-none focus:border-brand"
                 />
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 pt-0.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted pt-0.5">
               <span>
-                Mostrando <strong className="text-blue-950">{filteredLogs.length}</strong> de{' '}
-                <strong className="text-blue-950">{logs.length}</strong> registros en Firestore
+                Mostrando <strong className="text-brand-dark">{filteredLogs.length}</strong> de{' '}
+                <strong className="text-brand-dark">{logs.length}</strong> registros en Firestore
               </span>
 
               {hasActiveFilters && (
                 <button
                   type="button"
                   onClick={clearAllFilters}
-                  className="inline-flex items-center gap-1 text-blue-700 hover:text-blue-950 font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1 text-brand hover:text-brand-hover font-semibold cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                   <span>Limpiar filtros</span>
@@ -334,29 +334,29 @@ export default function AuditLogsTableSection({
 
           {/* Audit Table */}
           {loading && logs.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 py-12 px-4 text-center text-sm text-slate-500">
+            <div className="rounded-xl border border-border-subtle bg-surface-secondary py-12 px-4 text-center text-sm text-ink-muted">
               Cargando registros de auditoría desde Firestore...
             </div>
           ) : filteredLogs.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 py-12 px-4 text-center text-sm text-slate-500">
+            <div className="rounded-xl border border-border-subtle bg-surface-secondary py-12 px-4 text-center text-sm text-ink-muted">
               {logs.length === 0
                 ? 'Aún no hay eventos registrados en Firestore. Las acciones realizadas en el panel aparecerán aquí automáticamente.'
                 : 'No se encontraron registros que coincidan con los filtros seleccionados.'}
             </div>
           ) : (
-            <div className="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-xs">
+            <div className="rounded-xl border border-border-subtle bg-surface overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse min-w-[780px]">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                    <tr className="bg-surface-secondary border-b border-border-subtle text-[11px] font-bold uppercase tracking-wider text-ink-muted">
                       <th scope="col" className="py-3 px-4 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => setSortDesc((prev) => !prev)}
-                          className="inline-flex items-center gap-1.5 hover:text-blue-950 transition-colors cursor-pointer uppercase"
+                          className="inline-flex items-center gap-1.5 hover:text-brand-dark transition-colors cursor-pointer uppercase"
                         >
                           <span>Fecha</span>
-                          <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
+                          <ArrowUpDown className="w-3.5 h-3.5 text-ink-muted" />
                         </button>
                       </th>
                       <th scope="col" className="py-3 px-4">
@@ -376,7 +376,7 @@ export default function AuditLogsTableSection({
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 text-xs">
+                  <tbody className="divide-y divide-border-subtle text-xs">
                     {paginatedLogs.map((entry) => {
                       const meta = getActionMeta(entry.action);
                       const moduleLabel = getModuleLabel(entry.module);
@@ -387,11 +387,11 @@ export default function AuditLogsTableSection({
                           <tr
                             onClick={() => setExpandedId(isExpanded ? null : entry.id)}
                             className={`transition-colors cursor-pointer ${
-                              isExpanded ? 'bg-blue-50/40' : 'hover:bg-slate-50/90'
+                              isExpanded ? 'bg-surface-secondary' : 'hover:bg-surface-secondary/70'
                             }`}
                           >
                             {/* Fecha */}
-                            <td className="py-3 px-4 text-slate-600 whitespace-nowrap tabular-nums align-top">
+                            <td className="py-3 px-4 text-ink-muted whitespace-nowrap tabular-nums align-top">
                               {formatDateTime(entry.createdAt)}
                             </td>
 
@@ -399,26 +399,26 @@ export default function AuditLogsTableSection({
                             <td className="py-3 px-4 align-top max-w-xs">
                               <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                                 <span className={`font-bold ${meta.colorClass}`}>{meta.label}</span>
-                                <span className="text-slate-300" aria-hidden="true">
+                                <span className="text-border-subtle" aria-hidden="true">
                                   ·
                                 </span>
-                                <span className="font-semibold text-blue-950">{moduleLabel}</span>
+                                <span className="font-semibold text-brand-dark">{moduleLabel}</span>
                               </div>
-                              <p className="text-slate-800 mt-0.5 leading-snug">{entry.summary}</p>
+                              <p className="text-ink mt-0.5 leading-snug">{entry.summary}</p>
                             </td>
 
                             {/* Dirección IP */}
                             <td className="py-3 px-4 whitespace-nowrap align-top">
-                              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-700 tabular-nums">
-                                <Globe className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-ink tabular-nums">
+                                <Globe className="w-3.5 h-3.5 text-ink-muted shrink-0" />
                                 <span>{entry.ipAddress || 'No disponible'}</span>
                               </span>
                             </td>
 
                             {/* Ubicación aproximada */}
-                            <td className="py-3 px-4 text-slate-700 align-top max-w-[220px]">
+                            <td className="py-3 px-4 text-ink-muted align-top max-w-[220px]">
                               <span className="inline-flex items-start gap-1.5">
-                                <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                                <MapPin className="w-3.5 h-3.5 text-ink-muted shrink-0 mt-0.5" />
                                 <span className="leading-snug">
                                   {entry.location || 'No determinada'}
                                 </span>
@@ -426,9 +426,9 @@ export default function AuditLogsTableSection({
                             </td>
 
                             {/* Usuario */}
-                            <td className="py-3 px-4 text-slate-700 align-top whitespace-nowrap">
+                            <td className="py-3 px-4 text-ink align-top whitespace-nowrap">
                               <span className="inline-flex items-center gap-1.5 font-medium">
-                                <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                <User className="w-3.5 h-3.5 text-ink-muted shrink-0" />
                                 <span>{entry.actor || 'Administrador'}</span>
                               </span>
                             </td>
@@ -446,7 +446,7 @@ export default function AuditLogsTableSection({
                                   e.stopPropagation();
                                   setExpandedId(isExpanded ? null : entry.id);
                                 }}
-                                className="p-1 rounded-md text-slate-400 hover:text-blue-950 hover:bg-slate-100 transition-colors cursor-pointer"
+                                className="p-1 rounded-md text-ink-muted hover:text-brand-dark hover:bg-surface-secondary transition-colors cursor-pointer"
                               >
                                 {isExpanded ? (
                                   <ChevronUp className="w-4 h-4" />
@@ -459,37 +459,37 @@ export default function AuditLogsTableSection({
 
                           {/* Expanded Forensic Metadata Row */}
                           {isExpanded && (
-                            <tr className="bg-slate-50/80">
-                              <td colSpan={6} className="px-4 py-3.5 border-t border-slate-100">
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-2 text-[11px] text-slate-600">
+                            <tr className="bg-surface-secondary/80">
+                              <td colSpan={6} className="px-4 py-3.5 border-t border-border-subtle">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-2 text-[11px] text-ink-muted">
                                   {entry.targetKey && (
                                     <div>
-                                      <strong className="text-slate-800">Objetivo / Ref:</strong>{' '}
+                                      <strong className="text-ink">Objetivo / Ref:</strong>{' '}
                                       <span className="tabular-nums">{entry.targetKey}</span>
                                     </div>
                                   )}
                                   {entry.deviceInfo && (
                                     <div className="flex items-center gap-1.5">
-                                      <Monitor className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                      <Monitor className="w-3.5 h-3.5 text-ink-muted shrink-0" />
                                       <span>
-                                        <strong className="text-slate-800">Equipo:</strong>{' '}
+                                        <strong className="text-ink">Equipo:</strong>{' '}
                                         {entry.deviceInfo}
                                       </span>
                                     </div>
                                   )}
                                   <div>
-                                    <strong className="text-slate-800">Zona / Idioma:</strong>{' '}
+                                    <strong className="text-ink">Zona / Idioma:</strong>{' '}
                                     {entry.timezone || '—'} · {entry.locale || '—'}
                                   </div>
                                   <div>
-                                    <strong className="text-slate-800">Pantalla / Ruta:</strong>{' '}
+                                    <strong className="text-ink">Pantalla / Ruta:</strong>{' '}
                                     <span className="tabular-nums">
                                       {entry.screenInfo || '—'} · {entry.requestMethod || '—'}
                                     </span>
                                   </div>
                                   {entry.details && (
-                                    <div className="sm:col-span-2 lg:col-span-3 pt-1 border-t border-slate-200/70">
-                                      <strong className="text-slate-800">Detalle completo:</strong>{' '}
+                                    <div className="sm:col-span-2 lg:col-span-3 pt-1 border-t border-border-subtle">
+                                      <strong className="text-ink">Detalle completo:</strong>{' '}
                                       <span>{entry.details}</span>
                                     </div>
                                   )}
@@ -506,17 +506,17 @@ export default function AuditLogsTableSection({
 
               {/* Pagination Footer */}
               {totalPages > 1 && (
-                <div className="px-4 py-3 border-t border-slate-200 bg-slate-50/70 flex items-center justify-between text-xs text-slate-600">
+                <div className="px-4 py-3 border-t border-border-subtle bg-surface-secondary flex items-center justify-between text-xs text-ink-muted">
                   <span>
-                    Página <strong className="text-blue-950">{currentPage}</strong> de{' '}
-                    <strong className="text-blue-950">{totalPages}</strong>
+                    Página <strong className="text-brand-dark">{currentPage}</strong> de{' '}
+                    <strong className="text-brand-dark">{totalPages}</strong>
                   </span>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       disabled={currentPage <= 1}
                       onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-45 text-slate-700 font-semibold transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary disabled:opacity-45 text-ink font-semibold transition-colors cursor-pointer"
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
                       <span>Anterior</span>
@@ -525,7 +525,7 @@ export default function AuditLogsTableSection({
                       type="button"
                       disabled={currentPage >= totalPages}
                       onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-45 text-slate-700 font-semibold transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary disabled:opacity-45 text-ink font-semibold transition-colors cursor-pointer"
                     >
                       <span>Siguiente</span>
                       <ChevronRight className="w-3.5 h-3.5" />

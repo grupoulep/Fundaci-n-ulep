@@ -29,11 +29,11 @@ function buildFaqCategories(): FaqCategory[] {
           question: '¿Qué es FUNDACIÓN ULEP?',
           answer: (
             <p>
-              <strong className="font-semibold text-blue-950">FUNDACIÓN ULEP</strong> es una Entidad
+              <strong className="font-semibold text-brand-dark">FUNDACIÓN ULEP</strong> es una Entidad
               Sin Ánimo de Lucro (ESAL) de derecho privado, autónoma y de utilidad común, dedicada a
               transformar realidades y promover el desarrollo comunitario mediante la educación, el
               voluntariado y la inclusión social. Está identificada con el{' '}
-              <span className="font-semibold text-blue-950 tabular-nums">NIT {org.nit}</span>.
+              <span className="font-semibold text-brand-dark tabular-nums">NIT {org.nit}</span>.
             </p>
           )
         },
@@ -44,7 +44,7 @@ function buildFaqCategories(): FaqCategory[] {
           answer: (
             <p>
               Nuestra sede principal se encuentra en la{' '}
-              <strong className="font-semibold text-blue-950">{org.addressFull}</strong>
+              <strong className="font-semibold text-brand-dark">{org.addressFull}</strong>
               . Aunque nuestro domicilio principal es Popayán, contamos con la capacidad estatutaria
               para desarrollar actividades, proyectos y convenios en otros municipios y ciudades del
               país, así como en el exterior.
@@ -58,9 +58,9 @@ function buildFaqCategories(): FaqCategory[] {
           answer: (
             <p>
               Desarrollamos programas y proyectos enfocados en tres grandes ejes: el{' '}
-              <strong className="font-semibold text-blue-950">área educativa</strong>, el{' '}
-              <strong className="font-semibold text-blue-950">área deportiva</strong> y el{' '}
-              <strong className="font-semibold text-blue-950">área tecnológica</strong>. Nuestras
+              <strong className="font-semibold text-brand-dark">área educativa</strong>, el{' '}
+              <strong className="font-semibold text-brand-dark">área deportiva</strong> y el{' '}
+              <strong className="font-semibold text-brand-dark">área tecnológica</strong>. Nuestras
               iniciativas buscan reducir brechas sociales mediante el acceso a la educación, la
               alfabetización digital, el fomento del emprendimiento, la innovación, el deporte, la
               recreación y los hábitos de vida saludable.
@@ -93,8 +93,8 @@ function buildFaqCategories(): FaqCategory[] {
             <p>
               Impulsamos iniciativas pedagógicas, sociales y de apropiación tecnológica en comunidades
               urbanas y rurales del Cauca, entre las que destacan proyectos como{' '}
-              <strong className="font-semibold text-blue-950">Un Futuro de Educación</strong> y el
-              programa <strong className="font-semibold text-blue-950">SMART COLE 1.0</strong>.
+              <strong className="font-semibold text-brand-dark">Un Futuro de Educación</strong> y el
+              programa <strong className="font-semibold text-brand-dark">SMART COLE 1.0</strong>.
             </p>
           )
         },
@@ -109,7 +109,7 @@ function buildFaqCategories(): FaqCategory[] {
                 href={sanitizeExternalUrl(org.websiteUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-blue-700 font-medium hover:underline underline-offset-2"
+                className="text-brand hover:text-brand-hover font-medium hover:underline underline-offset-2"
               >
                 {org.websiteUrl}
               </a>{' '}
@@ -117,14 +117,14 @@ function buildFaqCategories(): FaqCategory[] {
               de inscripción correspondiente en la sección de{' '}
               <a
                 href={withBase('/estudiantes.html#cursos')}
-                className="text-blue-700 font-medium hover:underline underline-offset-2"
+                className="text-brand hover:text-brand-hover font-medium hover:underline underline-offset-2"
               >
                 Cursos
               </a>{' '}
               o escribir a{' '}
               <a
                 href={`mailto:${org.emailContact}`}
-                className="text-blue-700 font-medium hover:underline underline-offset-2"
+                className="text-brand hover:text-brand-hover font-medium hover:underline underline-offset-2"
               >
                 {org.emailContact}
               </a>{' '}
@@ -159,27 +159,27 @@ function buildFaqCategories(): FaqCategory[] {
               <p>
                 Puedes vincularte según tus habilidades e intereses en cinco áreas estratégicas:
               </p>
-              <ul className="list-disc pl-5 space-y-2 text-gray-600">
+              <ul className="list-disc pl-5 space-y-2 text-ink-muted">
                 <li>
-                  <strong className="font-semibold text-blue-950">Educación y Talleres:</strong>{' '}
+                  <strong className="font-semibold text-brand-dark">Educación y Talleres:</strong>{' '}
                   diseño e impartición de espacios pedagógicos y capacitaciones.
                 </li>
                 <li>
-                  <strong className="font-semibold text-blue-950">Campo y Comunidad:</strong>{' '}
+                  <strong className="font-semibold text-brand-dark">Campo y Comunidad:</strong>{' '}
                   intervención directa y acompañamiento en territorio con la población beneficiaria.
                 </li>
                 <li>
-                  <strong className="font-semibold text-blue-950">Logística y Eventos:</strong>{' '}
+                  <strong className="font-semibold text-brand-dark">Logística y Eventos:</strong>{' '}
                   organización operativa de jornadas comunitarias y actividades.
                 </li>
                 <li>
-                  <strong className="font-semibold text-blue-950">
+                  <strong className="font-semibold text-brand-dark">
                     Comunicación y Redes Sociales:
                   </strong>{' '}
                   difusión, convocatoria comunitaria y visibilización del impacto social.
                 </li>
                 <li>
-                  <strong className="font-semibold text-blue-950">Apoyo Administrativo:</strong>{' '}
+                  <strong className="font-semibold text-brand-dark">Apoyo Administrativo:</strong>{' '}
                   soporte a la gestión institucional y operativa.
                 </li>
               </ul>
@@ -193,7 +193,7 @@ function buildFaqCategories(): FaqCategory[] {
           answer: (
             <p>
               Sí. FUNDACIÓN ULEP expide un{' '}
-              <strong className="font-semibold text-blue-950">
+              <strong className="font-semibold text-brand-dark">
                 Certificado de Experiencia de Voluntariado
               </strong>{' '}
               firmado por el Representante Legal. Este documento acredita el período de vinculación,
@@ -223,14 +223,14 @@ function buildFaqCategories(): FaqCategory[] {
               al{' '}
               <a
                 href={withBase('/empresa.html')}
-                className="text-blue-700 font-medium hover:underline underline-offset-2"
+                className="text-brand hover:text-brand-hover font-medium hover:underline underline-offset-2"
               >
                 Panel de Empresas
               </a>{' '}
               o escribir a{' '}
               <a
                 href={`mailto:${org.emailContact}`}
-                className="text-blue-700 font-medium hover:underline underline-offset-2"
+                className="text-brand hover:text-brand-hover font-medium hover:underline underline-offset-2"
               >
                 {org.emailContact}
               </a>
@@ -250,18 +250,18 @@ function buildFaqCategories(): FaqCategory[] {
                 href={sanitizeExternalUrl(org.websiteUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-blue-700 font-medium hover:underline underline-offset-2"
+                className="text-brand hover:text-brand-hover font-medium hover:underline underline-offset-2"
               >
                 {org.websiteUrl}
               </a>{' '}
               o en cuentas bancarias a nombre de{' '}
-              <strong className="font-semibold text-blue-950">FUNDACIÓN ULEP</strong>. Los recursos
+              <strong className="font-semibold text-brand-dark">FUNDACIÓN ULEP</strong>. Los recursos
               recaudados se destinan al financiamiento y sostenibilidad de nuestros proyectos
               sociales, educativos, deportivos y tecnológicos. Para solicitar comprobantes o soporte
               administrativo de tu aporte, escribe a{' '}
               <a
                 href={`mailto:${org.emailAdmin}`}
-                className="text-blue-700 font-medium hover:underline underline-offset-2"
+                className="text-brand hover:text-brand-hover font-medium hover:underline underline-offset-2"
               >
                 {org.emailAdmin}
               </a>
@@ -286,14 +286,14 @@ function buildFaqCategories(): FaqCategory[] {
               actualizar, rectificar o suprimir tu información personal, puedes enviar tu solicitud a{' '}
               <a
                 href={`mailto:${org.emailLegal}`}
-                className="text-blue-700 font-medium hover:underline underline-offset-2"
+                className="text-brand hover:text-brand-hover font-medium hover:underline underline-offset-2"
               >
                 {org.emailLegal}
               </a>{' '}
               o consultar nuestra{' '}
               <a
                 href={withBase('/politica-privacidad.html')}
-                className="text-blue-700 font-medium hover:underline underline-offset-2"
+                className="text-brand hover:text-brand-hover font-medium hover:underline underline-offset-2"
               >
                 Política de Privacidad
               </a>
@@ -306,46 +306,46 @@ function buildFaqCategories(): FaqCategory[] {
           number: '13',
           question: '¿Cuáles son los canales oficiales de atención?',
           answer: (
-            <ul className="list-disc pl-5 space-y-2 text-gray-600">
+            <ul className="list-disc pl-5 space-y-2 text-ink-muted">
               <li>
-                <strong className="font-semibold text-blue-950">
+                <strong className="font-semibold text-brand-dark">
                   Consultas generales, programas y voluntariado:
                 </strong>{' '}
                 <a
                   href={`mailto:${org.emailContact}`}
-                  className="text-blue-700 font-medium hover:underline underline-offset-2"
+                  className="text-brand hover:text-brand-hover font-medium hover:underline underline-offset-2"
                 >
                   {org.emailContact}
                 </a>
               </li>
               <li>
-                <strong className="font-semibold text-blue-950">
+                <strong className="font-semibold text-brand-dark">
                   Donaciones, comprobantes y temas contables:
                 </strong>{' '}
                 <a
                   href={`mailto:${org.emailAdmin}`}
-                  className="text-blue-700 font-medium hover:underline underline-offset-2"
+                  className="text-brand hover:text-brand-hover font-medium hover:underline underline-offset-2"
                 >
                   {org.emailAdmin}
                 </a>
               </li>
               <li>
-                <strong className="font-semibold text-blue-950">
+                <strong className="font-semibold text-brand-dark">
                   Protección de datos personales (PQR) y asuntos legales:
                 </strong>{' '}
                 <a
                   href={`mailto:${org.emailLegal}`}
-                  className="text-blue-700 font-medium hover:underline underline-offset-2"
+                  className="text-brand hover:text-brand-hover font-medium hover:underline underline-offset-2"
                 >
                   {org.emailLegal}
                 </a>
               </li>
               <li>
-                <strong className="font-semibold text-blue-950">Teléfono de contacto:</strong>{' '}
+                <strong className="font-semibold text-brand-dark">Teléfono de contacto:</strong>{' '}
                 <span className="tabular-nums">{org.phoneMain}</span>
               </li>
               <li>
-                <strong className="font-semibold text-blue-950">Dirección física:</strong>{' '}
+                <strong className="font-semibold text-brand-dark">Dirección física:</strong>{' '}
                 {org.addressShort}.
               </li>
             </ul>
@@ -370,11 +370,11 @@ export function FaqAccordionContent() {
     <div className="space-y-7 sm:space-y-10">
       {faqCategories.map((category) => (
         <div key={category.title}>
-          <h2 className="text-base sm:text-xl font-extrabold text-blue-950 tracking-tight pb-2.5 sm:pb-3 border-b-2 border-sky-300 mb-3 sm:mb-4">
+          <h2 className="text-base sm:text-xl font-extrabold text-brand-dark tracking-tight pb-2.5 sm:pb-3 border-b-2 border-brand mb-3 sm:mb-4">
             {category.title}
           </h2>
 
-          <div className="divide-y divide-gray-200 border-b border-gray-200 bg-white/90">
+          <div className="divide-y divide-border-subtle border-b border-border-subtle bg-surface/90">
             {category.items.map((item) => {
               const isOpen = openFaqIds.includes(item.id);
               const panelId = `${item.id}-panel`;
@@ -386,21 +386,21 @@ export function FaqAccordionContent() {
                     aria-expanded={isOpen}
                     aria-controls={panelId}
                     onClick={() => toggleFaq(item.id)}
-                    className="w-full min-h-[48px] py-3.5 sm:py-5 px-1.5 sm:px-3 flex items-center justify-between gap-3 sm:gap-4 text-left hover:bg-sky-50/50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-lg"
+                    className="w-full min-h-[48px] py-3.5 sm:py-5 px-1.5 sm:px-3 flex items-center justify-between gap-3 sm:gap-4 text-left hover:bg-surface-secondary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-lg"
                   >
                     <span className="flex items-baseline gap-2.5 sm:gap-3">
-                      <span className="text-xs font-bold text-sky-600 border-b-2 border-sky-300 pb-0.5 tabular-nums shrink-0">
+                      <span className="text-xs font-bold text-brand border-b-2 border-brand pb-0.5 tabular-nums shrink-0">
                         {item.number}
-                        <span className="text-sky-400">.</span>
+                        <span className="text-brand-hover">.</span>
                       </span>
-                      <span className="text-sm sm:text-base font-bold text-blue-950 leading-snug">
+                      <span className="text-sm sm:text-base font-bold text-brand-dark leading-snug">
                         {item.question}
                       </span>
                     </span>
                     <ChevronDown
                       aria-hidden="true"
                       className={`w-5 h-5 shrink-0 transition-transform duration-200 ${
-                        isOpen ? 'rotate-180 text-sky-500' : 'text-blue-800'
+                        isOpen ? 'rotate-180 text-brand-hover' : 'text-brand'
                       }`}
                     />
                   </button>
@@ -408,7 +408,7 @@ export function FaqAccordionContent() {
                   {isOpen && (
                     <div
                       id={panelId}
-                      className="pr-1.5 sm:px-3 pb-4 sm:pb-5 pl-7 sm:pl-11 text-[13.5px] sm:text-[15px] text-gray-600 leading-relaxed"
+                      className="pr-1.5 sm:px-3 pb-4 sm:pb-5 pl-7 sm:pl-11 text-[13.5px] sm:text-[15px] text-ink-muted leading-relaxed"
                     >
                       {item.answer}
                     </div>
@@ -428,9 +428,9 @@ export default function PreguntasFrecuentesPage() {
 
   return (
     <SiteLayout>
-      <main className="w-full flex-1 bg-white">
+      <main className="w-full flex-1 bg-surface">
         {/* Institutional Hero Header */}
-        <section className="relative overflow-hidden w-full bg-white border-b border-gray-200">
+        <section className="relative overflow-hidden w-full bg-surface border-b border-border-subtle">
           <img
             src={withBase(media.patternBg)}
             alt=""
@@ -439,17 +439,17 @@ export default function PreguntasFrecuentesPage() {
           />
           <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8 py-10 sm:py-18">
             <div className="max-w-3xl">
-              <h1 className="text-[1.75rem] leading-tight sm:text-5xl font-extrabold text-blue-950 tracking-tight text-balance">
+              <h1 className="text-[1.75rem] leading-tight sm:text-5xl font-extrabold text-brand-dark tracking-tight text-balance">
                 Preguntas{' '}
-                <span className="text-sky-600 underline decoration-sky-300 decoration-[3px] sm:decoration-4 underline-offset-4">
+                <span className="text-brand underline decoration-brand decoration-[3px] sm:decoration-4 underline-offset-4">
                   Frecuentes
                 </span>
               </h1>
               <div
                 aria-hidden="true"
-                className="w-12 sm:w-16 h-1 rounded-full bg-gradient-to-r from-sky-300 to-blue-500 mt-3.5 sm:mt-4"
+                className="w-12 sm:w-16 h-1 rounded-full bg-brand-gradient mt-3.5 sm:mt-4"
               />
-              <p className="text-sm sm:text-lg text-gray-600 mt-3.5 sm:mt-4 leading-relaxed max-w-2xl">
+              <p className="text-sm sm:text-lg text-ink-muted mt-3.5 sm:mt-4 leading-relaxed max-w-2xl">
                 Consulta respuestas rápidas sobre nuestra Fundación, programas, voluntariado,
                 alianzas y canales oficiales de atención.
               </p>
@@ -460,7 +460,7 @@ export default function PreguntasFrecuentesPage() {
         {/* Collapsible Frequently Asked Questions */}
         <section
           id="preguntas-frecuentes"
-          className="scroll-mt-20 sm:scroll-mt-24 relative overflow-hidden w-full bg-white py-10 sm:py-20"
+          className="scroll-mt-20 sm:scroll-mt-24 relative overflow-hidden w-full bg-surface py-10 sm:py-20"
         >
           <img
             src={withBase(media.patternBg)}

@@ -59,7 +59,7 @@ export default class ErrorBoundary extends React.Component<
           <button
             type="button"
             onClick={() => this.setState({ hasError: false, message: '' })}
-            className="px-4 py-2 rounded-lg bg-blue-950 hover:bg-blue-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover text-on-brand text-xs font-semibold transition-colors cursor-pointer"
           >
             Reintentar
           </button>

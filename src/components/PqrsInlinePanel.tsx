@@ -122,27 +122,27 @@ export default function PqrsInlinePanel() {
       <div className="lg:col-span-8">
         {submittedRecord ? (
           <div className="py-8 space-y-5 text-center">
-            <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-800 flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-xl bg-surface-secondary border border-border-subtle text-brand flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-xs font-bold text-blue-700 uppercase tracking-wider tabular-nums">
+              <p className="text-xs font-bold text-brand uppercase tracking-wider tabular-nums">
                 Referencia: {submittedRecord.radicado}
               </p>
-              <h3 className="text-2xl font-bold text-blue-950 mt-1.5">
+              <h3 className="text-2xl font-bold text-brand-dark mt-1.5">
                 Solicitud PQRS radicada correctamente
               </h3>
-              <p className="text-sm sm:text-base text-gray-600 mt-2.5 leading-relaxed max-w-xl mx-auto">
+              <p className="text-sm sm:text-base text-ink-muted mt-2.5 leading-relaxed max-w-xl mx-auto">
                 Gracias,{' '}
-                <strong className="font-semibold text-gray-900">
+                <strong className="font-semibold text-ink">
                   {submittedRecord.fullName}
                 </strong>
                 . Hemos enviado tu{' '}
-                <strong className="font-semibold text-gray-900">
+                <strong className="font-semibold text-ink">
                   {submittedRecord.pqrsType}
                 </strong>{' '}
                 al equipo de atención de Fundación ULEP. Recibirás respuesta en el correo{' '}
-                <span className="font-medium text-blue-900">{submittedRecord.email}</span>{' '}
+                <span className="font-medium text-brand">{submittedRecord.email}</span>{' '}
                 dentro de los términos legales vigentes.
               </p>
             </div>
@@ -150,7 +150,7 @@ export default function PqrsInlinePanel() {
               <button
                 type="button"
                 onClick={handleResetForm}
-                className="px-5 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 text-white text-sm font-semibold transition-colors cursor-pointer"
+                className="px-5 py-2.5 rounded-lg bg-brand hover:bg-brand-hover text-on-brand text-sm font-semibold transition-colors cursor-pointer"
               >
                 Radicar otra solicitud
               </button>
@@ -159,15 +159,15 @@ export default function PqrsInlinePanel() {
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
 
-            <div className="pb-4 border-b border-gray-200 flex items-start gap-3 pr-10 sm:pr-0">
-              <div className="w-10 h-10 rounded-lg bg-sky-50 text-sky-600 border border-sky-200/80 flex items-center justify-center shrink-0 mt-0.5">
+            <div className="pb-4 border-b border-border-subtle flex items-start gap-3 pr-10 sm:pr-0">
+              <div className="w-10 h-10 rounded-lg bg-surface-secondary text-brand border border-border-subtle flex items-center justify-center shrink-0 mt-0.5">
                 <FileText className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-lg sm:text-xl font-extrabold text-blue-950 tracking-tight">
+                <h2 className="text-lg sm:text-xl font-extrabold text-brand-dark tracking-tight">
                   Radicar Solicitud PQRS
                 </h2>
-                <p className="text-xs sm:text-sm text-gray-500 mt-1">
+                <p className="text-xs sm:text-sm text-ink-muted mt-1">
                   Diligencia los datos a continuación. Los campos marcados con asterisco (*) son
                   obligatorios.
                 </p>
@@ -187,16 +187,16 @@ export default function PqrsInlinePanel() {
               <div>
                 <label
                   htmlFor="inlinePqrsType"
-                  className="block text-xs font-semibold text-gray-700 mb-1.5"
+                  className="block text-xs font-semibold text-ink mb-1.5"
                 >
-                  Tipo de solicitud <span className="text-sky-500 font-bold">*</span>
+                  Tipo de solicitud <span className="text-brand font-bold">*</span>
                 </label>
                 <select
                   id="inlinePqrsType"
                   name="tipo_pqrs"
                   value={pqrsType}
                   onChange={(e) => setPqrsType(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-surface-secondary border border-border-subtle text-base sm:text-sm text-ink focus:outline-none focus:bg-surface focus:border-brand focus:ring-2 focus:ring-brand/15"
                 >
                   {pqrsTypes.map((type) => (
                     <option key={type} value={type}>
@@ -208,16 +208,16 @@ export default function PqrsInlinePanel() {
               <div>
                 <label
                   htmlFor="inlineRelatedArea"
-                  className="block text-xs font-semibold text-gray-700 mb-1.5"
+                  className="block text-xs font-semibold text-ink mb-1.5"
                 >
-                  Área relacionada <span className="text-sky-500 font-bold">*</span>
+                  Área relacionada <span className="text-brand font-bold">*</span>
                 </label>
                 <select
                   id="inlineRelatedArea"
                   name="area_relacionada"
                   value={area}
                   onChange={(e) => setArea(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-surface-secondary border border-border-subtle text-base sm:text-sm text-ink focus:outline-none focus:bg-surface focus:border-brand focus:ring-2 focus:ring-brand/15"
                 >
                   {relatedAreas.map((item) => (
                     <option key={item} value={item}>
@@ -232,9 +232,9 @@ export default function PqrsInlinePanel() {
               <div>
                 <label
                   htmlFor="inlinePqrsFullName"
-                  className="block text-xs font-semibold text-gray-700 mb-1.5"
+                  className="block text-xs font-semibold text-ink mb-1.5"
                 >
-                  Nombre completo <span className="text-sky-500 font-bold">*</span>
+                  Nombre completo <span className="text-brand font-bold">*</span>
                 </label>
                 <input
                   id="inlinePqrsFullName"
@@ -244,13 +244,13 @@ export default function PqrsInlinePanel() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Nombres y apellidos"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-surface-secondary border border-border-subtle text-base sm:text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-surface focus:border-brand focus:ring-2 focus:ring-brand/15"
                 />
               </div>
               <div>
                 <label
                   htmlFor="inlinePqrsDocument"
-                  className="block text-xs font-semibold text-gray-700 mb-1.5"
+                  className="block text-xs font-semibold text-ink mb-1.5"
                 >
                   Número de documento (opcional)
                 </label>
@@ -261,7 +261,7 @@ export default function PqrsInlinePanel() {
                   value={documentNumber}
                   onChange={(e) => setDocumentNumber(e.target.value)}
                   placeholder="CC / TI / CE / NIT"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 tabular-nums focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-surface-secondary border border-border-subtle text-base sm:text-sm text-ink placeholder:text-ink-muted tabular-nums focus:outline-none focus:bg-surface focus:border-brand focus:ring-2 focus:ring-brand/15"
                 />
               </div>
             </div>
@@ -270,9 +270,9 @@ export default function PqrsInlinePanel() {
               <div>
                 <label
                   htmlFor="inlinePqrsEmail"
-                  className="block text-xs font-semibold text-gray-700 mb-1.5"
+                  className="block text-xs font-semibold text-ink mb-1.5"
                 >
-                  Correo electrónico <span className="text-sky-500 font-bold">*</span>
+                  Correo electrónico <span className="text-brand font-bold">*</span>
                 </label>
                 <input
                   id="inlinePqrsEmail"
@@ -282,15 +282,15 @@ export default function PqrsInlinePanel() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="correo@ejemplo.com"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-surface-secondary border border-border-subtle text-base sm:text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-surface focus:border-brand focus:ring-2 focus:ring-brand/15"
                 />
               </div>
               <div>
                 <label
                   htmlFor="inlinePqrsPhone"
-                  className="block text-xs font-semibold text-gray-700 mb-1.5"
+                  className="block text-xs font-semibold text-ink mb-1.5"
                 >
-                  Teléfono / WhatsApp <span className="text-sky-500 font-bold">*</span>
+                  Teléfono / WhatsApp <span className="text-brand font-bold">*</span>
                 </label>
                 <input
                   id="inlinePqrsPhone"
@@ -300,7 +300,7 @@ export default function PqrsInlinePanel() {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder={org.phonePlaceholder}
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 tabular-nums focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-surface-secondary border border-border-subtle text-base sm:text-sm text-ink placeholder:text-ink-muted tabular-nums focus:outline-none focus:bg-surface focus:border-brand focus:ring-2 focus:ring-brand/15"
                 />
               </div>
             </div>
@@ -308,9 +308,9 @@ export default function PqrsInlinePanel() {
             <div>
               <label
                 htmlFor="inlinePqrsSubject"
-                className="block text-xs font-semibold text-gray-700 mb-1.5"
+                className="block text-xs font-semibold text-ink mb-1.5"
               >
-                Asunto de la solicitud <span className="text-sky-500 font-bold">*</span>
+                Asunto de la solicitud <span className="text-brand font-bold">*</span>
               </label>
               <input
                 id="inlinePqrsSubject"
@@ -320,16 +320,16 @@ export default function PqrsInlinePanel() {
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="Resumen breve de tu petición, queja, reclamo o sugerencia"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-surface-secondary border border-border-subtle text-base sm:text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-surface focus:border-brand focus:ring-2 focus:ring-brand/15"
               />
             </div>
 
             <div>
               <label
                 htmlFor="inlinePqrsMessage"
-                className="block text-xs font-semibold text-gray-700 mb-1.5"
+                className="block text-xs font-semibold text-ink mb-1.5"
               >
-                Descripción detallada <span className="text-sky-500 font-bold">*</span>
+                Descripción detallada <span className="text-brand font-bold">*</span>
               </label>
               <textarea
                 id="inlinePqrsMessage"
@@ -339,24 +339,24 @@ export default function PqrsInlinePanel() {
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Describe los hechos, fechas, programa o solicitud con el mayor detalle posible."
-                className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-base sm:text-sm text-gray-900 focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100 resize-y"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-surface-secondary border border-border-subtle text-base sm:text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-surface focus:border-brand focus:ring-2 focus:ring-brand/15 resize-y"
               />
             </div>
 
-            <label className="flex items-start gap-2.5 py-1 text-xs text-gray-600 cursor-pointer">
+            <label className="flex items-start gap-2.5 py-1 text-xs text-ink-muted cursor-pointer">
               <input
                 type="checkbox"
                 name="autorizacion_datos"
                 value="Sí, autorizo"
                 checked={acceptedPolicy}
                 onChange={(e) => setAcceptedPolicy(e.target.checked)}
-                className="mt-0.5 w-4 h-4 rounded border-gray-300 text-blue-800 focus:ring-blue-600 shrink-0"
+                className="mt-0.5 w-4 h-4 rounded border-border-subtle text-brand focus:ring-brand shrink-0"
               />
               <span>
                 Autorizo el tratamiento de mis datos personales conforme a la Ley 1581 de 2012 y la{' '}
                 <a
                   href={withBase('/politica-privacidad.html')}
-                  className="text-blue-800 hover:underline underline-offset-2 font-medium"
+                  className="text-brand hover:text-brand-hover hover:underline underline-offset-2 font-medium"
                 >
                   Política de Privacidad y Tratamiento de Datos Personales
                 </a>{' '}
@@ -368,10 +368,10 @@ export default function PqrsInlinePanel() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-60 text-on-brand text-sm font-semibold transition-colors cursor-pointer"
               >
                 {submitting ? 'Radicando solicitud...' : 'Radicar solicitud'}
-                <ArrowRight className="w-4 h-4 text-sky-300" />
+                <ArrowRight className="w-4 h-4 text-on-brand" />
               </button>
             </div>
           </form>
@@ -379,57 +379,57 @@ export default function PqrsInlinePanel() {
       </div>
 
       <aside className="lg:col-span-4 space-y-4">
-        <div className="bg-gray-50 rounded-xl border border-gray-200 border-t-2 border-t-sky-400 p-5 space-y-3">
+        <div className="bg-surface-secondary rounded-xl border border-border-subtle border-t-2 border-t-brand p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-sky-500 shrink-0" />
-            <h3 className="text-sm font-bold text-blue-950">Tiempos de respuesta</h3>
+            <Clock className="w-4 h-4 text-brand shrink-0" />
+            <h3 className="text-sm font-bold text-brand-dark">Tiempos de respuesta</h3>
           </div>
-          <ul className="space-y-2 text-xs text-gray-700">
-            <li className="flex justify-between gap-2 border-b border-gray-200 pb-1.5">
+          <ul className="space-y-2 text-xs text-ink-muted">
+            <li className="flex justify-between gap-2 border-b border-border-subtle pb-1.5">
               <span>Peticiones generales y sugerencias</span>
-              <span className="font-bold text-blue-950 border-b-2 border-sky-300 tabular-nums shrink-0">
+              <span className="font-bold text-brand-dark border-b-2 border-brand tabular-nums shrink-0">
                 15 días
               </span>
             </li>
-            <li className="flex justify-between gap-2 border-b border-gray-200 pb-1.5">
+            <li className="flex justify-between gap-2 border-b border-border-subtle pb-1.5">
               <span>Documentos o información</span>
-              <span className="font-bold text-blue-950 border-b-2 border-sky-300 tabular-nums shrink-0">
+              <span className="font-bold text-brand-dark border-b-2 border-brand tabular-nums shrink-0">
                 10 días
               </span>
             </li>
             <li className="flex justify-between gap-2">
               <span>Consultas y reclamos Habeas Data</span>
-              <span className="font-bold text-blue-950 border-b-2 border-sky-300 tabular-nums shrink-0">
+              <span className="font-bold text-brand-dark border-b-2 border-brand tabular-nums shrink-0">
                 10–15 días
               </span>
             </li>
           </ul>
         </div>
 
-        <div className="bg-gray-50 rounded-xl border border-gray-200 border-t-2 border-t-sky-400 p-5 space-y-3">
+        <div className="bg-surface-secondary rounded-xl border border-border-subtle border-t-2 border-t-brand p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-sky-500 shrink-0" />
-            <h3 className="text-sm font-bold text-blue-950">Canales oficiales</h3>
+            <ShieldCheck className="w-4 h-4 text-brand shrink-0" />
+            <h3 className="text-sm font-bold text-brand-dark">Canales oficiales</h3>
           </div>
-          <ul className="space-y-2.5 text-xs text-gray-600">
+          <ul className="space-y-2.5 text-xs text-ink-muted">
             <li className="flex items-start gap-2">
-              <Mail className="w-3.5 h-3.5 text-blue-700 mt-0.5 shrink-0" />
-              <a href={`mailto:${org.emailContact}`} className="text-blue-700 hover:underline break-all">
+              <Mail className="w-3.5 h-3.5 text-brand mt-0.5 shrink-0" />
+              <a href={`mailto:${org.emailContact}`} className="text-brand hover:text-brand-hover hover:underline break-all">
                 {org.emailContact}
               </a>
             </li>
             <li className="flex items-start gap-2">
-              <Mail className="w-3.5 h-3.5 text-blue-700 mt-0.5 shrink-0" />
-              <a href={`mailto:${org.emailLegal}`} className="text-blue-700 hover:underline break-all">
+              <Mail className="w-3.5 h-3.5 text-brand mt-0.5 shrink-0" />
+              <a href={`mailto:${org.emailLegal}`} className="text-brand hover:text-brand-hover hover:underline break-all">
                 {org.emailLegal}
               </a>
             </li>
             <li className="flex items-start gap-2">
-              <Phone className="w-3.5 h-3.5 text-blue-700 mt-0.5 shrink-0" />
+              <Phone className="w-3.5 h-3.5 text-brand mt-0.5 shrink-0" />
               <span className="tabular-nums">{org.phoneMain}</span>
             </li>
             <li className="flex items-start gap-2">
-              <MapPin className="w-3.5 h-3.5 text-blue-700 mt-0.5 shrink-0" />
+              <MapPin className="w-3.5 h-3.5 text-brand mt-0.5 shrink-0" />
               <span>{org.addressShort}</span>
             </li>
           </ul>

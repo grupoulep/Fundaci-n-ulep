@@ -21,9 +21,9 @@ export default function HomePage() {
       subtitle: 'Educación, formación y desarrollo comunitario'
     },
     {
-      url: withBase('/assets/aistudio/2_31df2e90.png'),
-      title: 'Próximamente paga tu factura en puntos Efecty',
-      subtitle: 'Alianza Fundación ULEP y Efecty'
+      url: withBase('/assets/aistudio/1796923723081_70336589.jpg'),
+      title: '¡Ahora recibe tus regalías por MOVii o dale!',
+      subtitle: 'Recibe el pago de tus regalías de manera rápida, fácil y directa en tu cuenta digital.'
     },
     {
       url: withBase('/assets/aistudio/3_3ccb36be.png'),

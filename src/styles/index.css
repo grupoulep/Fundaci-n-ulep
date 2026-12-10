@@ -1,7 +1,49 @@
 @import "tailwindcss";
 
-html {
-  background-color: #ffffff;
+:root {
+  /* Fondos y superficies */
+  --bg-main: #FFFFFF;
+  --bg-secondary: #F5F7FC;
+  --border-subtle: #E2E8F0;
+
+  /* Colores de marca (Azules) */
+  --brand-primary: #1240C4;
+  --brand-hover: #1E66F5;
+  --brand-dark: #07165E;
+  --gradient-brand: linear-gradient(135deg, #1E66F5 0%, #1240C4 50%, #07165E 100%);
+
+  /* Color de acento (Amarillo Lima) */
+  --accent-primary: #E2F51D;
+  --accent-hover: #C4EB12;
+
+  /* Tipografía */
+  --text-primary: #0A143A;
+  --text-secondary: #475569;
+  --text-on-brand: #FFFFFF;
+}
+
+@theme inline {
+  --color-surface: var(--bg-main);
+  --color-surface-secondary: var(--bg-secondary);
+  --color-border-subtle: var(--border-subtle);
+  --color-brand: var(--brand-primary);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-dark: var(--brand-dark);
+  --color-accent: var(--accent-primary);
+  --color-accent-hover: var(--accent-hover);
+  --color-ink: var(--text-primary);
+  --color-ink-muted: var(--text-secondary);
+  --color-on-brand: var(--text-on-brand);
+}
+
+html,
+body {
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+}
+
+.bg-brand-gradient {
+  background-image: var(--gradient-brand);
 }
 
 @keyframes techFloatSlow {

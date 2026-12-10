@@ -243,14 +243,14 @@ export default function TechFloatingBackground() {
         {/* Left technological circuit traces */}
         <path
           d="M36 120 L110 120 L145 155 L145 265 L85 325 L85 470 L150 535 L150 675 L70 755"
-          stroke="#1240C4"
+          stroke="#1D4ED8"
           strokeWidth="1.2"
           strokeDasharray="4 6"
           strokeOpacity="0.35"
         />
         <path
           d="M18 310 L75 310 L115 350 L115 430"
-          stroke="#1E66F5"
+          stroke="#0EA5E9"
           strokeWidth="1.2"
           strokeDasharray="3 5"
           strokeOpacity="0.35"
@@ -259,28 +259,28 @@ export default function TechFloatingBackground() {
         {/* Right technological circuit traces */}
         <path
           d="M1404 140 L1325 140 L1290 175 L1290 295 L1355 360 L1355 510 L1295 570 L1295 720 L1370 795"
-          stroke="#1240C4"
+          stroke="#1D4ED8"
           strokeWidth="1.2"
           strokeDasharray="4 6"
           strokeOpacity="0.35"
         />
         <path
           d="M1420 420 L1355 420 L1315 460 L1315 550"
-          stroke="#1E66F5"
+          stroke="#0EA5E9"
           strokeWidth="1.2"
           strokeDasharray="3 5"
           strokeOpacity="0.35"
         />
 
         {/* Subtle circuit connection nodes */}
-        <circle cx="110" cy="120" r="3" fill="#1240C4" fillOpacity="0.4" />
-        <circle cx="145" cy="265" r="3" fill="#1E66F5" fillOpacity="0.45" />
-        <circle cx="85" cy="470" r="3" fill="#07165E" fillOpacity="0.38" />
-        <circle cx="150" cy="675" r="3" fill="#1240C4" fillOpacity="0.45" />
-        <circle cx="1325" cy="140" r="3" fill="#1E66F5" fillOpacity="0.45" />
-        <circle cx="1290" cy="295" r="3" fill="#1240C4" fillOpacity="0.4" />
-        <circle cx="1355" cy="510" r="3" fill="#1E66F5" fillOpacity="0.45" />
-        <circle cx="1295" cy="720" r="3" fill="#07165E" fillOpacity="0.38" />
+        <circle cx="110" cy="120" r="3" fill="#1D4ED8" fillOpacity="0.4" />
+        <circle cx="145" cy="265" r="3" fill="#0EA5E9" fillOpacity="0.45" />
+        <circle cx="85" cy="470" r="3" fill="#172554" fillOpacity="0.38" />
+        <circle cx="150" cy="675" r="3" fill="#1D4ED8" fillOpacity="0.45" />
+        <circle cx="1325" cy="140" r="3" fill="#0EA5E9" fillOpacity="0.45" />
+        <circle cx="1290" cy="295" r="3" fill="#1D4ED8" fillOpacity="0.4" />
+        <circle cx="1355" cy="510" r="3" fill="#0EA5E9" fillOpacity="0.45" />
+        <circle cx="1295" cy="720" r="3" fill="#172554" fillOpacity="0.38" />
       </svg>
 
       {/* Floating technological icons */}

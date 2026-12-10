@@ -1,7 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  MonitorPlay,
-  ArrowRight,
   Search,
   SlidersHorizontal,
   X,
@@ -25,13 +23,38 @@ export default function EstudiantesPage() {
   const media = getMediaData();
   const coursesVault = getCoursesData();
   const COURSE_CATEGORIES = coursesVault.categories;
-  const INITIAL_COURSES: CourseItem[] = coursesVault.items.map((item) => ({
-    ...item,
-    image: withBase(item.image)
-  }));
-
-  // Campus hero image fallback
-  const [campusImageError, setCampusImageError] = useState(false);
+  const INITIAL_COURSES: CourseItem[] = [
+    {
+      id: 'construye-tu-negocio',
+      name: 'Construye tu Negocio',
+      category: 'Emprendimiento',
+      image: withBase('/assets/aistudio/Gemini_Generated_Image_a36yv5a36yv5a36y_df32dc59.jpeg')
+    },
+    {
+      id: 'escuela-de-negocios-desde-cero',
+      name: 'Escuela de Negocios desde Cero',
+      category: 'Administrativos',
+      image: withBase('/assets/aistudio/Gemini_Generated_Image_so5qapso5qapso5q_3ace9032.jpeg')
+    },
+    {
+      id: 'laboratorio-de-empresa-local',
+      name: 'Laboratorio de Empresa Local',
+      category: 'Emprendimiento',
+      image: withBase('/assets/aistudio/Gemini_Generated_Image_ca9aeeca9aeeca9a_0f6dffb5.jpeg')
+    },
+    {
+      id: 'ruta-emprendedora-360',
+      name: 'Ruta Emprendedora 360',
+      category: 'Emprendimiento',
+      image: withBase('/assets/aistudio/Gemini_Generated_Image_3jed523jed523jed_091990e8.jpeg')
+    },
+    {
+      id: 'de-la-idea-a-la-practica',
+      name: 'De la Idea a la Práctica',
+      category: 'Estudiantiles',
+      image: withBase('/assets/aistudio/Gemini_Generated_Image_hybvoshybvoshybv_ccc10575.jpeg')
+    }
+  ];
 
   // Courses search & filter state
   const [failedCourseImages, setFailedCourseImages] = useState<Record<string, boolean>>({});
@@ -135,79 +158,40 @@ export default function EstudiantesPage() {
 
   return (
     <SiteLayout>
-      <main className="w-full flex-1 bg-surface">
-        {/* Campus Virtual Panel */}
-        <section
-          id="campus-virtual"
-          className="scroll-mt-20 sm:scroll-mt-24 relative overflow-hidden w-full bg-surface py-10 sm:py-24"
-        >
+      <main className="w-full flex-1 bg-surface-secondary">
+        {/* Courses Intro Header */}
+        <section className="relative overflow-hidden w-full bg-surface border-b border-border-subtle py-10 sm:py-16">
           <img
             src={withBase(media.patternBg)}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none select-none hidden sm:block absolute right-0 top-1/2 -translate-y-1/2 h-[108%] w-auto max-w-none object-contain -scale-x-100 opacity-[0.12] mix-blend-multiply"
+            className="pointer-events-none select-none hidden sm:block absolute right-0 top-1/2 -translate-y-1/2 h-[120%] w-auto max-w-none object-contain -scale-x-100 opacity-[0.1] mix-blend-multiply"
           />
-          <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 lg:gap-14 items-center">
-            {/* Left Side: Campus Virtual Illustration */}
-            <div className="lg:col-span-5 flex items-center justify-center">
-              {campusImageError ? (
-                <div className="w-full max-w-[260px] sm:max-w-md aspect-[4/3] rounded-2xl bg-surface-secondary border border-border-subtle flex flex-col items-center justify-center p-6 sm:p-8 text-center">
-                  <MonitorPlay className="w-9 h-9 sm:w-10 sm:h-10 text-brand mb-3" />
-                  <p className="text-sm sm:text-base font-bold text-ink">Campus Virtual ULEP</p>
-                  <p className="text-xs text-ink-muted mt-1">
-                    Plataforma digital de formación, clases en línea y recursos académicos.
-                  </p>
-                </div>
-              ) : (
-                <img
-                  src={withBase(media.campusHero)}
-                  alt="Ilustración institucional del Campus Virtual de Fundación ULEP"
-                  referrerPolicy="no-referrer"
-                  onError={() => setCampusImageError(true)}
-                  className="w-full max-w-[260px] sm:max-w-md mx-auto object-contain"
-                />
-              )}
-            </div>
-
-            {/* Right Side: Campus Virtual Message */}
-            <div className="lg:col-span-7 text-center lg:text-left">
-              <h1 className="text-[1.75rem] leading-tight sm:text-4xl lg:text-5xl font-extrabold text-ink tracking-tight text-balance">
-                Tu{' '}
-                <span className="text-brand underline decoration-brand/30 decoration-[3px] sm:decoration-4 underline-offset-4">
-                  Campus Virtual
-                </span>
-                <span className="text-brand">:</span> aprende a tu ritmo, sin barreras ni
-                distancias
-              </h1>
-              <div
-                aria-hidden="true"
-                className="w-12 sm:w-16 h-1 rounded-full bg-brand-gradient mt-3 sm:mt-4 mx-auto lg:mx-0"
-              />
-              <p className="text-sm sm:text-lg text-ink-muted mt-3.5 sm:mt-5 leading-relaxed max-w-2xl mx-auto lg:mx-0">
-                Accede a un entorno académico moderno diseñado para acompañar tu crecimiento
-                profesional. En el Campus Virtual de Fundación ULEP encuentras tus aulas en línea,
-                guías de estudio, actividades prácticas, seguimiento docente y tus certificados en
-                un solo lugar.
-              </p>
-
-              <div className="mt-6 sm:mt-7 flex flex-wrap items-center justify-center lg:justify-start gap-4">
-                <button
-                  type="button"
-                  onClick={(e) => e.preventDefault()}
-                  className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 rounded-lg bg-accent hover:bg-accent-hover text-ink text-sm font-bold transition-all duration-200 active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-                >
-                  <span>Ingresar al Campus Virtual</span>
-                  <ArrowRight className="w-4 h-4 text-ink transition-transform duration-200 group-hover:translate-x-1" />
-                </button>
-              </div>
-            </div>
+          <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-8 text-center">
+            <h1 className="text-2xl sm:text-4xl lg:text-[2.65rem] font-extrabold text-ink tracking-tight leading-tight text-balance">
+              Formación práctica para{' '}
+              <span className="text-brand underline decoration-brand/30 decoration-[3px] sm:decoration-4 underline-offset-4">
+                impulsar tus ideas
+              </span>{' '}
+              y tu futuro
+            </h1>
+            <div
+              aria-hidden="true"
+              className="w-14 sm:w-16 h-1 rounded-full bg-brand-gradient mx-auto mt-3.5 sm:mt-4"
+            />
+            <p className="text-sm sm:text-lg text-ink-muted mt-4 sm:mt-5 leading-relaxed max-w-2xl mx-auto">
+              Nuestros cursos están diseñados para brindarte herramientas prácticas de
+              emprendimiento, gestión y creación de negocio desde cero. Aprende paso a paso,
+              convierte tus ideas en proyectos sostenibles y fortalece tus capacidades para crecer
+              en el mundo laboral y empresarial.
+            </p>
           </div>
         </section>
 
-        {/* Courses Panel (2:3 Cards + Simple Search + Checkbox Filter Dropdown) */}
+        {/* Courses Panel (2-per-row Cards + Simple Search + Checkbox Filter Dropdown) */}
         <section
           id="cursos"
-          className="scroll-mt-20 sm:scroll-mt-24 relative overflow-hidden w-full bg-surface-secondary border-t border-border-subtle py-10 sm:py-20"
+          className="scroll-mt-20 sm:scroll-mt-24 relative overflow-hidden w-full bg-surface-secondary py-10 sm:py-16"
         >
           <img
             src={withBase(media.patternBg)}
@@ -215,7 +199,7 @@ export default function EstudiantesPage() {
             aria-hidden="true"
             className="pointer-events-none select-none hidden md:block absolute left-0 top-0 h-[540px] w-auto max-w-none object-contain opacity-[0.1] mix-blend-multiply"
           />
-          <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8">
+          <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-8">
             {/* Header + Search & Filter Controls */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-5 mb-7 sm:mb-10">
               <div className="text-center md:text-left">
@@ -344,14 +328,14 @@ export default function EstudiantesPage() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+              <div className="grid grid-cols-2 gap-3 sm:gap-7">
                 {filteredCourses.map((course) => (
                   <article
                     key={course.id}
                     className="bg-surface rounded-xl border border-border-subtle overflow-hidden flex flex-col justify-between transition-colors hover:border-brand"
                   >
-                    {/* 2:3 Portrait Course Cover */}
-                    <div className="w-full aspect-[2/3] bg-surface-secondary overflow-hidden">
+                    {/* 3:4 Portrait Course Cover */}
+                    <div className="w-full aspect-[3/4] bg-surface-secondary overflow-hidden">
                       {failedCourseImages[course.id] ? (
                         <div className="w-full h-full flex flex-col items-center justify-center p-4 sm:p-6 text-center">
                           <BookOpen className="w-7 h-7 sm:w-8 sm:h-8 text-brand mb-2" />
@@ -374,13 +358,13 @@ export default function EstudiantesPage() {
 
                     {/* Course Name + Inscribirme Button */}
                     <div className="p-3 sm:p-5 flex flex-col flex-1 justify-between gap-3 sm:gap-4">
-                      <h3 className="text-[13px] sm:text-base font-bold text-ink leading-snug">
+                      <h2 className="text-[13px] sm:text-lg font-bold text-ink leading-snug">
                         {course.name}
-                      </h3>
+                      </h2>
                       <button
                         type="button"
                         onClick={() => openEnrollModal(course)}
-                        className="w-full min-h-[40px] py-2 sm:py-2.5 px-3 sm:px-4 rounded-lg bg-brand hover:bg-brand-hover text-on-brand text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                        className="w-full min-h-[40px] sm:min-h-[44px] py-2 sm:py-2.5 px-3 sm:px-4 rounded-lg bg-brand hover:bg-brand-hover text-on-brand text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
                       >
                         Inscribirme
                       </button>

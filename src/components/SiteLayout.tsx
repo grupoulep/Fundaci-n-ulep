@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  ArrowRight,
   ChevronDown,
   Menu,
   X,
@@ -33,12 +34,12 @@ interface MenuItem {
 
 const menuItems: MenuItem[] = [
   {
-    title: 'INICIO',
+    title: 'ULEP',
     href: '/',
     subitems: []
   },
   {
-    title: 'ESTUDIANTES',
+    title: 'CURSOS',
     href: '/estudiantes.html',
     subitems: []
   },
@@ -86,7 +87,7 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
       {/* Sticky Navigation Header */}
       <header className="w-full bg-surface border-b border-border-subtle sticky top-0 z-50">
         <div className="w-full max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="w-full flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] gap-3 sm:gap-4 py-2 sm:py-2.5">
+          <div className="w-full flex items-center justify-between lg:grid lg:grid-cols-[1fr_auto_1fr] gap-2 sm:gap-4 py-2 sm:py-2.5">
             {/* Brand Logo on Left */}
             <a
               href={withBase('/')}
@@ -96,13 +97,13 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
               <img
                 src={withBase(media.logoPrimary)}
                 alt="Fundación ULEP Logo"
-                className="h-10 sm:h-12 md:h-14 object-contain"
+                className="w-[80px] h-[66px] object-contain"
               />
             </a>
 
             {/* Desktop Navigation Menu */}
             <nav className="hidden md:flex items-center justify-center justify-self-center">
-              <ul className="flex flex-wrap justify-center items-center gap-1 lg:gap-4">
+              <ul className="flex flex-wrap justify-center items-center gap-0.5 lg:gap-3">
                 {menuItems.map((item, index) => {
                   const hasSubitems = item.subitems.length > 0;
                   return (
@@ -110,7 +111,7 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
                       <a
                         href={item.href ? withBase(item.href) : '#'}
                         onClick={item.href ? undefined : (e) => e.preventDefault()}
-                        className="flex items-center gap-1 px-3 py-2 text-sm lg:text-base font-extrabold text-brand-dark hover:text-brand transition-colors rounded-md hover:bg-surface-secondary border-b-2 border-transparent hover:border-brand whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                        className="relative flex items-center gap-1 px-2.5 lg:px-3 py-1.5 text-xs lg:text-[15px] font-medium tracking-wide text-brand-dark hover:text-brand rounded-md hover:bg-sky-50/70 transition-all duration-200 ease-out hover:-translate-y-0.5 active:translate-y-0 after:content-[''] after:absolute after:left-2.5 after:right-2.5 after:bottom-0 after:h-[2px] after:rounded-full after:bg-gradient-to-r after:from-sky-400 after:to-blue-600 after:scale-x-0 after:origin-center after:transition-transform after:duration-300 after:ease-out hover:after:scale-x-100 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                       >
                         {item.title}
                         {hasSubitems && (
@@ -141,12 +142,26 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
               </ul>
             </nav>
 
-            {/* Mobile Menu Button */}
-            <div className="flex md:hidden items-center justify-self-end">
+            {/* Right Slot: Animated Campus CTA Button + Mobile Menu Toggle */}
+            <div className="flex items-center justify-self-end gap-2">
+              <button
+                type="button"
+                onClick={(e) => e.preventDefault()}
+                aria-label="Ingresar al Campus Virtual"
+                className="campus-cta-btn group relative overflow-hidden inline-flex items-center justify-center gap-1.5 min-h-[38px] md:min-h-[42px] px-3.5 md:px-4 lg:px-5 py-2 rounded-lg bg-gradient-to-r from-sky-500 via-blue-600 to-blue-700 hover:from-sky-400 hover:via-blue-500 hover:to-blue-600 text-on-brand text-xs md:text-sm font-extrabold tracking-wide border border-blue-800/20 shadow-sm transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2"
+              >
+                <span aria-hidden="true" className="campus-cta-sheen pointer-events-none" />
+                <span className="relative z-10">Campus</span>
+                <ArrowRight
+                  aria-hidden="true"
+                  className="campus-arrow-nudge relative z-10 hidden md:inline-block w-4 h-4 text-on-brand shrink-0"
+                />
+              </button>
+
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-brand-dark hover:bg-surface-secondary hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand transition-colors cursor-pointer"
+                className="md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-brand-dark hover:bg-surface-secondary hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand transition-colors cursor-pointer"
                 aria-label="Menú principal"
                 aria-expanded={mobileMenuOpen}
               >

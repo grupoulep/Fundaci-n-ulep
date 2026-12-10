@@ -11,6 +11,28 @@ interface NewsEvent {
   title: string;
 }
 
+function parseStatNumber(raw: string) {
+  const match = raw.match(/^([^0-9]*)([0-9.,]+)(.*)$/);
+  if (!match) {
+    return { prefix: '', target: 0, suffix: raw, useDotSeparator: false, hasNumber: false };
+  }
+  const [, prefix, numPart, suffix] = match;
+  const useDotSeparator = numPart.includes('.');
+  const target = parseInt(numPart.replace(/[.,]/g, ''), 10) || 0;
+  return { prefix, target, suffix, useDotSeparator, hasNumber: true };
+}
+
+function formatStatNumber(
+  value: number,
+  parsed: ReturnType<typeof parseStatNumber>
+): string {
+  if (!parsed.hasNumber) return parsed.suffix;
+  const formatted = parsed.useDotSeparator
+    ? value.toLocaleString('es-CO')
+    : String(value);
+  return `${parsed.prefix}${formatted}${parsed.suffix}`;
+}
+
 export default function HomePage() {
   const homeData = getHomeData();
   const media = getMediaData();
@@ -47,6 +69,97 @@ export default function HomePage() {
   const [selectedEvent, setSelectedEvent] = useState<NewsEvent | null>(null);
   const [activeStep, setActiveStep] = useState(0);
   const timelineRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const statsSectionRef = useRef<HTMLElement | null>(null);
+  const [hasAnimatedStats, setHasAnimatedStats] = useState(false);
+  const [animatedStatValues, setAnimatedStatValues] = useState<number[]>(() =>
+    homeData.stats.map(() => 0)
+  );
+
+  // Trigger stats count-up from 0 when #cifras enters the viewport
+  useEffect(() => {
+    const section = statsSectionRef.current;
+    if (!section || hasAnimatedStats) return;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion || typeof IntersectionObserver === 'undefined') {
+      setAnimatedStatValues(homeData.stats.map((s) => parseStatNumber(s.value).target));
+      setHasAnimatedStats(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setHasAnimatedStats(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.25 }
+    );
+
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, [hasAnimatedStats, homeData.stats]);
+
+  // Smoothly animate each stat from 0 to its target value, repeating every 5 seconds
+  useEffect(() => {
+    if (!hasAnimatedStats) return;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    const targets = homeData.stats.map((s) => parseStatNumber(s.value).target);
+    if (prefersReducedMotion) {
+      setAnimatedStatValues(targets);
+      return;
+    }
+
+    let rafId = 0;
+    let restartTimerId = 0;
+    const duration = 2600;
+    const stagger = 160;
+    const repeatDelay = 5000;
+
+    const startCycle = () => {
+      const startTime = performance.now();
+      setAnimatedStatValues(targets.map(() => 0));
+
+      const step = (now: number) => {
+        let allDone = true;
+        const nextValues = targets.map((target, index) => {
+          const elapsed = now - startTime - index * stagger;
+          if (elapsed <= 0) {
+            allDone = false;
+            return 0;
+          }
+          const progress = Math.min(elapsed / duration, 1);
+          if (progress < 1) allDone = false;
+          const eased = 1 - Math.pow(1 - progress, 3);
+          return Math.round(eased * target);
+        });
+
+        setAnimatedStatValues(nextValues);
+        if (!allDone) {
+          rafId = window.requestAnimationFrame(step);
+        } else {
+          restartTimerId = window.setTimeout(startCycle, repeatDelay);
+        }
+      };
+
+      rafId = window.requestAnimationFrame(step);
+    };
+
+    startCycle();
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(restartTimerId);
+    };
+  }, [hasAnimatedStats, homeData.stats]);
 
   // Auto-advance top banner every 5 seconds unless paused by clicking the banner
   useEffect(() => {
@@ -175,6 +288,7 @@ export default function HomePage() {
         {/* Panel 2: ULEP en Cifras */}
         <section
           id="cifras"
+          ref={statsSectionRef}
           className="scroll-mt-20 sm:scroll-mt-24 relative overflow-hidden w-full bg-slate-50 border-y border-slate-200 py-10 sm:py-16"
         >
           <img
@@ -207,27 +321,39 @@ export default function HomePage() {
             </div>
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-8 lg:gap-0 lg:divide-x lg:divide-sky-200">
-              {homeData.stats.map((stat) => (
-                <div
-                  key={stat.label}
-                  className="text-center rounded-xl sm:rounded-none bg-white sm:bg-transparent border border-slate-200/80 sm:border-0 px-3 py-4 sm:px-6 sm:py-2"
-                >
-                  <p className="text-[1.75rem] leading-none sm:text-5xl font-black text-blue-700 tabular-nums tracking-tight">
-                    {stat.value.split(/([+%])/).map((part, i) =>
-                      part === '+' || part === '%' ? (
-                        <span key={i} className="text-sky-400">
-                          {part}
-                        </span>
-                      ) : (
-                        <React.Fragment key={i}>{part}</React.Fragment>
-                      )
-                    )}
-                  </p>
-                  <p className="text-xs sm:text-base font-semibold text-blue-950 mt-2 leading-snug">
-                    {stat.label}
-                  </p>
-                </div>
-              ))}
+              {homeData.stats.map((stat, statIndex) => {
+                const parsed = parseStatNumber(stat.value);
+                const displayText = formatStatNumber(
+                  animatedStatValues[statIndex] ?? 0,
+                  parsed
+                );
+                return (
+                  <div
+                    key={stat.label}
+                    className="text-center rounded-xl sm:rounded-none bg-white sm:bg-transparent border border-slate-200/80 sm:border-0 px-3 py-4 sm:px-6 sm:py-3"
+                  >
+                    <div
+                      className="cifra-float"
+                      style={{ animationDelay: `${statIndex * 0.45}s` }}
+                    >
+                      <p className="text-[1.75rem] leading-none sm:text-5xl font-black text-blue-700 tabular-nums tracking-tight">
+                        {displayText.split(/([+%])/).map((part, i) =>
+                          part === '+' || part === '%' ? (
+                            <span key={i} className="text-sky-400">
+                              {part}
+                            </span>
+                          ) : (
+                            <React.Fragment key={i}>{part}</React.Fragment>
+                          )
+                        )}
+                      </p>
+                      <p className="text-xs sm:text-base font-semibold text-blue-950 mt-2 leading-snug">
+                        {stat.label}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -358,11 +484,6 @@ export default function HomePage() {
         >
           <div className="max-w-6xl mx-auto px-4 sm:px-8">
             <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12">
-              <p className="text-xs sm:text-sm font-semibold text-sky-600 mb-1.5 sm:mb-2">
-                <span aria-hidden="true" className="inline-block w-3.5 sm:w-4 h-0.5 bg-sky-400 align-middle mr-1.5 sm:mr-2" />
-                Actualidad institucional
-                <span aria-hidden="true" className="inline-block w-3.5 sm:w-4 h-0.5 bg-sky-400 align-middle ml-1.5 sm:ml-2" />
-              </p>
               <h2 className="text-2xl sm:text-4xl font-extrabold text-blue-950 tracking-tight text-balance">
                 Noticias <span className="text-sky-500">y</span> novedades
               </h2>
@@ -453,14 +574,6 @@ export default function HomePage() {
 
             {/* Right Side: Inspirational Nationwide Message */}
             <div className="lg:col-span-7 text-center lg:text-left">
-              <p className="inline-flex flex-wrap items-center justify-center lg:justify-start gap-x-1.5 gap-y-0.5 text-xs sm:text-sm font-semibold text-sky-600 mb-2">
-                <span aria-hidden="true" className="inline-block w-3.5 sm:w-4 h-0.5 bg-sky-400" />
-                <span>Presencia nacional</span>
-                <span aria-hidden="true" className="text-sky-400 font-bold">
-                  ·
-                </span>
-                <span className="text-blue-700">Desde Popayán para toda Colombia</span>
-              </p>
               <h2 className="text-2xl sm:text-4xl lg:text-[2.65rem] font-extrabold text-blue-950 tracking-tight leading-tight text-balance">
                 La educación no conoce fronteras<span className="text-sky-500">:</span> llega a
                 cada rincón de{' '}

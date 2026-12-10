@@ -579,7 +579,7 @@ export default function TramitesPage() {
                 <ReceiptText
                   className={`w-6 h-6 transition-colors flex-shrink-0 ${
                     activePanel === 'consulta-pagos'
-                      ? 'text-accent'
+                      ? 'text-sky-200'
                       : 'text-brand group-hover:text-brand-hover'
                   }`}
                 />
@@ -613,7 +613,7 @@ export default function TramitesPage() {
                 <FileCheck2
                   className={`w-6 h-6 transition-colors flex-shrink-0 ${
                     activePanel === 'paz-y-salvo'
-                      ? 'text-accent'
+                      ? 'text-sky-200'
                       : 'text-brand group-hover:text-brand-hover'
                   }`}
                 />
@@ -630,7 +630,7 @@ export default function TramitesPage() {
                       activePanel === 'paz-y-salvo' ? 'text-on-brand' : 'text-ink'
                     }`}
                   >
-                    PAZ <span className={activePanel === 'paz-y-salvo' ? 'text-accent' : 'text-brand'}>Y</span> SALVO
+                    PAZ <span className={activePanel === 'paz-y-salvo' ? 'text-sky-200' : 'text-brand'}>Y</span> SALVO
                   </span>
                 </span>
               </div>
@@ -647,7 +647,7 @@ export default function TramitesPage() {
                 <HeartHandshake
                   className={`w-6 h-6 transition-colors flex-shrink-0 ${
                     activePanel === 'donaciones'
-                      ? 'text-accent'
+                      ? 'text-sky-200'
                       : 'text-brand group-hover:text-brand-hover'
                   }`}
                 />
@@ -681,7 +681,7 @@ export default function TramitesPage() {
                 <FileText
                   className={`w-6 h-6 transition-colors flex-shrink-0 ${
                     activePanel === 'pqrs'
-                      ? 'text-accent'
+                      ? 'text-sky-200'
                       : 'text-brand group-hover:text-brand-hover'
                   }`}
                 />
@@ -715,7 +715,7 @@ export default function TramitesPage() {
                 <HelpCircle
                   className={`w-6 h-6 transition-colors flex-shrink-0 ${
                     activePanel === 'preguntas-frecuentes'
-                      ? 'text-accent'
+                      ? 'text-sky-200'
                       : 'text-brand group-hover:text-brand-hover'
                   }`}
                 />

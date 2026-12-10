@@ -152,8 +152,8 @@ export default function ColombiaInteractiveMap({ mapSrc }: ColombiaInteractiveMa
                   <path
                     key={idx}
                     d={d}
-                    fill={isActive ? 'rgba(18, 64, 196, 0.28)' : 'rgba(255, 255, 255, 0.001)'}
-                    stroke={isActive ? '#1240C4' : 'transparent'}
+                    fill={isActive ? 'rgba(56, 189, 248, 0.30)' : 'rgba(255, 255, 255, 0.001)'}
+                    stroke={isActive ? '#0284C7' : 'transparent'}
                     strokeWidth={isActive ? 3 : 0}
                     strokeLinejoin="round"
                     className="transition-all duration-150"
@@ -200,22 +200,6 @@ export default function ColombiaInteractiveMap({ mapSrc }: ColombiaInteractiveMa
             );
           })()}
       </div>
-
-      <p className="text-xs text-ink-muted text-center mt-3">
-        {activeDept ? (
-          <>
-            {activeDept.name}{' '}
-            <span aria-hidden="true" className="text-brand font-bold">
-              ·
-            </span>{' '}
-            {activeDept.capital}
-          </>
-        ) : isMobileView ? (
-          'Toca cualquier departamento para ver su mensaje educativo'
-        ) : (
-          'Acerca el puntero a cada departamento para conocer nuestro mensaje educativo'
-        )}
-      </p>
     </div>
   );
 }

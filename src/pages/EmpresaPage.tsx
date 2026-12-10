@@ -179,10 +179,10 @@ export default function EmpresaPage() {
                 <button
                   type="button"
                   onClick={() => handleSelectAndScroll('Convenio Marco de Cooperación')}
-                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 rounded-lg bg-accent hover:bg-accent-hover text-ink text-sm font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 rounded-lg bg-brand hover:bg-brand-hover text-on-brand text-sm font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
                 >
                   Unirme al convenio ahora
-                  <ArrowRight className="w-4 h-4 text-ink" />
+                  <ArrowRight className="w-4 h-4 text-on-brand" />
                 </button>
                 <a
                   href="#beneficios"
@@ -387,7 +387,7 @@ export default function EmpresaPage() {
                 className="pointer-events-none select-none hidden sm:block absolute right-0 top-1/2 -translate-y-1/2 h-[140%] w-auto max-w-none object-contain -scale-x-100 grayscale invert mix-blend-screen opacity-[0.16]"
               />
               <div className="relative z-10">
-                <p className="inline-block px-3 py-1 rounded-md bg-accent text-ink text-xs font-bold tracking-wide mb-3">
+                <p className="inline-block px-3 py-1 rounded-md bg-sky-200 text-brand-dark text-xs font-bold tracking-wide mb-3">
                   Dé el siguiente paso hoy
                 </p>
                 <h2 className="text-xl sm:text-3xl font-extrabold tracking-tight text-balance text-on-brand">

@@ -3,21 +3,21 @@
 :root {
   /* Fondos y superficies */
   --bg-main: #FFFFFF;
-  --bg-secondary: #F5F7FC;
+  --bg-secondary: #F8FAFC;
   --border-subtle: #E2E8F0;
 
-  /* Colores de marca (Azules) */
-  --brand-primary: #1240C4;
-  --brand-hover: #1E66F5;
-  --brand-dark: #07165E;
-  --gradient-brand: linear-gradient(135deg, #1E66F5 0%, #1240C4 50%, #07165E 100%);
+  /* Colores de marca (Azules institucionales) */
+  --brand-primary: #1D4ED8;
+  --brand-hover: #2563EB;
+  --brand-dark: #172554;
+  --gradient-brand: linear-gradient(135deg, #38BDF8 0%, #2563EB 52%, #172554 100%);
 
-  /* Color de acento (Amarillo Lima) */
-  --accent-primary: #E2F51D;
-  --accent-hover: #C4EB12;
+  /* Color de acento (Azul cielo) */
+  --accent-primary: #38BDF8;
+  --accent-hover: #0EA5E9;
 
   /* Tipografía */
-  --text-primary: #0A143A;
+  --text-primary: #172554;
   --text-secondary: #475569;
   --text-on-brand: #FFFFFF;
 }
@@ -101,11 +101,71 @@ body {
   animation-delay: var(--float-delay, 0s);
 }
 
+@keyframes campusArrowNudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes campusCtaSheen {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  38%,
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+
+.campus-arrow-nudge {
+  animation: campusArrowNudge 1.4s ease-in-out infinite;
+}
+
+.campus-cta-btn:hover .campus-arrow-nudge {
+  animation-duration: 0.7s;
+}
+
+.campus-cta-sheen {
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 100%
+  );
+  animation: campusCtaSheen 3.2s ease-in-out infinite;
+}
+
+@keyframes cifraFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+.cifra-float {
+  animation: cifraFloat 3.6s ease-in-out infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tech-float-slow,
   .tech-float-reverse,
-  .tech-node-pulse {
+  .tech-node-pulse,
+  .campus-arrow-nudge,
+  .campus-cta-sheen,
+  .cifra-float {
     animation: none;
   }
 }
+
 

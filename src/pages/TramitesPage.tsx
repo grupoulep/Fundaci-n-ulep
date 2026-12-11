@@ -5,7 +5,6 @@ import {
   FileCheck2,
   ReceiptText,
   HelpCircle,
-  X,
   Mail,
   Phone,
   Clock,
@@ -29,6 +28,7 @@ import {
   type PaymentRecord,
   type PazYSalvoRecord,
 } from '../security/firestoreTramites';
+import { downloadInvoicePdf } from '../utils/invoicePdf';
 
 type TramitesPanelId =
   | 'consulta-pagos'
@@ -62,15 +62,45 @@ function formatSpanishDate(dateStr: string): string {
 function PublicConsultaPagosPanel({
   emailAdmin,
   phoneMain,
+  nit,
+  addressShort,
+  logoUrl,
 }: {
   emailAdmin: string;
   phoneMain: string;
+  nit: string;
+  addressShort: string;
+  logoUrl: string;
 }) {
   const [cedulaInput, setCedulaInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [searchedCedula, setSearchedCedula] = useState<string | null>(null);
   const [result, setResult] = useState<PaymentRecord | null>(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+
+  const handleDownloadInvoice = async () => {
+    if (!result || downloadingPdf) return;
+    setDownloadingPdf(true);
+    try {
+      await downloadInvoicePdf({
+        payment: result,
+        dueDateFormatted:
+          result.hasDueDate && result.dueDate
+            ? formatSpanishDate(result.dueDate)
+            : 'Sin fecha límite',
+        nit,
+        addressShort,
+        emailAdmin,
+        phoneMain,
+        logoUrl,
+      });
+    } catch {
+      setErrorMsg('No se pudo generar la factura en PDF. Intenta de nuevo.');
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
 
   const handleLookup = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -96,21 +126,17 @@ function PublicConsultaPagosPanel({
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6 py-2">
-      <div className="text-center space-y-3">
-        <div className="w-12 h-12 rounded-xl bg-surface-secondary text-brand border border-border-subtle flex items-center justify-center mx-auto">
-          <ReceiptText className="w-6 h-6" />
-        </div>
-        <h2 className="text-xl sm:text-2xl font-bold text-ink">Consulta de Pagos</h2>
-        <p className="text-sm sm:text-base text-ink-muted leading-relaxed">
-          Ingresa tu número de cédula para verificar el estado de tu pago, referencia y fecha
-          límite.
+    <div className="max-w-4xl mx-auto space-y-6">
+      <div className="space-y-1">
+        <h2 className="text-lg sm:text-xl font-bold text-ink">Consulta de Pagos</h2>
+        <p className="text-sm text-ink-muted">
+          Verifica tu estado de pago ingresando tu número de cédula.
         </p>
       </div>
 
       <form
         onSubmit={handleLookup}
-        className="rounded-xl border border-border-subtle bg-surface-secondary p-4 sm:p-5 space-y-3"
+        className="rounded-xl border border-border-subtle bg-surface-secondary p-4 sm:p-6 space-y-3"
         noValidate
       >
         <label htmlFor="consulta-cedula" className="block text-xs font-semibold text-ink">
@@ -165,61 +191,145 @@ function PublicConsultaPagosPanel({
       {searchedCedula && !loading && !errorMsg && (
         <div>
           {result ? (
-            <div className="rounded-xl border border-border-subtle bg-surface p-5 sm:p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border-subtle">
+            <div className="relative rounded-xl border border-border-subtle bg-surface shadow-sm overflow-hidden">
+              {!result.isPaid && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none select-none absolute inset-0 z-10 flex items-center justify-center overflow-hidden"
+                >
+                  <div className="-rotate-[20deg] border-4 border-red-600/20 rounded-xl px-6 sm:px-10 py-2 sm:py-3">
+                    <span className="block text-4xl sm:text-6xl font-black uppercase tracking-[0.22em] text-red-600/[0.14] whitespace-nowrap">
+                      NO PAGO
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Top Institutional Invoice Band */}
+              <div aria-hidden="true" className="h-1.5 w-full bg-brand-gradient" />
+
+              {/* Invoice Header with Foundation Logo on the Left */}
+              <div className="p-5 sm:p-7 flex flex-col sm:flex-row sm:items-start justify-between gap-5 border-b border-dashed border-border-subtle">
+                <div className="flex items-center gap-4">
+                  <img
+                    src={logoUrl}
+                    alt="Fundación ULEP"
+                    className="h-14 sm:h-16 w-auto object-contain shrink-0"
+                  />
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-sm sm:text-base font-extrabold text-ink tracking-tight">
+                      Fundación ULEP
+                    </p>
+                    <p className="text-xs font-medium text-ink-muted tabular-nums">
+                      NIT {nit}
+                    </p>
+                    <p className="text-xs text-ink-muted truncate">{addressShort}</p>
+                  </div>
+                </div>
+
+                <div className="sm:text-right space-y-1.5">
+                  <p className="text-[11px] font-bold uppercase tracking-widest text-ink-muted">
+                    Factura / Comprobante
+                  </p>
+                  <p className="text-base sm:text-lg font-extrabold text-ink tabular-nums">
+                    N.º {result.reference}
+                  </p>
+                  <div
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-bold uppercase tracking-wider ${
+                      result.isPaid
+                        ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                        : 'border-amber-300 bg-amber-50 text-amber-700'
+                    }`}
+                  >
+                    {result.isPaid ? (
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                    ) : (
+                      <Clock className="w-3.5 h-3.5" />
+                    )}
+                    <span>{result.isPaid ? 'Pagado' : 'Pendiente por pagar'}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Billing Info Strip */}
+              <div className="px-5 sm:px-7 py-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm bg-surface-secondary/50 border-b border-border-subtle">
                 <div>
-                  <p className="text-xs font-semibold text-ink-muted">Documento consultado</p>
-                  <p className="text-lg font-extrabold text-ink tabular-nums">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                    Documento del titular
+                  </p>
+                  <p className="mt-1 text-base font-extrabold text-ink tabular-nums">
                     C.C. {result.cedula}
                   </p>
                 </div>
 
-                <div
-                  className={`inline-flex items-center gap-1.5 text-sm font-bold ${
-                    result.isPaid ? 'text-emerald-700' : 'text-amber-700'
-                  }`}
-                >
-                  {result.isPaid ? (
-                    <CheckCircle2 className="w-5 h-5" />
-                  ) : (
-                    <Clock className="w-5 h-5" />
-                  )}
-                  <span>{result.isPaid ? 'Pagado' : 'Pendiente por pagar'}</span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                <div className="rounded-lg bg-surface-secondary border border-border-subtle p-3.5">
-                  <p className="text-xs font-semibold text-ink-muted">Referencia de pago</p>
-                  <p className="mt-1 font-bold text-ink tabular-nums">{result.reference}</p>
-                </div>
-
-                <div className="rounded-lg bg-surface-secondary border border-border-subtle p-3.5">
-                  <p className="text-xs font-semibold text-ink-muted">Fecha límite</p>
+                <div className="sm:text-right">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                    Fecha límite de pago
+                  </p>
                   <p className="mt-1 font-bold text-ink">
                     {result.hasDueDate && result.dueDate
                       ? formatSpanishDate(result.dueDate)
                       : 'Sin fecha límite'}
                   </p>
                 </div>
+              </div>
 
-                {result.amount && (
-                  <div className="rounded-lg bg-surface-secondary border border-border-subtle p-3.5">
-                    <p className="text-xs font-semibold text-ink-muted">
-                      {result.isPaid ? 'Valor cancelado' : 'Valor pendiente por pagar'}
+              {/* Invoice Line Items Table */}
+              <div className="px-5 sm:px-7 py-5">
+                <div className="grid grid-cols-12 pb-2.5 border-b border-border-subtle text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                  <span className="col-span-8">Concepto</span>
+                  <span className="col-span-4 text-right">Valor</span>
+                </div>
+
+                <div className="grid grid-cols-12 items-center py-4 border-b border-dashed border-border-subtle gap-2">
+                  <div className="col-span-8 min-w-0">
+                    <p className="text-sm font-semibold text-ink">
+                      {result.concept || 'Pago institucional Fundación ULEP'}
                     </p>
-                    <p className="mt-1 text-base font-extrabold text-brand tabular-nums">
-                      {result.amount}
+                    <p className="text-xs text-ink-muted tabular-nums mt-0.5">
+                      Ref. {result.reference}
                     </p>
                   </div>
-                )}
-
-                {result.concept && (
-                  <div className="rounded-lg bg-surface-secondary border border-border-subtle p-3.5">
-                    <p className="text-xs font-semibold text-ink-muted">Concepto</p>
-                    <p className="mt-1 font-semibold text-ink">{result.concept}</p>
+                  <div className="col-span-4 text-right">
+                    <p className="text-sm sm:text-base font-bold text-ink tabular-nums">
+                      {result.amount || '—'}
+                    </p>
                   </div>
-                )}
+                </div>
+
+                {/* Invoice Total Row */}
+                <div className="pt-4 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                  <p className="text-xs text-ink-muted">
+                    Soporte: {emailAdmin} · Tel. {phoneMain}
+                  </p>
+
+                  {result.amount && (
+                    <div className="sm:text-right">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                        {result.isPaid ? 'Total cancelado' : 'Total pendiente'}
+                      </p>
+                      <p className="mt-0.5 text-xl sm:text-2xl font-extrabold text-brand tabular-nums">
+                        {result.amount}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Invoice Download Action Bar */}
+              <div className="relative z-20 px-5 sm:px-7 py-3.5 bg-surface-secondary/70 border-t border-border-subtle flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs text-ink-muted">
+                  Comprobante descargable en formato PDF
+                </p>
+                <button
+                  type="button"
+                  onClick={handleDownloadInvoice}
+                  disabled={downloadingPdf}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-60 text-on-brand text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Download className="w-4 h-4 text-on-brand" />
+                  <span>{downloadingPdf ? 'Generando PDF...' : 'Descargar factura'}</span>
+                </button>
               </div>
             </div>
           ) : (
@@ -300,21 +410,17 @@ function PublicPazYSalvoPanel({
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 py-2">
-      <div className="text-center space-y-3">
-        <div className="w-12 h-12 rounded-xl bg-surface-secondary text-brand border border-border-subtle flex items-center justify-center mx-auto">
-          <FileCheck2 className="w-6 h-6" />
-        </div>
-        <h2 className="text-xl sm:text-2xl font-bold text-ink">Paz y Salvo</h2>
-        <p className="text-sm sm:text-base text-ink-muted leading-relaxed">
-          Ingresa tu número de cédula para consultar y descargar tus certificados de paz y salvo
-          disponibles.
+    <div className="max-w-4xl mx-auto space-y-6">
+      <div className="space-y-1">
+        <h2 className="text-lg sm:text-xl font-bold text-ink">Paz y Salvo</h2>
+        <p className="text-sm text-ink-muted">
+          Consulta y descarga tus certificados por número de cédula.
         </p>
       </div>
 
       <form
         onSubmit={handleLookup}
-        className="max-w-2xl mx-auto rounded-xl border border-border-subtle bg-surface-secondary p-4 sm:p-5 space-y-3"
+        className="rounded-xl border border-border-subtle bg-surface-secondary p-4 sm:p-6 space-y-3"
         noValidate
       >
         <label
@@ -370,7 +476,7 @@ function PublicPazYSalvoPanel({
       </form>
 
       {searchedCedula && !loading && !errorMsg && (
-        <div className="max-w-2xl mx-auto space-y-4">
+        <div className="space-y-4">
           {items.length > 0 ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2 px-1">
@@ -457,7 +563,7 @@ function PublicPazYSalvoPanel({
         </div>
       )}
 
-      <div className="max-w-2xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-3 text-left pt-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left pt-2">
         <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4">
           <div className="flex items-center gap-2 text-xs font-semibold text-ink">
             <Mail className="w-4 h-4 text-brand" />
@@ -485,7 +591,7 @@ function PublicPazYSalvoPanel({
 export default function TramitesPage() {
   const media = getMediaData();
   const org = getOrgData();
-  const [activePanel, setActivePanel] = useState<TramitesPanelId | null>(null);
+  const [activePanel, setActivePanel] = useState<TramitesPanelId>('consulta-pagos');
   const [adminOpen, setAdminOpen] = useState(false);
   const panelContainerRef = useRef<HTMLDivElement | null>(null);
 
@@ -501,52 +607,44 @@ export default function TramitesPage() {
     return () => window.removeEventListener('hashchange', syncFromHash);
   }, []);
 
-  useEffect(() => {
-    if (activePanel && panelContainerRef.current) {
-      panelContainerRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-  }, [activePanel]);
-
-  const handleTogglePanel = (
+  const handleSelectPanel = (
     e: React.MouseEvent<HTMLAnchorElement>,
     panelId: TramitesPanelId
   ) => {
     e.preventDefault();
-    setActivePanel((current) => {
-      const next = current === panelId ? null : panelId;
-      if (next) {
-        window.history.replaceState(null, '', `#${next}`);
-      } else {
-        window.history.replaceState(null, '', window.location.pathname + window.location.search);
-      }
-      return next;
-    });
+    setActivePanel(panelId);
+    window.history.replaceState(null, '', `#${panelId}`);
   };
 
-  const getButtonClassName = (panelId: TramitesPanelId) =>
-    `group flex items-center justify-start sm:justify-center min-h-[72px] sm:min-h-[96px] py-3.5 sm:py-4 px-4 rounded-xl border ${
-      activePanel === panelId
-        ? 'border-brand bg-brand text-on-brand'
-        : 'border-border-subtle bg-surface-secondary hover:border-brand hover:bg-surface'
-    } transition-all cursor-pointer`;
+  const serviceTabs: {
+    id: TramitesPanelId;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }[] = [
+    { id: 'consulta-pagos', label: 'Pagos', icon: ReceiptText },
+    { id: 'paz-y-salvo', label: 'Paz y Salvo', icon: FileCheck2 },
+    { id: 'donaciones', label: 'Donaciones', icon: HeartHandshake },
+    { id: 'pqrs', label: 'PQRS', icon: FileText },
+    { id: 'preguntas-frecuentes', label: 'Preguntas', icon: HelpCircle }
+  ];
 
   return (
     <SiteLayout>
-      <main className="relative overflow-hidden w-full flex-1 bg-surface">
+      <main className="relative overflow-hidden w-full flex-1 bg-surface-secondary">
         <img
           src={withBase(media.patternBg)}
           alt=""
           aria-hidden="true"
-          className="pointer-events-none select-none hidden sm:block absolute left-0 top-1/2 -translate-y-1/2 h-[125%] w-auto max-w-none object-contain opacity-[0.1] mix-blend-multiply"
+          className="pointer-events-none select-none hidden sm:block absolute left-0 top-1/2 -translate-y-1/2 h-[125%] w-auto max-w-none object-contain opacity-[0.08] mix-blend-multiply"
         />
         <img
           src={withBase(media.patternBg)}
           alt=""
           aria-hidden="true"
-          className="pointer-events-none select-none hidden sm:block absolute right-0 top-1/2 -translate-y-1/2 h-[125%] w-auto max-w-none object-contain -scale-x-100 opacity-[0.1] mix-blend-multiply"
+          className="pointer-events-none select-none hidden sm:block absolute right-0 top-1/2 -translate-y-1/2 h-[125%] w-auto max-w-none object-contain -scale-x-100 opacity-[0.08] mix-blend-multiply"
         />
-        <div className="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-8 py-10 sm:py-24">
-          <div className="text-center max-w-2xl mx-auto mb-7 sm:mb-12">
+        <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-8 py-8 sm:py-14">
+          <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-9">
             <h1 className="text-[1.75rem] leading-tight sm:text-4xl font-extrabold text-ink tracking-tight text-balance">
               Trámites <span className="text-brand">y</span> Servicios en Línea
             </h1>
@@ -554,9 +652,8 @@ export default function TramitesPage() {
               aria-hidden="true"
               className="w-12 sm:w-16 h-1 rounded-full bg-brand-gradient mx-auto mt-3"
             />
-            <p className="text-sm sm:text-lg text-ink-muted mt-3 leading-relaxed">
-              Consulta tus pagos, solicita tu paz y salvo, apoya con donaciones, radica
-              solicitudes PQRS y revisa nuestras preguntas frecuentes desde un solo lugar.{' '}
+            <p className="text-sm sm:text-base text-ink-muted mt-3 leading-relaxed">
+              Gestiona tus solicitudes institucionales desde un solo espacio.{' '}
               <button
                 type="button"
                 onClick={() => setAdminOpen(true)}
@@ -567,197 +664,55 @@ export default function TramitesPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-            <a
-              id="consulta-pagos"
-              href="#consulta-pagos"
-              onClick={(e) => handleTogglePanel(e, 'consulta-pagos')}
-              aria-expanded={activePanel === 'consulta-pagos'}
-              className={getButtonClassName('consulta-pagos')}
+          {/* Unified Minimalist Tabbed Workspace */}
+          <div
+            ref={panelContainerRef}
+            className="w-full rounded-2xl border border-border-subtle bg-surface overflow-hidden shadow-sm"
+          >
+            {/* Integrated Minimalist Tabs */}
+            <nav
+              aria-label="Servicios en línea"
+              className="grid grid-cols-2 sm:grid-cols-5 bg-surface-secondary border-b border-border-subtle"
             >
-              <div className="flex items-center gap-3.5 sm:gap-3 sm:mx-auto text-left">
-                <ReceiptText
-                  className={`w-6 h-6 transition-colors flex-shrink-0 ${
-                    activePanel === 'consulta-pagos'
-                      ? 'text-sky-200'
-                      : 'text-brand group-hover:text-brand-hover'
-                  }`}
-                />
-                <span className="flex flex-col leading-tight">
-                  <span
-                    className={`text-[11px] sm:text-xs font-semibold tracking-wider ${
-                      activePanel === 'consulta-pagos' ? 'text-on-brand/85' : 'text-ink-muted'
+              {serviceTabs.map(({ id, label, icon: Icon }, idx) => {
+                const isActive = activePanel === id;
+                const isLastOddMobile = idx === serviceTabs.length - 1;
+                return (
+                  <a
+                    key={id}
+                    id={id}
+                    href={`#${id}`}
+                    onClick={(e) => handleSelectPanel(e, id)}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`flex items-center justify-center gap-2 min-h-[54px] sm:min-h-[64px] px-3 sm:px-4 text-xs sm:text-sm transition-all cursor-pointer border-b-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand ${
+                      isLastOddMobile ? 'col-span-2 sm:col-span-1' : ''
+                    } ${
+                      isActive
+                        ? 'bg-surface text-brand border-b-brand font-bold'
+                        : 'border-b-transparent text-ink-muted hover:text-ink hover:bg-surface/60 font-medium'
                     }`}
                   >
-                    CONSULTA DE
-                  </span>
-                  <span
-                    className={`text-base sm:text-lg font-black uppercase tracking-wide mt-0.5 ${
-                      activePanel === 'consulta-pagos' ? 'text-on-brand' : 'text-ink'
-                    }`}
-                  >
-                    PAGOS
-                  </span>
-                </span>
-              </div>
-            </a>
+                    <Icon
+                      className={`w-4 h-4 shrink-0 transition-colors ${
+                        isActive ? 'text-brand' : 'text-ink-muted'
+                      }`}
+                    />
+                    <span className="truncate">{label}</span>
+                  </a>
+                );
+              })}
+            </nav>
 
-            <a
-              id="paz-y-salvo"
-              href="#paz-y-salvo"
-              onClick={(e) => handleTogglePanel(e, 'paz-y-salvo')}
-              aria-expanded={activePanel === 'paz-y-salvo'}
-              className={getButtonClassName('paz-y-salvo')}
-            >
-              <div className="flex items-center gap-3.5 sm:gap-3 sm:mx-auto text-left">
-                <FileCheck2
-                  className={`w-6 h-6 transition-colors flex-shrink-0 ${
-                    activePanel === 'paz-y-salvo'
-                      ? 'text-sky-200'
-                      : 'text-brand group-hover:text-brand-hover'
-                  }`}
-                />
-                <span className="flex flex-col leading-tight">
-                  <span
-                    className={`text-[11px] sm:text-xs font-semibold tracking-wider ${
-                      activePanel === 'paz-y-salvo' ? 'text-on-brand/85' : 'text-ink-muted'
-                    }`}
-                  >
-                    SOLICITA TU
-                  </span>
-                  <span
-                    className={`text-base sm:text-lg font-black uppercase tracking-wide mt-0.5 ${
-                      activePanel === 'paz-y-salvo' ? 'text-on-brand' : 'text-ink'
-                    }`}
-                  >
-                    PAZ <span className={activePanel === 'paz-y-salvo' ? 'text-sky-200' : 'text-brand'}>Y</span> SALVO
-                  </span>
-                </span>
-              </div>
-            </a>
-
-            <a
-              id="donaciones"
-              href="#donaciones"
-              onClick={(e) => handleTogglePanel(e, 'donaciones')}
-              aria-expanded={activePanel === 'donaciones'}
-              className={getButtonClassName('donaciones')}
-            >
-              <div className="flex items-center gap-3.5 sm:gap-3 sm:mx-auto text-left">
-                <HeartHandshake
-                  className={`w-6 h-6 transition-colors flex-shrink-0 ${
-                    activePanel === 'donaciones'
-                      ? 'text-sky-200'
-                      : 'text-brand group-hover:text-brand-hover'
-                  }`}
-                />
-                <span className="flex flex-col leading-tight">
-                  <span
-                    className={`text-[11px] sm:text-xs font-semibold tracking-wider ${
-                      activePanel === 'donaciones' ? 'text-on-brand/85' : 'text-ink-muted'
-                    }`}
-                  >
-                    APOYA CON
-                  </span>
-                  <span
-                    className={`text-base sm:text-lg font-black uppercase tracking-wide mt-0.5 ${
-                      activePanel === 'donaciones' ? 'text-on-brand' : 'text-ink'
-                    }`}
-                  >
-                    DONACIONES
-                  </span>
-                </span>
-              </div>
-            </a>
-
-            <a
-              id="pqrs"
-              href="#pqrs"
-              onClick={(e) => handleTogglePanel(e, 'pqrs')}
-              aria-expanded={activePanel === 'pqrs'}
-              className={getButtonClassName('pqrs')}
-            >
-              <div className="flex items-center gap-3.5 sm:gap-3 sm:mx-auto text-left">
-                <FileText
-                  className={`w-6 h-6 transition-colors flex-shrink-0 ${
-                    activePanel === 'pqrs'
-                      ? 'text-sky-200'
-                      : 'text-brand group-hover:text-brand-hover'
-                  }`}
-                />
-                <span className="flex flex-col leading-tight">
-                  <span
-                    className={`text-[11px] sm:text-xs font-semibold tracking-wider ${
-                      activePanel === 'pqrs' ? 'text-on-brand/85' : 'text-ink-muted'
-                    }`}
-                  >
-                    DILIGENCIA TU
-                  </span>
-                  <span
-                    className={`text-base sm:text-lg font-black uppercase tracking-wide mt-0.5 ${
-                      activePanel === 'pqrs' ? 'text-on-brand' : 'text-ink'
-                    }`}
-                  >
-                    PQRS
-                  </span>
-                </span>
-              </div>
-            </a>
-
-            <a
-              id="preguntas-frecuentes"
-              href="#preguntas-frecuentes"
-              onClick={(e) => handleTogglePanel(e, 'preguntas-frecuentes')}
-              aria-expanded={activePanel === 'preguntas-frecuentes'}
-              className={getButtonClassName('preguntas-frecuentes')}
-            >
-              <div className="flex items-center gap-3.5 sm:gap-3 sm:mx-auto text-left">
-                <HelpCircle
-                  className={`w-6 h-6 transition-colors flex-shrink-0 ${
-                    activePanel === 'preguntas-frecuentes'
-                      ? 'text-sky-200'
-                      : 'text-brand group-hover:text-brand-hover'
-                  }`}
-                />
-                <span className="flex flex-col leading-tight">
-                  <span
-                    className={`text-[11px] sm:text-xs font-semibold tracking-wider ${
-                      activePanel === 'preguntas-frecuentes' ? 'text-on-brand/85' : 'text-ink-muted'
-                    }`}
-                  >
-                    PREGUNTAS
-                  </span>
-                  <span
-                    className={`text-base sm:text-lg font-black uppercase tracking-wide mt-0.5 ${
-                      activePanel === 'preguntas-frecuentes' ? 'text-on-brand' : 'text-ink'
-                    }`}
-                  >
-                    FRECUENTES
-                  </span>
-                </span>
-              </div>
-            </a>
-          </div>
-
-          {activePanel && (
-            <div
-              ref={panelContainerRef}
-              className="mt-6 sm:mt-8 rounded-xl sm:rounded-2xl border border-border-subtle border-t-2 border-t-brand bg-surface p-4 sm:p-8 relative"
-            >
-              <button
-                type="button"
-                onClick={() => setActivePanel(null)}
-                aria-label="Cerrar panel"
-                className="absolute right-2 top-2 sm:right-4 sm:top-4 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-ink-muted hover:text-ink hover:bg-surface-secondary transition-colors cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-
+            {/* Spacious Active Panel Inside the Same Container */}
+            <div className="p-5 sm:p-10 lg:p-12 min-h-[420px] sm:min-h-[500px]">
               {activePanel === 'consulta-pagos' && (
                 <ErrorBoundary>
                   <PublicConsultaPagosPanel
                     emailAdmin={org.emailAdmin}
                     phoneMain={org.phoneMain}
+                    nit={org.nit}
+                    addressShort={org.addressShort}
+                    logoUrl={withBase(media.logoPrimary)}
                   />
                 </ErrorBoundary>
               )}
@@ -772,44 +727,67 @@ export default function TramitesPage() {
               )}
 
               {activePanel === 'donaciones' && (
-                <div className="max-w-2xl mx-auto text-center space-y-5 py-2">
-                  <div className="w-12 h-12 rounded-xl bg-surface-secondary text-brand border border-border-subtle flex items-center justify-center mx-auto">
-                    <HeartHandshake className="w-6 h-6" />
+                <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+                  {/* Donations QR Code Card */}
+                  <div className="lg:col-span-5 flex flex-col items-center gap-3">
+                    <div className="w-full max-w-[310px] rounded-2xl border border-border-subtle bg-white p-2 shadow-sm overflow-hidden">
+                      <img
+                        src={withBase('/assets/aistudio/IMG_1797019804416_3f542513.png')}
+                        alt="Código QR Bold Bre-B para donaciones a la Fundación ULEP (@bold902050377)"
+                        className="w-full h-auto rounded-xl object-contain block"
+                      />
+                    </div>
+                    <a
+                      href={withBase('/assets/aistudio/IMG_1797019804416_3f542513.png')}
+                      download="QR_Donaciones_Fundacion_ULEP.png"
+                      className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-border-subtle bg-surface-secondary hover:bg-surface text-xs font-semibold text-ink hover:text-brand transition-colors"
+                    >
+                      <Download className="w-3.5 h-3.5 text-brand" />
+                      <span>Descargar QR</span>
+                    </a>
                   </div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-ink">
-                    Apoya con Donaciones
-                  </h2>
-                  <p className="text-sm sm:text-base text-ink-muted leading-relaxed">
-                    Tu aporte contribuye al desarrollo de programas educativos y sociales de
-                    Fundación ULEP. Para coordinar tu donación o solicitar certificado de donación,
-                    comunícate con nuestra área administrativa:
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left pt-2">
-                    <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-                        <Mail className="w-4 h-4 text-brand" />
-                        Correo
-                      </div>
-                      <a
-                        href={`mailto:${org.emailAdmin}`}
-                        className="mt-1 block text-xs text-brand hover:text-brand-hover hover:underline break-all"
-                      >
-                        {org.emailAdmin}
-                      </a>
+
+                  {/* Minimalist Details & Contact Channels */}
+                  <div className="lg:col-span-7 space-y-6">
+                    <div className="space-y-1.5">
+                      <h2 className="text-xl sm:text-2xl font-bold text-ink">Donaciones</h2>
+                      <p className="text-sm text-ink-muted leading-relaxed">
+                        Escanea el código QR desde la app de tu banco para realizar tu aporte
+                        educativo o contáctanos para emitir tu certificado de donación.
+                      </p>
                     </div>
-                    <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-                        <Phone className="w-4 h-4 text-brand" />
-                        Teléfono
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4 sm:p-5 sm:col-span-2">
+                        <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+                          <Mail className="w-4 h-4 text-brand" />
+                          Correo administrativo
+                        </div>
+                        <a
+                          href={`mailto:${org.emailAdmin}`}
+                          className="mt-1.5 block text-sm text-brand hover:text-brand-hover hover:underline break-all"
+                        >
+                          {org.emailAdmin}
+                        </a>
                       </div>
-                      <p className="mt-1 text-xs text-ink-muted tabular-nums">{org.phoneMain}</p>
-                    </div>
-                    <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-                        <Clock className="w-4 h-4 text-brand" />
-                        Horario
+
+                      <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4 sm:p-5">
+                        <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+                          <Phone className="w-4 h-4 text-brand" />
+                          Teléfono
+                        </div>
+                        <p className="mt-1.5 text-sm text-ink-muted tabular-nums">
+                          {org.phoneMain}
+                        </p>
                       </div>
-                      <p className="mt-1 text-xs text-ink-muted">{org.schedule}</p>
+
+                      <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4 sm:p-5">
+                        <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+                          <Clock className="w-4 h-4 text-brand" />
+                          Horario
+                        </div>
+                        <p className="mt-1.5 text-sm text-ink-muted">{org.schedule}</p>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -818,21 +796,18 @@ export default function TramitesPage() {
               {activePanel === 'pqrs' && <PqrsInlinePanel />}
 
               {activePanel === 'preguntas-frecuentes' && (
-                <div className="max-w-4xl mx-auto pt-2">
-                  <div className="mb-8 pr-8">
-                    <h2 className="text-xl sm:text-2xl font-extrabold text-ink tracking-tight">
-                      Preguntas Frecuentes
-                    </h2>
-                    <p className="text-sm text-ink-muted mt-1">
-                      Consulta respuestas rápidas sobre nuestra Fundación, programas, voluntariado,
-                      alianzas y canales oficiales de atención.
+                <div className="max-w-4xl mx-auto space-y-6">
+                  <div className="space-y-1">
+                    <h2 className="text-lg sm:text-xl font-bold text-ink">Preguntas Frecuentes</h2>
+                    <p className="text-sm text-ink-muted">
+                      Respuestas rápidas sobre programas, certificados y canales oficiales.
                     </p>
                   </div>
                   <FaqAccordionContent />
                 </div>
               )}
             </div>
-          )}
+          </div>
         </div>
       </main>
 

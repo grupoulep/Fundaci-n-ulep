@@ -5,29 +5,31 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="theme-color" content="#1e3a8a" />
-    <meta name="robots" content="index, follow" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <link rel="icon" type="image/png" href="./assets/media/logo-principal.png" />
+    <link rel="apple-touch-icon" href="./assets/media/logo-principal.png" />
     <link rel="canonical" href="https://fundacionulep.fun/" />
-    <title>Fundación ULEP | Educación, Cursos y Alianzas en Colombia</title>
+    <title>Fundación ULEP | Cursos, Campus Virtual y Alianzas</title>
     <meta
       name="description"
-      content="Fundación ULEP impulsa la educación, formación continua, campus virtual, convenios empresariales y trámites en línea en Popayán y toda Colombia. Conoce más."
+      content="Impulsa tu futuro con Fundación ULEP: cursos prácticos de negocios y emprendimiento, Campus Virtual, convenios empresariales y trámites en línea en Colombia."
     />
     <meta property="og:site_name" content="Fundación ULEP" />
     <meta property="og:locale" content="es_CO" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://fundacionulep.fun/" />
-    <meta property="og:title" content="Fundación ULEP | Educación, Cursos y Alianzas en Colombia" />
+    <meta property="og:title" content="Fundación ULEP | Cursos, Campus Virtual y Alianzas" />
     <meta
       property="og:description"
-      content="Fundación ULEP impulsa la educación, formación continua, campus virtual, convenios empresariales y trámites en línea en Popayán y toda Colombia. Conoce más."
+      content="Impulsa tu futuro con Fundación ULEP: cursos prácticos de negocios y emprendimiento, Campus Virtual, convenios empresariales y trámites en línea en Colombia."
     />
     <meta property="og:image" content="https://fundacionulep.fun/assets/media/banner-01.png" />
+    <meta property="og:image:alt" content="Fundación ULEP - Educación, cursos de emprendimiento y formación en Colombia" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Fundación ULEP | Educación, Cursos y Alianzas en Colombia" />
+    <meta name="twitter:title" content="Fundación ULEP | Cursos, Campus Virtual y Alianzas" />
     <meta
       name="twitter:description"
-      content="Fundación ULEP impulsa la educación, formación continua, campus virtual, convenios empresariales y trámites en línea en Popayán y toda Colombia."
+      content="Cursos prácticos de negocios y emprendimiento, Campus Virtual, convenios empresariales y trámites en línea en Popayán y toda Colombia."
     />
     <meta name="twitter:image" content="https://fundacionulep.fun/assets/media/banner-01.png" />
     <script type="application/ld+json">
@@ -38,10 +40,21 @@
             "@type": ["Organization", "EducationalOrganization", "NGO"],
             "@id": "https://fundacionulep.fun/#organization",
             "name": "Fundación ULEP",
+            "alternateName": "ULEP",
             "url": "https://fundacionulep.fun/",
-            "logo": "https://fundacionulep.fun/assets/media/logo-principal.png",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://fundacionulep.fun/assets/media/logo-principal.png"
+            },
             "image": "https://fundacionulep.fun/assets/media/banner-01.png",
-            "description": "Fundación ULEP impulsa la educación, formación continua, campus virtual, convenios empresariales y trámites en línea en Popayán y toda Colombia.",
+            "description": "Fundación ULEP impulsa la educación, formación práctica en emprendimiento y negocios, Campus Virtual, convenios empresariales y trámites en línea desde Popayán para toda Colombia.",
+            "knowsAbout": [
+              "Emprendimiento",
+              "Creación de negocios",
+              "Formación continua",
+              "Educación virtual en Colombia",
+              "Convenios empresariales"
+            ],
             "address": {
               "@type": "PostalAddress",
               "addressLocality": "Popayán",
@@ -51,6 +64,12 @@
             "areaServed": {
               "@type": "Country",
               "name": "Colombia"
+            },
+            "contactPoint": {
+              "@type": "ContactPoint",
+              "contactType": "customer service",
+              "areaServed": "CO",
+              "availableLanguage": ["Spanish"]
             }
           },
           {
@@ -58,25 +77,129 @@
             "@id": "https://fundacionulep.fun/#website",
             "url": "https://fundacionulep.fun/",
             "name": "Fundación ULEP",
+            "alternateName": "ULEP Colombia",
             "inLanguage": "es-CO",
             "publisher": {
               "@id": "https://fundacionulep.fun/#organization"
             }
           },
           {
+            "@type": "ItemList",
+            "@id": "https://fundacionulep.fun/#cursos-destacados",
+            "name": "Cursos y Programas Destacados de Fundación ULEP",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "item": {
+                  "@type": "Course",
+                  "name": "Construye tu Negocio",
+                  "description": "Estructura tu idea de emprendimiento, define tu propuesta de valor y da tus primeros pasos con bases sólidas.",
+                  "url": "https://fundacionulep.fun/estudiantes.html#cursos",
+                  "provider": { "@id": "https://fundacionulep.fun/#organization" }
+                }
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "item": {
+                  "@type": "Course",
+                  "name": "Escuela de Negocios desde Cero",
+                  "description": "Aprende organización administrativa, finanzas básicas y gestión práctica para liderar proyectos sostenibles.",
+                  "url": "https://fundacionulep.fun/estudiantes.html#cursos",
+                  "provider": { "@id": "https://fundacionulep.fun/#organization" }
+                }
+              },
+              {
+                "@type": "ListItem",
+                "position": 3,
+                "item": {
+                  "@type": "Course",
+                  "name": "Laboratorio de Empresa Local",
+                  "description": "Fortalece comercios y emprendimientos locales con herramientas reales de ventas, operación y crecimiento.",
+                  "url": "https://fundacionulep.fun/estudiantes.html#cursos",
+                  "provider": { "@id": "https://fundacionulep.fun/#organization" }
+                }
+              },
+              {
+                "@type": "ListItem",
+                "position": 4,
+                "item": {
+                  "@type": "Course",
+                  "name": "Ruta Emprendedora 360",
+                  "description": "Recorre todo el ciclo del emprendedor: planeación, validación de clientes y proyección estratégica.",
+                  "url": "https://fundacionulep.fun/estudiantes.html#cursos",
+                  "provider": { "@id": "https://fundacionulep.fun/#organization" }
+                }
+              },
+              {
+                "@type": "ListItem",
+                "position": 5,
+                "item": {
+                  "@type": "Course",
+                  "name": "De la Idea a la Práctica",
+                  "description": "Transforma proyectos académicos o personales en iniciativas ejecutables paso a paso.",
+                  "url": "https://fundacionulep.fun/estudiantes.html#cursos",
+                  "provider": { "@id": "https://fundacionulep.fun/#organization" }
+                }
+              }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://fundacionulep.fun/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "¿Cómo puedo inscribirme en un curso de Fundación ULEP?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Ingresa a la sección Cursos, elige el programa de tu interés (como Construye tu Negocio, Escuela de Negocios desde Cero o Ruta Emprendedora 360) y haz clic en Inscribirme para completar tu preinscripción en línea."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Cómo ingreso al Campus Virtual de Fundación ULEP?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Puedes acceder directamente haciendo clic en el botón Campus ubicado en la parte superior del menú principal o visitando https://campus.fundacionulep.fun/ con tus credenciales asignadas."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Cómo consulto mis pagos o solicito un Paz y Salvo?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Dirígete a la sección Trámites en nuestro sitio web. Allí puedes consultar tu estado de pagos y gestionar la solicitud de Paz y Salvo ingresando tu número de documento de identidad."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Los cursos de Fundación ULEP están disponibles en toda Colombia?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Sí. Aunque nuestra sede principal está en Popayán, Cauca, nuestros programas virtuales permiten que estudiantes y emprendedores de cualquier departamento de Colombia participen sin barreras geográficas."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Cómo puede mi empresa establecer un convenio con Fundación ULEP?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "En la sección Empresa puedes conocer los beneficios institucionales, revisar proyectos vigentes y enviar una solicitud formal de convenio marco o capacitación corporativa."
+                }
+              }
+            ]
+          },
+          {
             "@type": "SiteNavigationElement",
-            "name": "Formación Continua",
-            "url": "https://fundacionulep.fun/cursos.html"
+            "name": "Cursos Disponibles",
+            "url": "https://fundacionulep.fun/estudiantes.html"
           },
           {
             "@type": "SiteNavigationElement",
             "name": "Campus Virtual",
-            "url": "https://fundacionulep.fun/campus.html"
-          },
-          {
-            "@type": "SiteNavigationElement",
-            "name": "Estudiantes",
-            "url": "https://fundacionulep.fun/estudiantes.html"
+            "url": "https://campus.fundacionulep.fun/"
           },
           {
             "@type": "SiteNavigationElement",
@@ -85,13 +208,18 @@
           },
           {
             "@type": "SiteNavigationElement",
-            "name": "Trámites en Línea",
+            "name": "Trámites y Paz y Salvo",
             "url": "https://fundacionulep.fun/tramites.html"
           },
           {
             "@type": "SiteNavigationElement",
             "name": "Transparencia",
             "url": "https://fundacionulep.fun/transparencia.html"
+          },
+          {
+            "@type": "SiteNavigationElement",
+            "name": "Preguntas Frecuentes",
+            "url": "https://fundacionulep.fun/preguntas-frecuentes.html"
           }
         ]
       }

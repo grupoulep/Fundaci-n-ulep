@@ -1,5 +1,20 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ChevronLeft, ChevronRight, ArrowRight, X, Image as ImageIcon } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  ArrowRight,
+  X,
+  Image as ImageIcon,
+  Award,
+  Briefcase,
+  Building2,
+  FileCheck2,
+  GraduationCap,
+  Handshake,
+  MonitorPlay,
+  ExternalLink
+} from 'lucide-react';
 import SiteLayout from '../components/SiteLayout';
 import ColombiaInteractiveMap from '../components/ColombiaInteractiveMap';
 import { withBase } from '../security/paths';
@@ -63,11 +78,134 @@ export default function HomePage() {
   }));
   const welcomeTimeline = homeData.timeline;
 
+  const featuredCourses = [
+    {
+      title: 'Construye tu Negocio',
+      summary: 'Estructura tu idea de emprendimiento, define tu propuesta de valor y da tus primeros pasos con bases sólidas.',
+      image: withBase('/assets/aistudio/Gemini_Generated_Image_a36yv5a36yv5a36y_df32dc59.jpeg')
+    },
+    {
+      title: 'Escuela de Negocios desde Cero',
+      summary: 'Aprende organización administrativa, finanzas básicas y gestión práctica para liderar proyectos sostenibles.',
+      image: withBase('/assets/aistudio/Gemini_Generated_Image_so5qapso5qapso5q_3ace9032.jpeg')
+    },
+    {
+      title: 'Laboratorio de Empresa Local',
+      summary: 'Fortalece comercios y emprendimientos locales con herramientas reales de ventas, operación y crecimiento.',
+      image: withBase('/assets/aistudio/Gemini_Generated_Image_ca9aeeca9aeeca9a_0f6dffb5.jpeg')
+    },
+    {
+      title: 'Ruta Emprendedora 360',
+      summary: 'Recorre todo el ciclo del emprendedor: planeación, validación de clientes y proyección estratégica.',
+      image: withBase('/assets/aistudio/Gemini_Generated_Image_3jed523jed523jed_091990e8.jpeg')
+    },
+    {
+      title: 'De la Idea a la Práctica',
+      summary: 'Transforma proyectos académicos o personales en iniciativas ejecutables paso a paso.',
+      image: withBase('/assets/aistudio/Gemini_Generated_Image_hybvoshybvoshybv_ccc10575.jpeg')
+    }
+  ];
+
+  const institutionalPillars = [
+    {
+      icon: Briefcase,
+      title: 'Formación 100% práctica',
+      description:
+        'Contenidos aplicables desde el primer día para impulsar emprendimientos, empleabilidad y habilidades de gestión.'
+    },
+    {
+      icon: MonitorPlay,
+      title: 'Campus Virtual accesible',
+      description:
+        'Estudia a tu ritmo desde Popayán o cualquier municipio de Colombia con aulas digitales y guías claras.'
+    },
+    {
+      icon: Award,
+      title: 'Respaldo y trámites ágiles',
+      description:
+        'Consulta de pagos, solicitud de Paz y Salvo en línea y atención institucional transparente por canales oficiales.'
+    },
+    {
+      icon: Handshake,
+      title: 'Alianzas con impacto social',
+      description:
+        'Convenios empresariales, proyectos comunitarios y aliados estratégicos que amplían las oportunidades reales.'
+    }
+  ];
+
+  const quickPortals = [
+    {
+      icon: GraduationCap,
+      title: 'Cursos Disponibles',
+      description:
+        'Explora nuestra oferta de emprendimiento y gestión e inscríbete en línea en pocos minutos.',
+      cta: 'Ver cursos',
+      href: withBase('/estudiantes.html'),
+      external: false
+    },
+    {
+      icon: MonitorPlay,
+      title: 'Campus Virtual',
+      description:
+        'Ingresa directamente a tus aulas virtuales, actividades académicas y materiales de estudio.',
+      cta: 'Ir al Campus',
+      href: 'https://campus.fundacionulep.fun/',
+      external: true
+    },
+    {
+      icon: Building2,
+      title: 'Convenios Empresariales',
+      description:
+        'Diseñamos programas de capacitación y alianzas educativas a la medida para organizaciones.',
+      cta: 'Conocer alianzas',
+      href: withBase('/empresa.html'),
+      external: false
+    },
+    {
+      icon: FileCheck2,
+      title: 'Trámites en Línea',
+      description:
+        'Consulta tus pagos, descarga o solicita tu Paz y Salvo por cédula y radica PQRS fácilmente.',
+      cta: 'Gestionar trámites',
+      href: withBase('/tramites.html'),
+      external: false
+    }
+  ];
+
+  const homeFaqs = [
+    {
+      question: '¿Cómo puedo inscribirme en un curso de Fundación ULEP?',
+      answer:
+        'Ingresa a la sección Cursos, elige el programa de tu interés (como Construye tu Negocio, Escuela de Negocios desde Cero o Ruta Emprendedora 360) y haz clic en Inscribirme para completar tu preinscripción en línea.'
+    },
+    {
+      question: '¿Cómo ingreso al Campus Virtual de Fundación ULEP?',
+      answer:
+        'Puedes acceder directamente haciendo clic en el botón Campus ubicado en la parte superior del menú principal o visitando https://campus.fundacionulep.fun/ con tus credenciales asignadas.'
+    },
+    {
+      question: '¿Cómo consulto mis pagos o solicito un Paz y Salvo?',
+      answer:
+        'Dirígete a la sección Trámites en nuestro sitio web. Allí puedes consultar tu estado de pagos y gestionar la solicitud de Paz y Salvo ingresando tu número de documento de identidad.'
+    },
+    {
+      question: '¿Los cursos de Fundación ULEP están disponibles en toda Colombia?',
+      answer:
+        'Sí. Aunque nuestra sede principal está en Popayán, Cauca, nuestros programas virtuales permiten que estudiantes y emprendedores de cualquier departamento de Colombia participen sin barreras geográficas.'
+    },
+    {
+      question: '¿Cómo puede mi empresa establecer un convenio con Fundación ULEP?',
+      answer:
+        'En la sección Empresa puedes conocer los beneficios institucionales, revisar proyectos vigentes y enviar una solicitud formal de convenio marco o capacitación corporativa.'
+    }
+  ];
+
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isCarouselPaused, setIsCarouselPaused] = useState(false);
   const [failedEventImages, setFailedEventImages] = useState<Record<number, boolean>>({});
   const [selectedEvent, setSelectedEvent] = useState<NewsEvent | null>(null);
   const [activeStep, setActiveStep] = useState(0);
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const timelineRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const statsSectionRef = useRef<HTMLElement | null>(null);
   const [hasAnimatedStats, setHasAnimatedStats] = useState(false);
@@ -611,6 +749,243 @@ export default function HomePage() {
                   </p>
                 </div>
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Panel 6: Featured Courses Showcase */}
+        <section
+          id="programas"
+          className="scroll-mt-20 sm:scroll-mt-24 w-full bg-slate-50 border-y border-slate-200 py-12 sm:py-24"
+        >
+          <div className="max-w-6xl mx-auto px-4 sm:px-8">
+            <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12">
+              <h2 className="text-2xl sm:text-4xl font-extrabold text-blue-950 tracking-tight text-balance">
+                Programas <span className="text-sky-500">y</span> cursos destacados
+              </h2>
+              <div
+                aria-hidden="true"
+                className="w-12 sm:w-14 h-1 rounded-full bg-gradient-to-r from-sky-300 to-blue-500 mx-auto mt-2.5 sm:mt-3"
+              />
+              <p className="text-sm sm:text-base text-slate-600 mt-3.5 leading-relaxed">
+                Formación práctica en emprendimiento, gestión empresarial y desarrollo de proyectos
+                para impulsar tu crecimiento profesional en Colombia.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-5">
+              {featuredCourses.map((course) => (
+                <article
+                  key={course.title}
+                  className="bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col justify-between transition-all duration-200 hover:border-sky-300 hover:-translate-y-0.5"
+                >
+                  <div className="w-full aspect-[3/4] bg-slate-100 overflow-hidden">
+                    <img
+                      src={course.image}
+                      alt={`Curso ${course.title} - Fundación ULEP`}
+                      loading="lazy"
+                      className="w-full h-full object-cover transition-transform duration-300 hover:scale-[1.03]"
+                    />
+                  </div>
+                  <div className="p-4 flex flex-col flex-1 justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm sm:text-[15px] font-bold text-blue-950 leading-snug">
+                        {course.title}
+                      </h3>
+                      <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                        {course.summary}
+                      </p>
+                    </div>
+                    <a
+                      href={withBase('/estudiantes.html#cursos')}
+                      className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:text-sky-600 transition-colors pt-1"
+                    >
+                      <span>Inscribirme</span>
+                      <ArrowRight className="w-3.5 h-3.5 text-sky-500" />
+                    </a>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <div className="mt-8 sm:mt-10 flex flex-col sm:flex-row items-center justify-center gap-3">
+              <a
+                href={withBase('/estudiantes.html')}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-lg bg-blue-700 hover:bg-blue-600 text-white text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+              >
+                <span>Explorar todos los cursos</span>
+                <ArrowRight className="w-4 h-4" />
+              </a>
+              <a
+                href="https://campus.fundacionulep.fun/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-lg bg-white hover:bg-sky-50 text-blue-950 border border-slate-200 hover:border-sky-300 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2"
+              >
+                <span>Ingresar al Campus Virtual</span>
+                <ExternalLink className="w-4 h-4 text-sky-500" />
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* Panel 7: Why Choose Fundación ULEP */}
+        <section
+          id="beneficios-ulep"
+          className="scroll-mt-20 sm:scroll-mt-24 w-full bg-white py-12 sm:py-24"
+        >
+          <div className="max-w-6xl mx-auto px-4 sm:px-8">
+            <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12">
+              <h2 className="text-2xl sm:text-4xl font-extrabold text-blue-950 tracking-tight text-balance">
+                ¿Por qué elegir <span className="text-blue-700">Fundación</span>{' '}
+                <span className="text-sky-500">ULEP</span>?
+              </h2>
+              <div
+                aria-hidden="true"
+                className="w-12 sm:w-14 h-1 rounded-full bg-gradient-to-r from-sky-300 to-blue-500 mx-auto mt-2.5 sm:mt-3"
+              />
+              <p className="text-sm sm:text-base text-slate-600 mt-3.5 leading-relaxed">
+                Unimos formación pertinente, acompañamiento cercano y gestión transparente para
+                generar oportunidades educativas reales en todo el país.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+              {institutionalPillars.map(({ icon: Icon, title, description }) => (
+                <article
+                  key={title}
+                  className="rounded-xl bg-slate-50 border border-slate-200 p-5 sm:p-6 flex flex-col gap-3 transition-colors duration-200 hover:border-sky-300 hover:bg-white"
+                >
+                  <div className="w-11 h-11 rounded-lg bg-blue-700/10 text-blue-700 flex items-center justify-center">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-base font-bold text-blue-950 leading-snug">{title}</h3>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{description}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Panel 8: Quick Access Portals Hub (Reinforces Google Sitelinks & Discovery) */}
+        <section
+          id="servicios-rapidos"
+          className="scroll-mt-20 sm:scroll-mt-24 w-full bg-slate-50 border-y border-slate-200 py-12 sm:py-20"
+        >
+          <div className="max-w-6xl mx-auto px-4 sm:px-8">
+            <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12">
+              <h2 className="text-2xl sm:text-4xl font-extrabold text-blue-950 tracking-tight text-balance">
+                Portales <span className="text-sky-500">y</span> servicios en línea
+              </h2>
+              <div
+                aria-hidden="true"
+                className="w-12 sm:w-14 h-1 rounded-full bg-gradient-to-r from-sky-300 to-blue-500 mx-auto mt-2.5 sm:mt-3"
+              />
+              <p className="text-sm sm:text-base text-slate-600 mt-3.5 leading-relaxed">
+                Accede de forma directa a nuestros canales oficiales de formación, gestión
+                estudiantil y alianzas corporativas.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+              {quickPortals.map(({ icon: Icon, title, description, cta, href, external }) => (
+                <a
+                  key={title}
+                  href={href}
+                  target={external ? '_blank' : undefined}
+                  rel={external ? 'noopener noreferrer' : undefined}
+                  className="group bg-white rounded-xl border border-slate-200 p-5 sm:p-6 flex flex-col justify-between gap-4 transition-all duration-200 hover:border-blue-500 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  <div>
+                    <div className="w-10 h-10 rounded-lg bg-sky-50 border border-sky-200/70 text-blue-700 flex items-center justify-center mb-4 group-hover:bg-blue-700 group-hover:text-white transition-colors">
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <h3 className="text-base font-bold text-blue-950 group-hover:text-blue-700 transition-colors">
+                      {title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+                      {description}
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-blue-700 group-hover:text-sky-600">
+                    <span>{cta}</span>
+                    {external ? (
+                      <ExternalLink className="w-3.5 h-3.5 text-sky-500" />
+                    ) : (
+                      <ArrowRight className="w-4 h-4 text-sky-500 transition-transform duration-200 group-hover:translate-x-1" />
+                    )}
+                  </span>
+                </a>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Panel 9: Institutional FAQ (Matches FAQPage Schema.org Rich Results) */}
+        <section
+          id="faq-inicio"
+          className="scroll-mt-20 sm:scroll-mt-24 w-full bg-white py-12 sm:py-24"
+        >
+          <div className="max-w-4xl mx-auto px-4 sm:px-8">
+            <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12">
+              <h2 className="text-2xl sm:text-4xl font-extrabold text-blue-950 tracking-tight text-balance">
+                Preguntas <span className="text-sky-500">frecuentes</span>
+              </h2>
+              <div
+                aria-hidden="true"
+                className="w-12 sm:w-14 h-1 rounded-full bg-gradient-to-r from-sky-300 to-blue-500 mx-auto mt-2.5 sm:mt-3"
+              />
+              <p className="text-sm sm:text-base text-slate-600 mt-3.5 leading-relaxed">
+                Resolvemos de forma clara las consultas más habituales sobre cursos, Campus
+                Virtual, trámites y convenios.
+              </p>
+            </div>
+
+            <div className="divide-y divide-slate-200 border border-slate-200 rounded-2xl bg-white overflow-hidden">
+              {homeFaqs.map((faq, index) => {
+                const isOpen = openFaqIndex === index;
+                return (
+                  <div key={faq.question}>
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaqIndex(isOpen ? null : index)}
+                      aria-expanded={isOpen}
+                      className="w-full flex items-center justify-between gap-4 px-5 sm:px-6 py-4 sm:py-5 text-left hover:bg-slate-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+                    >
+                      <span className="text-sm sm:text-base font-bold text-blue-950 leading-snug">
+                        {faq.question}
+                      </span>
+                      <ChevronDown
+                        className={`w-5 h-5 text-sky-500 shrink-0 transition-transform duration-200 ${
+                          isOpen ? 'rotate-180 text-blue-700' : ''
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="px-5 sm:px-6 pb-5 text-xs sm:text-sm text-slate-600 leading-relaxed bg-slate-50/60">
+                        {faq.answer}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="mt-6 sm:mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm font-semibold">
+              <a
+                href={withBase('/preguntas-frecuentes.html')}
+                className="inline-flex items-center gap-1.5 text-blue-700 hover:text-sky-600 hover:underline underline-offset-4 transition-colors"
+              >
+                <span>Ver todas las preguntas frecuentes</span>
+                <ArrowRight className="w-4 h-4 text-sky-500" />
+              </a>
+              <a
+                href={withBase('/transparencia.html')}
+                className="inline-flex items-center gap-1.5 text-blue-700 hover:text-sky-600 hover:underline underline-offset-4 transition-colors"
+              >
+                <span>Transparencia institucional</span>
+                <ArrowRight className="w-4 h-4 text-sky-500" />
+              </a>
             </div>
           </div>
         </section>

@@ -144,9 +144,10 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
 
             {/* Right Slot: Animated Campus CTA Button + Mobile Menu Toggle */}
             <div className="flex items-center justify-self-end gap-2">
-              <button
-                type="button"
-                onClick={(e) => e.preventDefault()}
+              <a
+                href="https://campus.fundacionulep.fun/"
+                target="_blank"
+                rel="noopener noreferrer"
                 aria-label="Ingresar al Campus Virtual"
                 className="campus-cta-btn group relative overflow-hidden inline-flex items-center justify-center gap-1.5 min-h-[38px] md:min-h-[42px] px-3.5 md:px-4 lg:px-5 py-2 rounded-lg bg-gradient-to-r from-sky-500 via-blue-600 to-blue-700 hover:from-sky-400 hover:via-blue-500 hover:to-blue-600 text-on-brand text-xs md:text-sm font-extrabold tracking-wide border border-blue-800/20 shadow-sm transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2"
               >
@@ -156,7 +157,7 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
                   aria-hidden="true"
                   className="campus-arrow-nudge relative z-10 hidden md:inline-block w-4 h-4 text-on-brand shrink-0"
                 />
-              </button>
+              </a>
 
               <button
                 type="button"

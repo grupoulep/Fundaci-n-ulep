@@ -40,7 +40,7 @@ export default function TermsOfUsePage() {
                   {org.websiteUrl}
                 </a>
                 , propiedad de FUNDACIÓN ULEP, Entidad Sin Ánimo de Lucro identificada con NIT{' '}
-                <span className="tabular-nums">{org.nit}</span> y domiciliada en la{' '}
+                <span className="tabular-nums">{org.nit}</span> y domiciliada en{' '}
                 {org.addressFull}, implican la aceptación plena y sin reservas de los presentes Términos y Condiciones. Si el usuario no está de acuerdo con ellos, deberá abstenerse de utilizar este portal.
               </p>
             </section>

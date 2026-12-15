@@ -7,7 +7,6 @@ import {
   onSnapshot,
   query,
   serverTimestamp,
-  setDoc,
   Timestamp,
   updateDoc,
   where,
@@ -22,7 +21,9 @@ import {
   OperationType,
 } from './firebase';
 
+export const PAYMENTS_MASTER_COLLECTION = 'payments';
 export const PAYMENTS_COLLECTION = 'payment_queries';
+export const PAYMENT_QUERY_ITEMS_SUBCOLLECTION = 'items';
 export const PAZ_Y_SALVOS_COLLECTION = 'paz_y_salvos';
 export const PAZ_Y_SALVO_QUERIES_COLLECTION = 'paz_y_salvo_queries';
 export const PAZ_Y_SALVO_QUERY_ITEMS_SUBCOLLECTION = 'items';
@@ -31,7 +32,11 @@ export const CEDULA_REGEX = /^[0-9]{5,15}$/;
 export const DATE_REGEX = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
 export const HTTPS_URL_REGEX = /^https:\/\/.+/;
 
+export type PaymentStorageMode = 'multi' | 'legacy';
+
 export interface PaymentRecord {
+  id: string;
+  storageMode: PaymentStorageMode;
   cedula: string;
   reference: string;
   amount: string;
@@ -42,6 +47,16 @@ export interface PaymentRecord {
   updatedBy: string;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface PaymentInput {
+  cedula: string;
+  reference: string;
+  amount: string;
+  concept: string;
+  isPaid: boolean;
+  hasDueDate: boolean;
+  dueDate: string;
 }
 
 export interface PazYSalvoRecord {
@@ -75,9 +90,15 @@ function mapTimestampToIso(value: unknown): string {
   return new Date().toISOString();
 }
 
-function mapDocToPayment(cedulaId: string, data: Record<string, unknown>): PaymentRecord {
+function mapDocToPayment(
+  docId: string,
+  data: Record<string, unknown>,
+  storageMode: PaymentStorageMode
+): PaymentRecord {
   return {
-    cedula: String(data.cedula ?? cedulaId),
+    id: storageMode === 'legacy' ? `legacy_${docId}` : docId,
+    storageMode,
+    cedula: String(data.cedula ?? (storageMode === 'legacy' ? docId : '')),
     reference: String(data.reference ?? ''),
     amount: String(data.amount ?? ''),
     concept: String(data.concept ?? ''),
@@ -113,24 +134,96 @@ function requireVerifiedAdminUid(): string {
   return user.uid.slice(0, 128);
 }
 
+function sanitizePaymentInput(input: PaymentInput) {
+  const cleanCedula = input.cedula.replace(/\D/g, '');
+  const cleanRef = input.reference.trim().slice(0, 60);
+  const cleanAmount = input.amount.trim().slice(0, 40);
+  const cleanConcept = input.concept.trim().slice(0, 160);
+  const hasDueDate = Boolean(input.hasDueDate);
+  const cleanDueDate = hasDueDate ? input.dueDate.trim().slice(0, 20) : '';
+
+  if (!CEDULA_REGEX.test(cleanCedula)) {
+    throw new Error('Ingresa un número de cédula válido (solo dígitos, entre 5 y 15 números).');
+  }
+  if (!cleanRef) {
+    throw new Error('Ingresa el número de referencia del pago.');
+  }
+  if (hasDueDate && !DATE_REGEX.test(cleanDueDate)) {
+    throw new Error('Selecciona una fecha límite válida o marca la opción "Sin fecha límite".');
+  }
+
+  return {
+    cleanCedula,
+    cleanRef,
+    cleanAmount,
+    cleanConcept,
+    isPaid: Boolean(input.isPaid),
+    hasDueDate,
+    cleanDueDate,
+  };
+}
+
 /**
- * PUBLIC: Exact-cedula payment lookup directly from Firestore /payment_queries/{cedula}.
+ * PUBLIC: Exact-cedula multi-invoice payment lookup directly from Firestore.
+ * Queries /payment_queries/{cedula}/items AND legacy /payment_queries/{cedula}
+ * without exposing a public global directory.
  */
-export async function getPublicPaymentByCedulaFromFirestore(
+export async function getPublicPaymentsByCedulaFromFirestore(
   rawCedula: string
-): Promise<PaymentRecord | null> {
+): Promise<PaymentRecord[]> {
   const cleanCedula = rawCedula.replace(/\D/g, '');
   if (!CEDULA_REGEX.test(cleanCedula)) {
     throw new Error('Ingresa un número de cédula válido (solo dígitos, entre 5 y 15 números).');
   }
-  const path = `${PAYMENTS_COLLECTION}/${cleanCedula}`;
+
+  const itemsPath = `${PAYMENTS_COLLECTION}/${cleanCedula}/${PAYMENT_QUERY_ITEMS_SUBCOLLECTION}`;
+  const legacyPath = `${PAYMENTS_COLLECTION}/${cleanCedula}`;
+
   try {
-    const snap = await getDoc(doc(db, PAYMENTS_COLLECTION, cleanCedula));
-    if (!snap.exists()) return null;
-    return mapDocToPayment(snap.id, snap.data() as Record<string, unknown>);
+    const itemsCol = collection(
+      db,
+      PAYMENTS_COLLECTION,
+      cleanCedula,
+      PAYMENT_QUERY_ITEMS_SUBCOLLECTION
+    );
+    const itemsQuery = query(itemsCol, where('cedula', '==', cleanCedula));
+
+    const [itemsSnap, legacySnap] = await Promise.all([
+      getDocs(itemsQuery),
+      getDoc(doc(db, PAYMENTS_COLLECTION, cleanCedula)),
+    ]);
+
+    const records: PaymentRecord[] = itemsSnap.docs.map((docSnap) =>
+      mapDocToPayment(docSnap.id, docSnap.data() as Record<string, unknown>, 'multi')
+    );
+
+    if (legacySnap.exists()) {
+      records.push(
+        mapDocToPayment(legacySnap.id, legacySnap.data() as Record<string, unknown>, 'legacy')
+      );
+    }
+
+    return records.sort((a, b) => {
+      if (a.isPaid !== b.isPaid) {
+        return a.isPaid ? 1 : -1;
+      }
+      const ta = new Date(a.updatedAt || a.createdAt || 0).getTime();
+      const tb = new Date(b.updatedAt || b.createdAt || 0).getTime();
+      return tb - ta;
+    });
   } catch (error) {
-    handleFirestoreError(error, OperationType.GET, path);
+    handleFirestoreError(error, OperationType.LIST, `${itemsPath} | ${legacyPath}`);
   }
+}
+
+/**
+ * PUBLIC: Backwards-compatible wrapper returning the first matching invoice for a cedula.
+ */
+export async function getPublicPaymentByCedulaFromFirestore(
+  rawCedula: string
+): Promise<PaymentRecord | null> {
+  const list = await getPublicPaymentsByCedulaFromFirestore(rawCedula);
+  return list[0] ?? null;
 }
 
 /**
@@ -173,7 +266,8 @@ export async function getPublicPazYSalvosByCedulaFromFirestore(
 }
 
 /**
- * ADMIN: Real-time listener for all payment records in Firestore /payment_queries.
+ * ADMIN: Real-time listener for all payment records across both /payments
+ * (multi-invoice master catalog) and legacy /payment_queries.
  */
 export function subscribeAdminPayments(
   onData: (items: PaymentRecord[]) => void,
@@ -184,17 +278,42 @@ export function subscribeAdminPayments(
     return () => undefined;
   }
 
-  return onSnapshot(
+  let multiItems: PaymentRecord[] = [];
+  let legacyItems: PaymentRecord[] = [];
+
+  const emitCombined = () => {
+    const combined = [...multiItems, ...legacyItems].sort((a, b) => {
+      const ta = new Date(a.updatedAt || a.createdAt || 0).getTime();
+      const tb = new Date(b.updatedAt || b.createdAt || 0).getTime();
+      return tb - ta;
+    });
+    onData(combined);
+  };
+
+  const unsubMaster = onSnapshot(
+    collection(db, PAYMENTS_MASTER_COLLECTION),
+    (snapshot) => {
+      multiItems = snapshot.docs.map((docSnap) =>
+        mapDocToPayment(docSnap.id, docSnap.data() as Record<string, unknown>, 'multi')
+      );
+      emitCombined();
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, PAYMENTS_MASTER_COLLECTION);
+      } catch {
+        onError?.('No se pudieron cargar las facturas de pagos desde Firestore.');
+      }
+    }
+  );
+
+  const unsubLegacy = onSnapshot(
     collection(db, PAYMENTS_COLLECTION),
     (snapshot) => {
-      const items = snapshot.docs
-        .map((docSnap) => mapDocToPayment(docSnap.id, docSnap.data() as Record<string, unknown>))
-        .sort((a, b) => {
-          const ta = new Date(a.updatedAt || a.createdAt || 0).getTime();
-          const tb = new Date(b.updatedAt || b.createdAt || 0).getTime();
-          return tb - ta;
-        });
-      onData(items);
+      legacyItems = snapshot.docs.map((docSnap) =>
+        mapDocToPayment(docSnap.id, docSnap.data() as Record<string, unknown>, 'legacy')
+      );
+      emitCombined();
     },
     (error) => {
       try {
@@ -204,93 +323,141 @@ export function subscribeAdminPayments(
       }
     }
   );
+
+  return () => {
+    unsubMaster();
+    unsubLegacy();
+  };
 }
 
 /**
- * ADMIN: Create or update a payment record in Firestore /payment_queries/{cedula}.
+ * ADMIN: Create a new invoice atomically in both /payments/{id}
+ * and /payment_queries/{cedula}/items/{id}. Supports multiple invoices per cedula.
  */
-export async function upsertPaymentInFirestore(input: {
-  cedula: string;
-  reference: string;
-  amount: string;
-  concept: string;
-  isPaid: boolean;
-  hasDueDate: boolean;
-  dueDate: string;
-}): Promise<{ payment: PaymentRecord; wasUpdate: boolean }> {
+export async function createPaymentInFirestore(input: PaymentInput): Promise<PaymentRecord> {
   const uid = requireVerifiedAdminUid();
-  const cleanCedula = input.cedula.replace(/\D/g, '');
-  const cleanRef = input.reference.trim().slice(0, 60);
-  const cleanAmount = input.amount.trim().slice(0, 40);
-  const cleanConcept = input.concept.trim().slice(0, 160);
-  const hasDueDate = Boolean(input.hasDueDate);
-  const cleanDueDate = hasDueDate ? input.dueDate.trim().slice(0, 20) : '';
+  const {
+    cleanCedula,
+    cleanRef,
+    cleanAmount,
+    cleanConcept,
+    isPaid,
+    hasDueDate,
+    cleanDueDate,
+  } = sanitizePaymentInput(input);
 
-  if (!CEDULA_REGEX.test(cleanCedula)) {
-    throw new Error('Ingresa un número de cédula válido (solo dígitos, entre 5 y 15 números).');
-  }
-  if (!cleanRef) {
-    throw new Error('Ingresa el número de referencia del pago.');
-  }
-  if (hasDueDate && !DATE_REGEX.test(cleanDueDate)) {
-    throw new Error('Selecciona una fecha límite válida o marca la opción "Sin fecha límite".');
-  }
+  const masterRef = doc(collection(db, PAYMENTS_MASTER_COLLECTION));
+  const queryRef = doc(
+    db,
+    PAYMENTS_COLLECTION,
+    cleanCedula,
+    PAYMENT_QUERY_ITEMS_SUBCOLLECTION,
+    masterRef.id
+  );
+  const path = `${PAYMENTS_MASTER_COLLECTION}/${masterRef.id}`;
 
-  const docRef = doc(db, PAYMENTS_COLLECTION, cleanCedula);
-  const path = `${PAYMENTS_COLLECTION}/${cleanCedula}`;
+  const payload = {
+    cedula: cleanCedula,
+    reference: cleanRef,
+    amount: cleanAmount,
+    concept: cleanConcept,
+    isPaid,
+    hasDueDate,
+    dueDate: cleanDueDate,
+    updatedBy: uid,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
 
-  let existed = false;
   try {
-    const existingSnap = await getDoc(docRef);
-    existed = existingSnap.exists();
+    const batch = writeBatch(db);
+    batch.set(masterRef, payload);
+    batch.set(queryRef, payload);
+    await batch.commit();
   } catch (error) {
-    handleFirestoreError(error, OperationType.GET, path);
-  }
-
-  try {
-    if (existed) {
-      await updateDoc(docRef, {
-        reference: cleanRef,
-        amount: cleanAmount,
-        concept: cleanConcept,
-        isPaid: Boolean(input.isPaid),
-        hasDueDate,
-        dueDate: cleanDueDate,
-        updatedBy: uid,
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      await setDoc(docRef, {
-        cedula: cleanCedula,
-        reference: cleanRef,
-        amount: cleanAmount,
-        concept: cleanConcept,
-        isPaid: Boolean(input.isPaid),
-        hasDueDate,
-        dueDate: cleanDueDate,
-        updatedBy: uid,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-  } catch (error) {
-    handleFirestoreError(error, existed ? OperationType.UPDATE : OperationType.CREATE, path);
+    handleFirestoreError(error, OperationType.CREATE, path);
   }
 
   const nowIso = new Date().toISOString();
   return {
-    wasUpdate: existed,
-    payment: {
-      cedula: cleanCedula,
-      reference: cleanRef,
-      amount: cleanAmount,
-      concept: cleanConcept,
-      isPaid: Boolean(input.isPaid),
-      hasDueDate,
-      dueDate: cleanDueDate,
-      updatedBy: uid,
-      updatedAt: nowIso,
-    },
+    id: masterRef.id,
+    storageMode: 'multi',
+    cedula: cleanCedula,
+    reference: cleanRef,
+    amount: cleanAmount,
+    concept: cleanConcept,
+    isPaid,
+    hasDueDate,
+    dueDate: cleanDueDate,
+    updatedBy: uid,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+}
+
+/**
+ * ADMIN: Update an existing invoice (either multi-invoice or legacy single-doc).
+ */
+export async function updatePaymentInFirestore(
+  target: Pick<PaymentRecord, 'id' | 'cedula' | 'storageMode'>,
+  input: PaymentInput
+): Promise<PaymentRecord> {
+  const uid = requireVerifiedAdminUid();
+  const {
+    cleanCedula,
+    cleanRef,
+    cleanAmount,
+    cleanConcept,
+    isPaid,
+    hasDueDate,
+    cleanDueDate,
+  } = sanitizePaymentInput({ ...input, cedula: target.cedula });
+
+  const updatePayload = {
+    reference: cleanRef,
+    amount: cleanAmount,
+    concept: cleanConcept,
+    isPaid,
+    hasDueDate,
+    dueDate: cleanDueDate,
+    updatedBy: uid,
+    updatedAt: serverTimestamp(),
+  };
+
+  if (target.storageMode === 'legacy') {
+    const path = `${PAYMENTS_COLLECTION}/${cleanCedula}`;
+    try {
+      await updateDoc(doc(db, PAYMENTS_COLLECTION, cleanCedula), updatePayload);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  } else {
+    const path = `${PAYMENTS_MASTER_COLLECTION}/${target.id}`;
+    try {
+      const batch = writeBatch(db);
+      batch.update(doc(db, PAYMENTS_MASTER_COLLECTION, target.id), updatePayload);
+      batch.update(
+        doc(db, PAYMENTS_COLLECTION, cleanCedula, PAYMENT_QUERY_ITEMS_SUBCOLLECTION, target.id),
+        updatePayload
+      );
+      await batch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  }
+
+  return {
+    id: target.id,
+    storageMode: target.storageMode,
+    cedula: cleanCedula,
+    reference: cleanRef,
+    amount: cleanAmount,
+    concept: cleanConcept,
+    isPaid,
+    hasDueDate,
+    dueDate: cleanDueDate,
+    updatedBy: uid,
+    updatedAt: new Date().toISOString(),
   };
 }
 
@@ -298,38 +465,75 @@ export async function upsertPaymentInFirestore(input: {
  * ADMIN: Toggle paid status on an existing payment record in Firestore.
  */
 export async function togglePaymentPaidInFirestore(
-  cedula: string,
+  target: Pick<PaymentRecord, 'id' | 'cedula' | 'storageMode'>,
   nextIsPaid: boolean
 ): Promise<void> {
   const uid = requireVerifiedAdminUid();
-  const cleanCedula = cedula.replace(/\D/g, '');
+  const cleanCedula = target.cedula.replace(/\D/g, '');
   if (!CEDULA_REGEX.test(cleanCedula)) {
     throw new Error('Cédula inválida.');
   }
-  const path = `${PAYMENTS_COLLECTION}/${cleanCedula}`;
+
+  const patch = {
+    isPaid: Boolean(nextIsPaid),
+    updatedBy: uid,
+    updatedAt: serverTimestamp(),
+  };
+
+  if (target.storageMode === 'legacy') {
+    const path = `${PAYMENTS_COLLECTION}/${cleanCedula}`;
+    try {
+      await updateDoc(doc(db, PAYMENTS_COLLECTION, cleanCedula), patch);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+    return;
+  }
+
+  const path = `${PAYMENTS_MASTER_COLLECTION}/${target.id}`;
   try {
-    await updateDoc(doc(db, PAYMENTS_COLLECTION, cleanCedula), {
-      isPaid: Boolean(nextIsPaid),
-      updatedBy: uid,
-      updatedAt: serverTimestamp(),
-    });
+    const batch = writeBatch(db);
+    batch.update(doc(db, PAYMENTS_MASTER_COLLECTION, target.id), patch);
+    batch.update(
+      doc(db, PAYMENTS_COLLECTION, cleanCedula, PAYMENT_QUERY_ITEMS_SUBCOLLECTION, target.id),
+      patch
+    );
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
 
 /**
- * ADMIN: Delete a payment record from Firestore.
+ * ADMIN: Delete a payment record from Firestore (supports both multi-invoice and legacy records).
  */
-export async function deletePaymentInFirestore(cedula: string): Promise<void> {
+export async function deletePaymentInFirestore(
+  target: Pick<PaymentRecord, 'id' | 'cedula' | 'storageMode'>
+): Promise<void> {
   requireVerifiedAdminUid();
-  const cleanCedula = cedula.replace(/\D/g, '');
+  const cleanCedula = target.cedula.replace(/\D/g, '');
   if (!CEDULA_REGEX.test(cleanCedula)) {
     throw new Error('Cédula inválida.');
   }
-  const path = `${PAYMENTS_COLLECTION}/${cleanCedula}`;
+
+  if (target.storageMode === 'legacy') {
+    const path = `${PAYMENTS_COLLECTION}/${cleanCedula}`;
+    try {
+      await deleteDoc(doc(db, PAYMENTS_COLLECTION, cleanCedula));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, path);
+    }
+    return;
+  }
+
+  const path = `${PAYMENTS_MASTER_COLLECTION}/${target.id}`;
   try {
-    await deleteDoc(doc(db, PAYMENTS_COLLECTION, cleanCedula));
+    const batch = writeBatch(db);
+    batch.delete(doc(db, PAYMENTS_MASTER_COLLECTION, target.id));
+    batch.delete(
+      doc(db, PAYMENTS_COLLECTION, cleanCedula, PAYMENT_QUERY_ITEMS_SUBCOLLECTION, target.id)
+    );
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }

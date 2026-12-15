@@ -11,8 +11,6 @@ import {
   Plus,
   Trash2,
   Pencil,
-  CheckCircle2,
-  Clock,
   ExternalLink,
   Search,
   AlertCircle,
@@ -43,14 +41,15 @@ import {
   type FirestoreAuditModule,
 } from '../security/firestoreAudit';
 import {
+  createPaymentInFirestore,
   createPazYSalvoInFirestore,
   deletePaymentInFirestore,
   deletePazYSalvoInFirestore,
   subscribeAdminPayments,
   subscribeAdminPazYSalvos,
   togglePaymentPaidInFirestore,
+  updatePaymentInFirestore,
   updatePazYSalvoInFirestore,
-  upsertPaymentInFirestore,
   type PaymentRecord,
   type PazYSalvoRecord,
 } from '../security/firestoreTramites';
@@ -68,6 +67,10 @@ import { sanitizeExternalUrl } from '../security/security';
 import AuditLogsTableSection from './AuditLogsTableSection';
 import AdminPqrsSection from './AdminPqrsSection';
 import AdminEmpresaSection from './AdminEmpresaSection';
+import AdminPagosSection, {
+  isPaymentOverdue,
+  type SavePaymentInput,
+} from './AdminPagosSection';
 
 export type { PaymentRecord, PazYSalvoRecord };
 
@@ -334,21 +337,10 @@ export default function AdminPortalOverlay({
   // Pagos state
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [loadingPayments, setLoadingPayments] = useState(false);
-  const [paymentSearch, setPaymentSearch] = useState('');
-  const [editingPaymentCedula, setEditingPaymentCedula] = useState<string | null>(null);
-  const [pCedula, setPCedula] = useState('');
-  const [pReference, setPReference] = useState('');
-  const [pAmount, setPAmount] = useState('');
-  const [pConcept, setPConcept] = useState('');
-  const [pIsPaid, setPIsPaid] = useState(false);
-  const [pNoDueDate, setPNoDueDate] = useState(false);
-  const [pDueDate, setPDueDate] = useState('');
-  const [paymentSaving, setPaymentSaving] = useState(false);
   const [paymentImporting, setPaymentImporting] = useState(false);
   const [paymentNotice, setPaymentNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(
     null
   );
-  const paymentFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Paz y Salvo state
   const [pazYSalvos, setPazYSalvos] = useState<PazYSalvoRecord[]>([]);
@@ -684,17 +676,6 @@ export default function AdminPortalOverlay({
     };
   }, [isOpen]);
 
-  const filteredPayments = useMemo(() => {
-    const q = paymentSearch.trim().toLowerCase();
-    if (!q) return payments;
-    return payments.filter(
-      (item) =>
-        item.cedula.toLowerCase().includes(q) ||
-        item.reference.toLowerCase().includes(q) ||
-        item.concept.toLowerCase().includes(q)
-    );
-  }, [payments, paymentSearch]);
-
   const filteredPazYSalvos = useMemo(() => {
     const q = pazSearch.trim().toLowerCase();
     if (!q) return pazYSalvos;
@@ -881,105 +862,89 @@ export default function AdminPortalOverlay({
     onClose();
   };
 
-  const resetPaymentForm = () => {
-    setEditingPaymentCedula(null);
-    setPCedula('');
-    setPReference('');
-    setPAmount('');
-    setPConcept('');
-    setPIsPaid(false);
-    setPNoDueDate(false);
-    setPDueDate('');
-  };
-
-  const handleSavePayment = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const handleSavePaymentRecord = async (
+    input: SavePaymentInput,
+    editingTarget?: PaymentRecord | null
+  ): Promise<{ ok: boolean; message: string }> => {
     setPaymentNotice(null);
-    if (!authToken) return;
+    if (!authToken) {
+      return { ok: false, message: 'Tu sesión administrativa no está activa.' };
+    }
     if (!isFirebaseAdmin) {
-      setPaymentNotice({
-        type: 'err',
-        text: 'Conecta primero tu cuenta Google autorizada para guardar registros en Firestore.',
-      });
-      return;
+      const msg = 'Conecta primero tu cuenta Google autorizada para guardar registros en Firestore.';
+      setPaymentNotice({ type: 'err', text: msg });
+      return { ok: false, message: msg };
     }
 
-    const cleanCedula = pCedula.replace(/\D/g, '');
-    const cleanRef = pReference.trim().slice(0, 60);
-    const cleanAmount = pAmount.trim().slice(0, 40);
-    const cleanConcept = pConcept.trim().slice(0, 160);
-    const hasDueDate = !pNoDueDate;
-    const cleanDueDate = hasDueDate ? pDueDate.trim() : '';
+    const cleanCedula = input.cedula.replace(/\D/g, '');
+    const cleanRef = input.reference.trim().slice(0, 60);
+    const cleanAmount = input.amount.trim().slice(0, 40);
+    const cleanConcept = input.concept.trim().slice(0, 160);
+    const hasDueDate = Boolean(input.hasDueDate);
+    const cleanDueDate = hasDueDate ? input.dueDate.trim() : '';
 
     if (!CEDULA_REGEX.test(cleanCedula)) {
-      setPaymentNotice({
-        type: 'err',
-        text: 'Ingresa un número de cédula válido (solo dígitos, entre 5 y 15 números).',
-      });
-      return;
+      return {
+        ok: false,
+        message: 'Ingresa un número de cédula válido (solo dígitos, entre 5 y 15 números).',
+      };
     }
 
     if (!cleanRef) {
-      setPaymentNotice({ type: 'err', text: 'Ingresa el número de referencia del pago.' });
-      return;
+      return { ok: false, message: 'Ingresa el número de referencia del pago.' };
     }
 
     if (hasDueDate && !DATE_REGEX.test(cleanDueDate)) {
-      setPaymentNotice({
-        type: 'err',
-        text: 'Selecciona una fecha límite válida o marca la opción "Sin fecha límite".',
-      });
-      return;
+      return {
+        ok: false,
+        message: 'Selecciona una fecha límite válida o marca la opción "Sin fecha de caducidad".',
+      };
     }
 
-    setPaymentSaving(true);
     try {
-      const { payment: saved, wasUpdate } = await upsertPaymentInFirestore({
+      const payload = {
         cedula: cleanCedula,
         reference: cleanRef,
         amount: cleanAmount,
         concept: cleanConcept,
-        isPaid: pIsPaid,
+        isPaid: input.isPaid,
         hasDueDate,
         dueDate: cleanDueDate,
-      });
+      };
+      const isEdit = Boolean(editingTarget);
+      const saved = editingTarget
+        ? await updatePaymentInFirestore(editingTarget, payload)
+        : await createPaymentInFirestore(payload);
 
-      setPaymentNotice({
-        type: 'ok',
-        text: wasUpdate
-          ? `Registro de pago actualizado en Firestore para la cédula ${cleanCedula}.`
-          : `Pago registrado en Firestore para la cédula ${cleanCedula}.`,
-      });
-      resetPaymentForm();
+      const okMsg = isEdit
+        ? `Factura ${saved.reference} actualizada en Firestore para la cédula ${cleanCedula}.`
+        : `Factura ${saved.reference} registrada en Firestore para la cédula ${cleanCedula}.`;
+      setPaymentNotice({ type: 'ok', text: okMsg });
       onDataChanged?.();
       void recordFirestoreAuditEvent(authToken, {
-        action: wasUpdate ? 'EDITAR' : 'CREAR',
+        action: isEdit ? 'EDITAR' : 'CREAR',
         module: 'PAGOS',
         targetKey: cleanCedula,
-        summary: wasUpdate
-          ? `Editó el registro de pago de la cédula ${cleanCedula}`
-          : `Registró un pago para la cédula ${cleanCedula}`,
+        summary: isEdit
+          ? `Editó la factura ${saved.reference} de la cédula ${cleanCedula}`
+          : `Registró la factura ${saved.reference} para la cédula ${cleanCedula}`,
         details: `Ref: ${saved.reference} · Estado: ${
           saved.isPaid ? 'Pagado' : 'Pendiente por pagar'
         }${saved.amount ? ` · Valor: ${saved.amount}` : ''}`,
-        requestMethod: 'FIRESTORE payment_queries',
+        requestMethod: 'FIRESTORE payments',
       });
+      return { ok: true, message: okMsg };
     } catch (error) {
-      setPaymentNotice({
-        type: 'err',
-        text:
-          error instanceof Error
-            ? error.message
-            : 'No se pudo guardar el registro de pago en Firestore.',
-      });
-    } finally {
-      setPaymentSaving(false);
+      const errMsg =
+        error instanceof Error
+          ? error.message
+          : 'No se pudo guardar el registro de pago en Firestore.';
+      setPaymentNotice({ type: 'err', text: errMsg });
+      return { ok: false, message: errMsg };
     }
   };
 
-  const handleBulkPaymentsUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
+  const handleBulkPaymentsFile = async (file: File) => {
     if (!file || !authToken) return;
     if (!isFirebaseAdmin) {
       setPaymentNotice({
@@ -1013,6 +978,11 @@ export default function AdminPortalOverlay({
       let createdCount = 0;
       let updatedCount = 0;
       const errors: string[] = [];
+      const existingByKey = new Map<string, PaymentRecord>();
+      for (const existingItem of payments) {
+        const key = `${existingItem.cedula}::${existingItem.reference.trim().toLowerCase()}`;
+        existingByKey.set(key, existingItem);
+      }
 
       for (let i = 0; i < parsed.length; i += 1) {
         const row = parsed[i];
@@ -1045,6 +1015,7 @@ export default function AdminPortalOverlay({
           normalizedDue === 'sin fecha' ||
           normalizedDue === 'sin fecha limite' ||
           normalizedDue === 'sin fecha límite' ||
+          normalizedDue === 'sin caducidad' ||
           normalizedDue === 'n/a' ||
           normalizedDue === '-';
 
@@ -1061,7 +1032,7 @@ export default function AdminPortalOverlay({
           continue;
         }
 
-        const { wasUpdate } = await upsertPaymentInFirestore({
+        const rowPayload = {
           cedula: cleanCedula,
           reference: cleanRef,
           amount: cleanAmount,
@@ -1069,10 +1040,17 @@ export default function AdminPortalOverlay({
           isPaid,
           hasDueDate: !noDate,
           dueDate: noDate ? '' : rawDue,
-        });
-        if (wasUpdate) {
+        };
+        const lookupKey = `${cleanCedula}::${cleanRef.toLowerCase()}`;
+        const matchedExisting = existingByKey.get(lookupKey);
+
+        if (matchedExisting) {
+          const updated = await updatePaymentInFirestore(matchedExisting, rowPayload);
+          existingByKey.set(lookupKey, updated);
           updatedCount += 1;
         } else {
+          const created = await createPaymentInFirestore(rowPayload);
+          existingByKey.set(lookupKey, created);
           createdCount += 1;
         }
       }
@@ -1110,33 +1088,21 @@ export default function AdminPortalOverlay({
     }
   };
 
-  const handleEditPayment = (item: PaymentRecord) => {
-    setEditingPaymentCedula(item.cedula);
-    setPCedula(item.cedula);
-    setPReference(item.reference);
-    setPAmount(item.amount);
-    setPConcept(item.concept);
-    setPIsPaid(item.isPaid);
-    setPNoDueDate(!item.hasDueDate);
-    setPDueDate(item.hasDueDate ? item.dueDate : '');
-    setPaymentNotice(null);
-  };
-
   const handleTogglePaymentStatus = async (item: PaymentRecord) => {
     if (!authToken || !isFirebaseAdmin) return;
     const nextIsPaid = !item.isPaid;
     try {
-      await togglePaymentPaidInFirestore(item.cedula, nextIsPaid);
+      await togglePaymentPaidInFirestore(item, nextIsPaid);
       onDataChanged?.();
       void recordFirestoreAuditEvent(authToken, {
         action: 'CAMBIAR_ESTADO',
         module: 'PAGOS',
         targetKey: item.cedula,
-        summary: `Cambió el estado de pago de la cédula ${item.cedula}`,
+        summary: `Cambió el estado de pago de la factura ${item.reference} (C.C. ${item.cedula})`,
         details: `${item.isPaid ? 'Pagado' : 'Pendiente por pagar'} → ${
           nextIsPaid ? 'Pagado' : 'Pendiente por pagar'
         } · Ref: ${item.reference}`,
-        requestMethod: `FIRESTORE payment_queries/${item.cedula}`,
+        requestMethod: `FIRESTORE payments/${item.id}`,
       });
     } catch {
       setPaymentNotice({
@@ -1146,21 +1112,22 @@ export default function AdminPortalOverlay({
     }
   };
 
-  const handleDeletePayment = async (cedula: string) => {
+  const handleDeletePayment = async (item: PaymentRecord) => {
     if (!authToken || !isFirebaseAdmin) return;
     try {
-      await deletePaymentInFirestore(cedula);
-      if (editingPaymentCedula === cedula) {
-        resetPaymentForm();
-      }
+      await deletePaymentInFirestore(item);
+      setPaymentNotice({
+        type: 'ok',
+        text: `Factura ${item.reference} de la cédula ${item.cedula} eliminada.`,
+      });
       onDataChanged?.();
       void recordFirestoreAuditEvent(authToken, {
         action: 'ELIMINAR',
         module: 'PAGOS',
-        targetKey: cedula,
-        summary: `Eliminó el registro de pago de la cédula ${cedula}`,
+        targetKey: item.cedula,
+        summary: `Eliminó la factura ${item.reference} de la cédula ${item.cedula}`,
         details: `Registro eliminado de Firestore`,
-        requestMethod: `FIRESTORE payment_queries/${cedula}`,
+        requestMethod: `FIRESTORE payments/${item.id}`,
       });
     } catch {
       setPaymentNotice({
@@ -1499,10 +1466,12 @@ export default function AdminPortalOverlay({
     });
   };
 
-  const handleExportPaymentsCsv = () => {
-    if (filteredPayments.length === 0) return;
+  const handleExportPaymentsCsv = (rowsToExport: PaymentRecord[], groupLabel?: string) => {
+    if (rowsToExport.length === 0) return;
+    const todayStamp = getTodayDateStamp();
+    const suffix = groupLabel && groupLabel !== 'todos' ? `_${groupLabel}` : '';
     downloadCsvTemplate(
-      `reporte_pagos_ulep_${getTodayDateStamp()}.csv`,
+      `reporte_pagos_ulep${suffix}_${todayStamp}.csv`,
       [
         'cedula',
         'referencia',
@@ -1513,18 +1482,22 @@ export default function AdminPortalOverlay({
         'actualizado_por',
         'ultima_actualizacion',
       ],
-      filteredPayments.map((item) => [
+      rowsToExport.map((item) => [
         item.cedula,
         item.reference,
         item.amount,
         item.concept,
-        item.isPaid ? 'Pagado' : 'Pendiente por pagar',
-        item.hasDueDate && item.dueDate ? item.dueDate : 'Sin fecha límite',
+        item.isPaid
+          ? 'Pagado'
+          : isPaymentOverdue(item, todayStamp)
+          ? 'En mora'
+          : 'Falta por pagar',
+        item.hasDueDate && item.dueDate ? item.dueDate : 'Sin fecha de caducidad',
         item.updatedBy,
         item.updatedAt ? formatDateTime(item.updatedAt) : '',
       ])
     );
-    logReportExport('PAGOS', filteredPayments.length);
+    logReportExport('PAGOS', rowsToExport.length);
   };
 
   const handleExportPazCsv = () => {
@@ -2007,9 +1980,11 @@ export default function AdminPortalOverlay({
       <div className="flex-1 overflow-y-auto bg-surface">
         <div
           className={`${
-            activeSection === 'auditoria' ||
-            activeSection === 'pqrs' ||
-            activeSection === 'form-empresa'
+            activeSection === 'pagos'
+              ? 'max-w-6xl'
+              : activeSection === 'auditoria' ||
+                activeSection === 'pqrs' ||
+                activeSection === 'form-empresa'
               ? 'max-w-5xl'
               : 'max-w-4xl'
           } mx-auto px-5 sm:px-8 py-6 sm:py-8 space-y-6`}
@@ -2050,349 +2025,22 @@ export default function AdminPortalOverlay({
 
           {/* PAGOS SECTION */}
           {activeSection === 'pagos' && (
-            <div className="space-y-8">
-              {/* Banner to register payments for citizen lookup */}
-              <div className="rounded-2xl border border-border-subtle bg-surface-secondary p-5 sm:p-6">
-                <div className="mb-5 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                  <div>
-                    <h3 className="text-lg sm:text-xl font-extrabold text-brand-dark">
-                      {editingPaymentCedula
-                        ? `Editar pago · Cédula ${editingPaymentCedula}`
-                        : 'Registrar pago para consulta'}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-ink-muted mt-1">
-                      Registra la cédula, referencia, valor, estado y fecha límite para que las
-                      personas puedan consultar su estado de pago.
-                    </p>
-                  </div>
-
-                  <div className="shrink-0">
-                    <input
-                      ref={paymentFileInputRef}
-                      type="file"
-                      accept=".csv,text/csv"
-                      onChange={handleBulkPaymentsUpload}
-                      className="hidden"
-                    />
-                    <button
-                      type="button"
-                      disabled={paymentImporting}
-                      onClick={() => paymentFileInputRef.current?.click()}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary disabled:opacity-60 text-brand-dark text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
-                    >
-                      <Upload className="w-4 h-4 text-brand" />
-                      <span>{paymentImporting ? 'Cargando...' : 'Cargar usuarios'}</span>
-                    </button>
-                  </div>
-                </div>
-
-                {paymentNotice && (
-                  <div
-                    role="status"
-                    className={`mb-4 p-3 rounded-lg border text-xs font-medium ${
-                      paymentNotice.type === 'ok'
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                        : 'bg-red-50 border-red-200 text-red-800'
-                    }`}
-                  >
-                    {paymentNotice.text}
-                  </div>
-                )}
-
-                <form onSubmit={handleSavePayment} className="space-y-4" noValidate>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label
-                        htmlFor="pago-cedula"
-                        className="block text-xs font-semibold text-ink mb-1"
-                      >
-                        Número de cédula *
-                      </label>
-                      <input
-                        id="pago-cedula"
-                        type="text"
-                        inputMode="numeric"
-                        disabled={Boolean(editingPaymentCedula)}
-                        value={pCedula}
-                        onChange={(e) => setPCedula(e.target.value.replace(/\D/g, '').slice(0, 15))}
-                        placeholder="Ej. 1061700001"
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-border-subtle text-sm text-ink placeholder:text-ink-muted tabular-nums disabled:bg-surface-secondary disabled:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="pago-referencia"
-                        className="block text-xs font-semibold text-ink mb-1"
-                      >
-                        Referencia de pago *
-                      </label>
-                      <input
-                        id="pago-referencia"
-                        type="text"
-                        maxLength={60}
-                        value={pReference}
-                        onChange={(e) => setPReference(e.target.value)}
-                        placeholder="Ej. REF-2026-001"
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-border-subtle text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="pago-valor"
-                        className="block text-xs font-semibold text-ink mb-1"
-                      >
-                        Valor a pagar
-                      </label>
-                      <input
-                        id="pago-valor"
-                        type="text"
-                        maxLength={40}
-                        value={pAmount}
-                        onChange={(e) => setPAmount(e.target.value)}
-                        placeholder="Ej. $150.000"
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-border-subtle text-sm text-ink placeholder:text-ink-muted tabular-nums focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="pago-concepto"
-                        className="block text-xs font-semibold text-ink mb-1"
-                      >
-                        Concepto
-                      </label>
-                      <input
-                        id="pago-concepto"
-                        type="text"
-                        maxLength={160}
-                        value={pConcept}
-                        onChange={(e) => setPConcept(e.target.value)}
-                        placeholder="Ej. Cuota de formación / Matrícula"
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-border-subtle text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                    <div>
-                      <span className="block text-xs font-semibold text-ink mb-1.5">
-                        Estado del pago *
-                      </span>
-                      <div className="flex items-center gap-1 p-1 bg-surface border border-border-subtle rounded-lg">
-                        <button
-                          type="button"
-                          onClick={() => setPIsPaid(false)}
-                          className={`flex-1 py-2 px-3 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                            !pIsPaid
-                              ? 'bg-amber-600 text-on-brand'
-                              : 'text-ink-muted hover:text-ink'
-                          }`}
-                        >
-                          Pendiente por pagar
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPIsPaid(true)}
-                          className={`flex-1 py-2 px-3 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                            pIsPaid
-                              ? 'bg-emerald-700 text-on-brand'
-                              : 'text-ink-muted hover:text-ink'
-                          }`}
-                        >
-                          Pagado
-                        </button>
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <label
-                          htmlFor="pago-fecha"
-                          className="text-xs font-semibold text-ink"
-                        >
-                          Fecha límite de pago
-                        </label>
-                        <label className="inline-flex items-center gap-1.5 text-xs text-ink-muted cursor-pointer select-none">
-                          <input
-                            type="checkbox"
-                            checked={pNoDueDate}
-                            onChange={(e) => {
-                              setPNoDueDate(e.target.checked);
-                              if (e.target.checked) setPDueDate('');
-                            }}
-                            className="w-3.5 h-3.5 rounded border-border-subtle text-brand focus:ring-brand"
-                          />
-                          <span>Sin fecha límite</span>
-                        </label>
-                      </div>
-                      <input
-                        id="pago-fecha"
-                        type="date"
-                        disabled={pNoDueDate}
-                        value={pDueDate}
-                        onChange={(e) => setPDueDate(e.target.value)}
-                        className="w-full px-3.5 py-2 rounded-lg bg-surface border border-border-subtle text-sm text-ink disabled:bg-surface-secondary disabled:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-3 pt-2">
-                    <button
-                      type="submit"
-                      disabled={paymentSaving}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-50 text-on-brand text-sm font-semibold transition-colors cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4" />
-                      <span>
-                        {paymentSaving
-                          ? 'Guardando...'
-                          : editingPaymentCedula
-                          ? 'Guardar cambios'
-                          : 'Registrar pago'}
-                      </span>
-                    </button>
-
-                    {editingPaymentCedula && (
-                      <button
-                        type="button"
-                        onClick={resetPaymentForm}
-                        className="px-4 py-2.5 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary text-ink text-sm font-semibold transition-colors cursor-pointer"
-                      >
-                        Cancelar edición
-                      </button>
-                    )}
-                  </div>
-                </form>
-              </div>
-
-              {/* Registered Payments List */}
-              <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <h4 className="text-base font-bold text-brand-dark">
-                    Pagos registrados ({payments.length})
-                  </h4>
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full sm:w-auto">
-                    <div className="relative w-full sm:w-64">
-                      <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        type="text"
-                        value={paymentSearch}
-                        onChange={(e) => setPaymentSearch(e.target.value)}
-                        placeholder="Buscar por cédula o referencia..."
-                        className="w-full pl-9 pr-3 py-2 rounded-lg bg-surface-secondary border border-border-subtle text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:bg-surface focus:border-brand"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      disabled={filteredPayments.length === 0}
-                      onClick={handleExportPaymentsCsv}
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary disabled:opacity-50 text-ink text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                    >
-                      <Download className="w-3.5 h-3.5 text-brand" />
-                      <span>Exportar CSV</span>
-                    </button>
-                  </div>
-                </div>
-
-                {loadingPayments ? (
-                  <div className="rounded-xl border border-border-subtle bg-surface-secondary py-10 px-4 text-center text-sm text-ink-muted">
-                    Cargando registros...
-                  </div>
-                ) : filteredPayments.length === 0 ? (
-                  <div className="rounded-xl border border-border-subtle bg-surface-secondary py-10 px-4 text-center text-sm text-ink-muted">
-                    Aún no hay pagos registrados.
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {filteredPayments.map((item) => (
-                      <div
-                        key={item.cedula}
-                        className="rounded-xl border border-border-subtle bg-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                      >
-                        <div className="space-y-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                            <span className="font-bold text-brand-dark tabular-nums">
-                              Cédula: {item.cedula}
-                            </span>
-                            <span className="text-border-subtle" aria-hidden="true">
-                              ·
-                            </span>
-                            <span className="font-semibold text-ink tabular-nums">
-                              Ref: {item.reference}
-                            </span>
-                            {item.amount && (
-                              <>
-                                <span className="text-border-subtle" aria-hidden="true">
-                                  ·
-                                </span>
-                                <span className="font-bold text-brand tabular-nums">
-                                  {item.amount}
-                                </span>
-                              </>
-                            )}
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
-                            <span
-                              className={`inline-flex items-center gap-1 font-semibold ${
-                                item.isPaid ? 'text-emerald-700' : 'text-amber-700'
-                              }`}
-                            >
-                              {item.isPaid ? (
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                              ) : (
-                                <Clock className="w-3.5 h-3.5" />
-                              )}
-                              {item.isPaid ? 'Pagado' : 'Pendiente por pagar'}
-                            </span>
-                            <span aria-hidden="true">·</span>
-                            <span>
-                              {item.hasDueDate && item.dueDate
-                                ? `Fecha límite: ${formatSpanishDate(item.dueDate)}`
-                                : 'Sin fecha límite'}
-                            </span>
-                            {item.concept && (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span>{item.concept}</span>
-                              </>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handleTogglePaymentStatus(item)}
-                            className="px-3 py-1.5 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary text-xs font-semibold text-ink transition-colors cursor-pointer"
-                          >
-                            {item.isPaid ? 'Marcar pendiente' : 'Marcar pagado'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleEditPayment(item)}
-                            aria-label={`Editar pago de cédula ${item.cedula}`}
-                            className="p-2 rounded-lg border border-border-subtle hover:bg-surface-secondary text-brand transition-colors cursor-pointer"
-                          >
-                            <Pencil className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeletePayment(item.cedula)}
-                            aria-label={`Eliminar pago de cédula ${item.cedula}`}
-                            className="p-2 rounded-lg border border-border-subtle hover:bg-red-50 text-red-600 transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
+            <AdminPagosSection
+              payments={payments}
+              loading={loadingPayments}
+              isFirebaseAdmin={isFirebaseAdmin}
+              importing={paymentImporting}
+              notice={paymentNotice}
+              onClearNotice={() => setPaymentNotice(null)}
+              onSavePayment={handleSavePaymentRecord}
+              onUploadBulkFile={handleBulkPaymentsFile}
+              onDownloadTemplate={handleDownloadPaymentsTemplate}
+              onExportCsv={handleExportPaymentsCsv}
+              onToggleStatus={handleTogglePaymentStatus}
+              onDeletePayment={handleDeletePayment}
+              formatSpanishDate={formatSpanishDate}
+              getTodayDateStamp={getTodayDateStamp}
+            />
           )}
 
           {/* PAZ Y SALVO SECTION */}

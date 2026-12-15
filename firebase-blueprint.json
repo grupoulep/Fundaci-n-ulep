@@ -445,7 +445,15 @@
   "firestore": {
     "/payment_queries/{cedula}": {
       "schema": { "$ref": "#/entities/PaymentQuery" },
-      "description": "Registros de consulta de pago indexados por número de cédula exacto."
+      "description": "Registros heredados de consulta de pago indexados por número de cédula exacto (compatibilidad con registros previos)."
+    },
+    "/payments/{recordId}": {
+      "schema": { "$ref": "#/entities/PaymentQuery" },
+      "description": "Catálogo maestro administrativo de facturas y pagos (permite múltiples facturas por cédula; acceso exclusivo para administradores)."
+    },
+    "/payment_queries/{cedula}/items/{recordId}": {
+      "schema": { "$ref": "#/entities/PaymentQuery" },
+      "description": "Índice de facturas y pagos agrupado por cédula exacta, permitiendo consultar una o varias facturas propias sin exponer registros de terceros."
     },
     "/paz_y_salvos/{recordId}": {
       "schema": { "$ref": "#/entities/PazYSalvo" },

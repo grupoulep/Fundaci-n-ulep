@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
-  ArrowRight,
+  ArrowUpRight,
+  GraduationCap,
   ChevronDown,
   Menu,
   X,
@@ -149,14 +150,23 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Ingresar al Campus Virtual"
-                className="campus-cta-btn group relative overflow-hidden inline-flex items-center justify-center gap-1.5 min-h-[38px] md:min-h-[42px] px-3.5 md:px-4 lg:px-5 py-2 rounded-lg bg-gradient-to-r from-sky-500 via-blue-600 to-blue-700 hover:from-sky-400 hover:via-blue-500 hover:to-blue-600 text-on-brand text-xs md:text-sm font-extrabold tracking-wide border border-blue-800/20 shadow-sm transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2"
+                className="group relative overflow-hidden inline-flex items-center justify-center gap-2 min-h-[40px] md:min-h-[42px] pl-3 pr-3 md:pl-3.5 md:pr-2 py-1.5 rounded-xl bg-brand-dark hover:bg-brand text-on-brand text-xs md:text-sm font-bold tracking-tight border border-brand-dark hover:border-brand shadow-[0_2px_10px_-2px_rgba(23,37,84,0.32)] hover:shadow-[0_8px_20px_-6px_rgba(29,78,216,0.48)] transition-all duration-200 ease-out hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
               >
-                <span aria-hidden="true" className="campus-cta-sheen pointer-events-none" />
-                <span className="relative z-10">Campus</span>
-                <ArrowRight
+                <span
                   aria-hidden="true"
-                  className="campus-arrow-nudge relative z-10 hidden md:inline-block w-4 h-4 text-on-brand shrink-0"
+                  className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-out bg-gradient-to-r from-transparent via-white/15 to-transparent"
                 />
+                <GraduationCap
+                  aria-hidden="true"
+                  className="relative z-10 w-4 h-4 text-accent group-hover:text-white transition-colors duration-200 shrink-0"
+                />
+                <span className="relative z-10">Campus</span>
+                <span
+                  aria-hidden="true"
+                  className="relative z-10 hidden md:inline-flex w-6 h-6 rounded-lg bg-white/10 group-hover:bg-white/20 items-center justify-center transition-colors duration-200 shrink-0"
+                >
+                  <ArrowUpRight className="w-3.5 h-3.5 text-accent group-hover:text-white transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </span>
               </a>
 
               <button

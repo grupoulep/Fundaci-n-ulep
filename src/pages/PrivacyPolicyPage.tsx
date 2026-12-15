@@ -166,7 +166,7 @@ export default function PrivacyPolicyPage() {
                 >
                   {org.emailLegal}
                 </a>{' '}
-                o mediante comunicación escrita dirigida a la {org.addressShort}.
+                o a través de nuestra sede en {org.addressShort}.
               </p>
               <ul className="space-y-3 list-disc pl-6 marker:text-brand">
                 <li>

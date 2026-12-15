@@ -23,7 +23,7 @@ import { withBase } from '../security/paths';
 import { getMediaData, getOrgData } from '../security/vault';
 import { sanitizeExternalUrl } from '../security/security';
 import {
-  getPublicPaymentByCedulaFromFirestore,
+  getPublicPaymentsByCedulaFromFirestore,
   getPublicPazYSalvosByCedulaFromFirestore,
   type PaymentRecord,
   type PazYSalvoRecord,
@@ -59,6 +59,23 @@ function formatSpanishDate(dateStr: string): string {
   });
 }
 
+function getLocalTodayStamp(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function isInvoiceOverdue(item: PaymentRecord, todayStamp: string): boolean {
+  return (
+    !item.isPaid &&
+    item.hasDueDate &&
+    DATE_REGEX.test(item.dueDate) &&
+    item.dueDate < todayStamp
+  );
+}
+
 function PublicConsultaPagosPanel({
   emailAdmin,
   phoneMain,
@@ -76,18 +93,21 @@ function PublicConsultaPagosPanel({
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [searchedCedula, setSearchedCedula] = useState<string | null>(null);
-  const [result, setResult] = useState<PaymentRecord | null>(null);
-  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [results, setResults] = useState<PaymentRecord[]>([]);
+  const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
+  const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<string | null>(null);
 
-  const handleDownloadInvoice = async () => {
-    if (!result || downloadingPdf) return;
-    setDownloadingPdf(true);
+  const todayStamp = getLocalTodayStamp();
+
+  const handleDownloadInvoice = async (invoice: PaymentRecord) => {
+    if (downloadingInvoiceId) return;
+    setDownloadingInvoiceId(invoice.id);
     try {
       await downloadInvoicePdf({
-        payment: result,
+        payment: invoice,
         dueDateFormatted:
-          result.hasDueDate && result.dueDate
-            ? formatSpanishDate(result.dueDate)
+          invoice.hasDueDate && invoice.dueDate
+            ? formatSpanishDate(invoice.dueDate)
             : 'Sin fecha límite',
         nit,
         addressShort,
@@ -98,7 +118,7 @@ function PublicConsultaPagosPanel({
     } catch {
       setErrorMsg('No se pudo generar la factura en PDF. Intenta de nuevo.');
     } finally {
-      setDownloadingPdf(false);
+      setDownloadingInvoiceId(null);
     }
   };
 
@@ -113,13 +133,16 @@ function PublicConsultaPagosPanel({
 
     setLoading(true);
     setSearchedCedula(cleanCedula);
-    setResult(null);
+    setResults([]);
+    setSelectedInvoiceId(null);
 
     try {
-      const payment = await getPublicPaymentByCedulaFromFirestore(cleanCedula);
-      setResult(payment);
+      const payments = await getPublicPaymentsByCedulaFromFirestore(cleanCedula);
+      setResults(payments);
     } catch {
-      setErrorMsg('No se pudo consultar el estado de pago en Firestore en este momento. Intenta de nuevo.');
+      setErrorMsg(
+        'No se pudieron consultar tus facturas en Firestore en este momento. Intenta de nuevo.'
+      );
     } finally {
       setLoading(false);
     }
@@ -130,7 +153,7 @@ function PublicConsultaPagosPanel({
       <div className="space-y-1">
         <h2 className="text-lg sm:text-xl font-bold text-ink">Consulta de Pagos</h2>
         <p className="text-sm text-ink-muted">
-          Verifica tu estado de pago ingresando tu número de cédula.
+          Verifica tus facturas registradas ingresando tu número de cédula.
         </p>
       </div>
 
@@ -190,152 +213,281 @@ function PublicConsultaPagosPanel({
 
       {searchedCedula && !loading && !errorMsg && (
         <div>
-          {result ? (
-            <div className="relative rounded-xl border border-border-subtle bg-surface shadow-sm overflow-hidden">
-              {!result.isPaid && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none select-none absolute inset-0 z-10 flex items-center justify-center overflow-hidden"
-                >
-                  <div className="-rotate-[20deg] border-4 border-red-600/20 rounded-xl px-6 sm:px-10 py-2 sm:py-3">
-                    <span className="block text-4xl sm:text-6xl font-black uppercase tracking-[0.22em] text-red-600/[0.14] whitespace-nowrap">
-                      NO PAGO
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {/* Top Institutional Invoice Band */}
-              <div aria-hidden="true" className="h-1.5 w-full bg-brand-gradient" />
-
-              {/* Invoice Header with Foundation Logo on the Left */}
-              <div className="p-5 sm:p-7 flex flex-col sm:flex-row sm:items-start justify-between gap-5 border-b border-dashed border-border-subtle">
-                <div className="flex items-center gap-4">
-                  <img
-                    src={logoUrl}
-                    alt="Fundación ULEP"
-                    className="h-14 sm:h-16 w-auto object-contain shrink-0"
-                  />
-                  <div className="min-w-0 space-y-0.5">
-                    <p className="text-sm sm:text-base font-extrabold text-ink tracking-tight">
-                      Fundación ULEP
-                    </p>
-                    <p className="text-xs font-medium text-ink-muted tabular-nums">
-                      NIT {nit}
-                    </p>
-                    <p className="text-xs text-ink-muted truncate">{addressShort}</p>
-                  </div>
-                </div>
-
-                <div className="sm:text-right space-y-1.5">
-                  <p className="text-[11px] font-bold uppercase tracking-widest text-ink-muted">
-                    Factura / Comprobante
-                  </p>
-                  <p className="text-base sm:text-lg font-extrabold text-ink tabular-nums">
-                    N.º {result.reference}
-                  </p>
-                  <div
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-bold uppercase tracking-wider ${
-                      result.isPaid
-                        ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-                        : 'border-amber-300 bg-amber-50 text-amber-700'
-                    }`}
-                  >
-                    {result.isPaid ? (
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                    ) : (
-                      <Clock className="w-3.5 h-3.5" />
-                    )}
-                    <span>{result.isPaid ? 'Pagado' : 'Pendiente por pagar'}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Billing Info Strip */}
-              <div className="px-5 sm:px-7 py-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm bg-surface-secondary/50 border-b border-border-subtle">
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                    Documento del titular
-                  </p>
-                  <p className="mt-1 text-base font-extrabold text-ink tabular-nums">
-                    C.C. {result.cedula}
-                  </p>
-                </div>
-
-                <div className="sm:text-right">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                    Fecha límite de pago
-                  </p>
-                  <p className="mt-1 font-bold text-ink">
-                    {result.hasDueDate && result.dueDate
-                      ? formatSpanishDate(result.dueDate)
-                      : 'Sin fecha límite'}
-                  </p>
-                </div>
-              </div>
-
-              {/* Invoice Line Items Table */}
-              <div className="px-5 sm:px-7 py-5">
-                <div className="grid grid-cols-12 pb-2.5 border-b border-border-subtle text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                  <span className="col-span-8">Concepto</span>
-                  <span className="col-span-4 text-right">Valor</span>
-                </div>
-
-                <div className="grid grid-cols-12 items-center py-4 border-b border-dashed border-border-subtle gap-2">
-                  <div className="col-span-8 min-w-0">
-                    <p className="text-sm font-semibold text-ink">
-                      {result.concept || 'Pago institucional Fundación ULEP'}
-                    </p>
-                    <p className="text-xs text-ink-muted tabular-nums mt-0.5">
-                      Ref. {result.reference}
-                    </p>
-                  </div>
-                  <div className="col-span-4 text-right">
-                    <p className="text-sm sm:text-base font-bold text-ink tabular-nums">
-                      {result.amount || '—'}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Invoice Total Row */}
-                <div className="pt-4 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                  <p className="text-xs text-ink-muted">
-                    Soporte: {emailAdmin} · Tel. {phoneMain}
-                  </p>
-
-                  {result.amount && (
-                    <div className="sm:text-right">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                        {result.isPaid ? 'Total cancelado' : 'Total pendiente'}
-                      </p>
-                      <p className="mt-0.5 text-xl sm:text-2xl font-extrabold text-brand tabular-nums">
-                        {result.amount}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Invoice Download Action Bar */}
-              <div className="relative z-20 px-5 sm:px-7 py-3.5 bg-surface-secondary/70 border-t border-border-subtle flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs text-ink-muted">
-                  Comprobante descargable en formato PDF
+          {results.length > 0 ? (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                <p className="text-xs font-semibold text-ink-muted tabular-nums">
+                  Facturas registradas · C.C.{' '}
+                  <span className="text-ink font-bold">{searchedCedula}</span>
                 </p>
-                <button
-                  type="button"
-                  onClick={handleDownloadInvoice}
-                  disabled={downloadingPdf}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-60 text-on-brand text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <Download className="w-4 h-4 text-on-brand" />
-                  <span>{downloadingPdf ? 'Generando PDF...' : 'Descargar factura'}</span>
-                </button>
+                <p className="text-xs font-semibold text-brand tabular-nums">
+                  {results.length} {results.length === 1 ? 'factura' : 'facturas'} · Selecciona una
+                  para ver el detalle
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                {results.map((item) => {
+                  const isSelected = selectedInvoiceId === item.id;
+                  const overdue = isInvoiceOverdue(item, todayStamp);
+                  const isDownloading = downloadingInvoiceId === item.id;
+
+                  return (
+                    <div key={item.id} className="space-y-2.5">
+                      {/* Long Full-Width Invoice Button */}
+                      <button
+                        type="button"
+                        aria-expanded={isSelected}
+                        onClick={() =>
+                          setSelectedInvoiceId((prev) => (prev === item.id ? null : item.id))
+                        }
+                        className={`w-full text-left rounded-xl border px-4 sm:px-5 py-4 transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                          isSelected
+                            ? 'border-brand bg-brand/[0.04] ring-1 ring-brand/25 shadow-sm'
+                            : 'border-border-subtle bg-surface hover:border-brand/60 hover:bg-surface-secondary/70 shadow-xs'
+                        }`}
+                      >
+                        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+                          <div
+                            className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
+                              item.isPaid
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : overdue
+                                  ? 'bg-red-50 text-red-700 border border-red-200'
+                                  : 'bg-amber-50 text-amber-700 border border-amber-200'
+                            }`}
+                          >
+                            <ReceiptText className="w-5 h-5" />
+                          </div>
+
+                          <div className="min-w-0 space-y-0.5">
+                            <p className="text-sm sm:text-base font-extrabold text-ink truncate">
+                              Factura N.º <span className="tabular-nums">{item.reference}</span>
+                            </p>
+                            <p className="text-xs sm:text-sm text-ink-muted truncate">
+                              {item.concept || 'Pago institucional Fundación ULEP'}
+                            </p>
+                            <p className="text-[11px] font-medium text-ink-muted tabular-nums">
+                              {item.hasDueDate && item.dueDate
+                                ? `Fecha límite: ${formatSpanishDate(item.dueDate)}`
+                                : 'Sin fecha límite'}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between sm:justify-end gap-4 sm:gap-5 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-border-subtle/70 shrink-0">
+                          <div className="sm:text-right space-y-0.5">
+                            {item.amount && (
+                              <p className="text-sm sm:text-base font-extrabold text-brand tabular-nums">
+                                {item.amount}
+                              </p>
+                            )}
+                            <span
+                              className={`inline-flex items-center gap-1 text-xs font-bold ${
+                                item.isPaid
+                                  ? 'text-emerald-700'
+                                  : overdue
+                                    ? 'text-red-700'
+                                    : 'text-amber-700'
+                              }`}
+                            >
+                              {item.isPaid ? (
+                                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                              ) : overdue ? (
+                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                              ) : (
+                                <Clock className="w-3.5 h-3.5 shrink-0" />
+                              )}
+                              <span>
+                                {item.isPaid
+                                  ? 'Pagado'
+                                  : overdue
+                                    ? 'En mora'
+                                    : 'Pendiente por pagar'}
+                              </span>
+                            </span>
+                          </div>
+
+                          <span
+                            className={`inline-flex items-center gap-1 text-xs font-semibold ${
+                              isSelected ? 'text-brand' : 'text-ink-muted'
+                            }`}
+                          >
+                            <span>{isSelected ? 'Ocultar' : 'Ver factura'}</span>
+                            <ChevronDown
+                              className={`w-4 h-4 transition-transform duration-200 ${
+                                isSelected ? 'rotate-180 text-brand' : ''
+                              }`}
+                            />
+                          </span>
+                        </div>
+                      </button>
+
+                      {/* Expanded Institutional Invoice Card */}
+                      {isSelected && (
+                        <div className="relative rounded-xl border border-border-subtle bg-surface shadow-sm overflow-hidden">
+                          {!item.isPaid && (
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none select-none absolute inset-0 z-10 flex items-center justify-center overflow-hidden"
+                            >
+                              <div className="-rotate-[20deg] border-4 border-red-600/20 rounded-xl px-6 sm:px-10 py-2 sm:py-3">
+                                <span className="block text-4xl sm:text-6xl font-black uppercase tracking-[0.22em] text-red-600/[0.14] whitespace-nowrap">
+                                  NO PAGO
+                                </span>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Top Institutional Invoice Band */}
+                          <div aria-hidden="true" className="h-1.5 w-full bg-brand-gradient" />
+
+                          {/* Invoice Header with Foundation Logo on the Left */}
+                          <div className="p-5 sm:p-7 flex flex-col sm:flex-row sm:items-start justify-between gap-5 border-b border-dashed border-border-subtle">
+                            <div className="flex items-center gap-4">
+                              <img
+                                src={logoUrl}
+                                alt="Fundación ULEP"
+                                className="h-14 sm:h-16 w-auto object-contain shrink-0"
+                              />
+                              <div className="min-w-0 space-y-0.5">
+                                <p className="text-sm sm:text-base font-extrabold text-ink tracking-tight">
+                                  Fundación ULEP
+                                </p>
+                                <p className="text-xs font-medium text-ink-muted tabular-nums">
+                                  NIT {nit}
+                                </p>
+                                <p className="text-xs text-ink-muted truncate">{addressShort}</p>
+                              </div>
+                            </div>
+
+                            <div className="sm:text-right space-y-1.5">
+                              <p className="text-[11px] font-bold uppercase tracking-widest text-ink-muted">
+                                Factura / Comprobante
+                              </p>
+                              <p className="text-base sm:text-lg font-extrabold text-ink tabular-nums">
+                                N.º {item.reference}
+                              </p>
+                              <div
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-bold uppercase tracking-wider ${
+                                  item.isPaid
+                                    ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                                    : overdue
+                                      ? 'border-red-300 bg-red-50 text-red-700'
+                                      : 'border-amber-300 bg-amber-50 text-amber-700'
+                                }`}
+                              >
+                                {item.isPaid ? (
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                ) : overdue ? (
+                                  <AlertCircle className="w-3.5 h-3.5" />
+                                ) : (
+                                  <Clock className="w-3.5 h-3.5" />
+                                )}
+                                <span>
+                                  {item.isPaid
+                                    ? 'Pagado'
+                                    : overdue
+                                      ? 'En mora'
+                                      : 'Pendiente por pagar'}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Billing Info Strip */}
+                          <div className="px-5 sm:px-7 py-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm bg-surface-secondary/50 border-b border-border-subtle">
+                            <div>
+                              <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                                Documento del titular
+                              </p>
+                              <p className="mt-1 text-base font-extrabold text-ink tabular-nums">
+                                C.C. {item.cedula}
+                              </p>
+                            </div>
+
+                            <div className="sm:text-right">
+                              <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                                Fecha límite de pago
+                              </p>
+                              <p className="mt-1 font-bold text-ink">
+                                {item.hasDueDate && item.dueDate
+                                  ? formatSpanishDate(item.dueDate)
+                                  : 'Sin fecha límite'}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Invoice Line Items Table */}
+                          <div className="px-5 sm:px-7 py-5">
+                            <div className="grid grid-cols-12 pb-2.5 border-b border-border-subtle text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                              <span className="col-span-8">Concepto</span>
+                              <span className="col-span-4 text-right">Valor</span>
+                            </div>
+
+                            <div className="grid grid-cols-12 items-center py-4 border-b border-dashed border-border-subtle gap-2">
+                              <div className="col-span-8 min-w-0">
+                                <p className="text-sm font-semibold text-ink">
+                                  {item.concept || 'Pago institucional Fundación ULEP'}
+                                </p>
+                                <p className="text-xs text-ink-muted tabular-nums mt-0.5">
+                                  Ref. {item.reference}
+                                </p>
+                              </div>
+                              <div className="col-span-4 text-right">
+                                <p className="text-sm sm:text-base font-bold text-ink tabular-nums">
+                                  {item.amount || '—'}
+                                </p>
+                              </div>
+                            </div>
+
+                            {/* Invoice Total Row */}
+                            <div className="pt-4 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                              <p className="text-xs text-ink-muted">
+                                Soporte: {emailAdmin} · Tel. {phoneMain}
+                              </p>
+
+                              {item.amount && (
+                                <div className="sm:text-right">
+                                  <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                                    {item.isPaid ? 'Total cancelado' : 'Total pendiente'}
+                                  </p>
+                                  <p className="mt-0.5 text-xl sm:text-2xl font-extrabold text-brand tabular-nums">
+                                    {item.amount}
+                                  </p>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Invoice Download Action Bar */}
+                          <div className="relative z-20 px-5 sm:px-7 py-3.5 bg-surface-secondary/70 border-t border-border-subtle flex flex-wrap items-center justify-between gap-3">
+                            <p className="text-xs text-ink-muted">
+                              Comprobante descargable en formato PDF
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => void handleDownloadInvoice(item)}
+                              disabled={isDownloading}
+                              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-60 text-on-brand text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                            >
+                              <Download className="w-4 h-4 text-on-brand" />
+                              <span>
+                                {isDownloading ? 'Generando PDF...' : 'Descargar factura'}
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ) : (
             <div className="rounded-xl border border-border-subtle bg-surface-secondary p-6 text-center space-y-2">
               <p className="text-sm font-bold text-ink">
-                No se encontraron pagos registrados para la cédula {searchedCedula}.
+                No se encontraron facturas registradas para la cédula {searchedCedula}.
               </p>
               <p className="text-xs text-ink-muted">
                 Si consideras que debes tener un registro activo, comunícate con nuestra área

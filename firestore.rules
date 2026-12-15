@@ -43,8 +43,8 @@ service cloud.firestore {
       return resource.data;
     }
 
-    // Validation Blueprint: PaymentQuery
-    function isValidPaymentQuery(data, cedulaId) {
+    // Validation Blueprint: PaymentQuery (shared by /payments/{recordId}, /payment_queries/{cedula}, and /payment_queries/{cedula}/items/{recordId})
+    function isValidPaymentRecord(data) {
       return data.keys().hasAll([
           'cedula',
           'reference',
@@ -70,7 +70,6 @@ service cloud.firestore {
           'updatedAt'
         ])
         && isValidCedula(data.cedula)
-        && data.cedula == cedulaId
         && data.reference is string && data.reference.size() >= 1 && data.reference.size() <= 60
         && data.amount is string && data.amount.size() <= 40
         && data.concept is string && data.concept.size() <= 160
@@ -85,6 +84,10 @@ service cloud.firestore {
         && data.updatedBy == request.auth.uid
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentQuery(data, cedulaId) {
+      return isValidPaymentRecord(data) && data.cedula == cedulaId;
     }
 
     // Validation Blueprint: PazYSalvo (associated to a valid cedula)
@@ -311,6 +314,82 @@ service cloud.firestore {
 
       allow delete: if isSignedIn()
         && isValidCedula(cedula)
+        && isAdmin();
+    }
+
+    // Admin master catalog for multi-invoice payments (strictly non-public; prevents global enumeration)
+    match /payments/{recordId} {
+      allow get: if isValidId(recordId) && isAdmin();
+      allow list: if isPrimaryAdmin();
+
+      allow create: if isSignedIn()
+        && isValidId(recordId)
+        && isValidPaymentRecord(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isSignedIn()
+        && isValidId(recordId)
+        && isValidPaymentRecord(incoming())
+        && incoming().cedula == existing().cedula
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'reference',
+          'amount',
+          'concept',
+          'isPaid',
+          'hasDueDate',
+          'dueDate',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && isAdmin();
+
+      allow delete: if isSignedIn()
+        && isValidId(recordId)
+        && isAdmin();
+    }
+
+    // Exact-cedula multi-invoice payment lookup index (1 or more invoices per exact cedula, no global list)
+    match /payment_queries/{cedula}/items/{recordId} {
+      allow get: if isValidCedula(cedula)
+        && isValidId(recordId)
+        && (existing().cedula == cedula || isAdmin());
+      allow list: if isValidCedula(cedula)
+        && (existing().cedula == cedula || isPrimaryAdmin());
+
+      allow create: if isSignedIn()
+        && isValidCedula(cedula)
+        && isValidId(recordId)
+        && isValidPaymentQuery(incoming(), cedula)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isSignedIn()
+        && isValidCedula(cedula)
+        && isValidId(recordId)
+        && isValidPaymentQuery(incoming(), cedula)
+        && incoming().cedula == existing().cedula
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'reference',
+          'amount',
+          'concept',
+          'isPaid',
+          'hasDueDate',
+          'dueDate',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && isAdmin();
+
+      allow delete: if isSignedIn()
+        && isValidCedula(cedula)
+        && isValidId(recordId)
         && isAdmin();
     }
 

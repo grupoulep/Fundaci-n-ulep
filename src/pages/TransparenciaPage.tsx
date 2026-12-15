@@ -551,7 +551,7 @@ export default function TransparenciaPage() {
               <div className="mt-4 rounded-xl bg-surface-secondary border border-border-subtle px-4 py-3 flex items-start gap-2.5 text-xs sm:text-sm text-ink-muted">
                 <MapPin className="w-4 h-4 text-brand mt-0.5 shrink-0" />
                 <span>
-                  <strong className="text-ink">Sede física:</strong> {org.addressFull}
+                  <strong className="text-ink">Ubicación:</strong> {org.addressFull}
                 </span>
               </div>
             </div>

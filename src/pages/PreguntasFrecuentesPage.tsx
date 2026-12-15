@@ -43,7 +43,7 @@ function buildFaqCategories(): FaqCategory[] {
           question: '¿Dónde está ubicada la Fundación y cuál es su cobertura?',
           answer: (
             <p>
-              Nuestra sede principal se encuentra en la{' '}
+              Nuestra sede principal se encuentra en{' '}
               <strong className="font-semibold text-brand-dark">{org.addressFull}</strong>
               . Aunque nuestro domicilio principal es Popayán, contamos con la capacidad estatutaria
               para desarrollar actividades, proyectos y convenios en otros municipios y ciudades del
@@ -345,7 +345,7 @@ function buildFaqCategories(): FaqCategory[] {
                 <span className="tabular-nums">{org.phoneMain}</span>
               </li>
               <li>
-                <strong className="font-semibold text-brand-dark">Dirección física:</strong>{' '}
+                <strong className="font-semibold text-brand-dark">Ubicación:</strong>{' '}
                 {org.addressShort}.
               </li>
             </ul>

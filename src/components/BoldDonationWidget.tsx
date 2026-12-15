@@ -8,6 +8,8 @@ import {
   Loader2,
   ShieldCheck,
 } from 'lucide-react';
+import { getBillingSettingsFromFirestore } from '../security/firestoreTramites';
+import { sanitizeBoldPublicApiKey } from '../utils/billingCalc';
 import { resolveApiUrl } from '../lib/apiUrl';
 
 const BOLD_BUTTON_SCRIPT_SRC = 'https://checkout.bold.co/library/boldPaymentButton.js';
@@ -16,7 +18,7 @@ const MIN_DONATION_COP = 1_000;
 const MAX_DONATION_COP = 50_000_000;
 
 interface BoldDonationCheckoutConfig {
-  orderId: string;
+  orderId?: string;
   apiKey: string;
   currency?: string;
   amount?: string;
@@ -187,8 +189,45 @@ export default function BoldDonationWidget({
 
       const contentType = configRes.headers.get('content-type') || '';
       if (!contentType.toLowerCase().includes('application/json')) {
+        // Static hosting (e.g. GitHub Pages) has no /api/* server: open Bold's official
+        // zero-backend Botón de Pagos (open-amount) using ONLY the public Identity Key.
+        let publicApiKey = sanitizeBoldPublicApiKey(import.meta.env.VITE_BOLD_API_KEY);
+        if (!publicApiKey) {
+          const settings = await getBillingSettingsFromFirestore().catch(() => null);
+          publicApiKey = sanitizeBoldPublicApiKey(settings?.boldPublicApiKey);
+        }
+
+        if (publicApiKey && scriptLoaded && typeof window.BoldCheckout === 'function') {
+          const cleanName = donorName.trim().slice(0, 60);
+          const amountHint =
+            parsedAmount >= MIN_DONATION_COP
+              ? ` · Aporte sugerido: $${parsedAmount.toLocaleString('es-CO')} COP`
+              : '';
+          const description = cleanName
+            ? `Donación Fundación ULEP - ${cleanName}${amountHint}`.slice(0, 100)
+            : `Donación voluntaria Fundación ULEP${amountHint}`.slice(0, 100);
+          const redirectionUrl =
+            window.location.protocol === 'https:'
+              ? `${window.location.origin}/tramites.html`
+              : undefined;
+
+          try {
+            document.querySelectorAll('bold-embedded-checkout').forEach((el) => el.remove());
+            const checkout = new window.BoldCheckout({
+              apiKey: publicApiKey,
+              description,
+              redirectionUrl,
+              renderMode: 'embedded',
+            });
+            checkout.open();
+            return;
+          } catch {
+            // Fall through to helpful error below
+          }
+        }
+
         setErrorMsg(
-          'El servidor de pagos Bold no está disponible en un hosting estático (como GitHub Pages). Despliega el backend Node.js y configura VITE_API_BASE_URL o apunta tu dominio al servidor.'
+          'Para activar donaciones directas desde GitHub Pages sin servidor, ingresa tu Llave de identidad pública de Bold en Panel Admin → Pagos → Impuestos y Bold.'
         );
         return;
       }

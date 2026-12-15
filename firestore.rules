@@ -293,6 +293,7 @@ service cloud.firestore {
           'boldPercent',
           'boldFixedCop',
           'applyToUnpaidOnly',
+          'boldPublicApiKey',
           'updatedBy',
           'updatedAt'
         ])
@@ -302,6 +303,14 @@ service cloud.firestore {
         && data.boldPercent is number && data.boldPercent >= 0 && data.boldPercent <= 100
         && data.boldFixedCop is number && data.boldFixedCop >= 0 && data.boldFixedCop <= 100000000
         && data.applyToUnpaidOnly is bool && data.applyToUnpaidOnly == true
+        && (
+          !('boldPublicApiKey' in data) ||
+          (
+            data.boldPublicApiKey is string &&
+            data.boldPublicApiKey.size() <= 80 &&
+            data.boldPublicApiKey.matches('^([A-Za-z0-9_\\-]{24,80})?$')
+          )
+        )
         && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
         && data.updatedBy == request.auth.uid
         && data.updatedAt is timestamp;
@@ -594,6 +603,7 @@ service cloud.firestore {
           'boldPercent',
           'boldFixedCop',
           'applyToUnpaidOnly',
+          'boldPublicApiKey',
           'updatedBy',
           'updatedAt'
         ])

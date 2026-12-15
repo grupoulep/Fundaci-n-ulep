@@ -1,3 +1,12 @@
+export const BOLD_PUBLIC_API_KEY_REGEX = /^[A-Za-z0-9_-]{24,80}$/;
+
+export function sanitizeBoldPublicApiKey(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const cleaned = raw.trim().slice(0, 80);
+  if (!cleaned) return '';
+  return BOLD_PUBLIC_API_KEY_REGEX.test(cleaned) ? cleaned : '';
+}
+
 export interface BillingSettings {
   taxLabel: string;
   taxPercent: number;
@@ -5,6 +14,7 @@ export interface BillingSettings {
   boldPercent: number;
   boldFixedCop: number;
   applyToUnpaidOnly: boolean;
+  boldPublicApiKey?: string;
   updatedBy?: string;
   updatedAt?: string;
 }
@@ -16,6 +26,7 @@ export const DEFAULT_BILLING_SETTINGS: BillingSettings = {
   boldPercent: 0,
   boldFixedCop: 0,
   applyToUnpaidOnly: true,
+  boldPublicApiKey: '',
 };
 
 export interface InvoiceBreakdown {

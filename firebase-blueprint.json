@@ -472,6 +472,12 @@
           "type": "boolean",
           "description": "Garantiza que los cambios solo se reflejen en facturas aún no pagadas."
         },
+        "boldPublicApiKey": {
+          "type": "string",
+          "description": "Llave de identidad pública de Bold (solo lectura pública para Botón de Pagos sin backend en GitHub Pages; nunca almacena la llave secreta).",
+          "maxLength": 80,
+          "pattern": "^([A-Za-z0-9_\\-]{24,80})?$"
+        },
         "updatedBy": {
           "type": "string",
           "description": "UID del administrador que actualizó la configuración.",

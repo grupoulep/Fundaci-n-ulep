@@ -1319,6 +1319,7 @@ export default function AdminPortalOverlay({
     taxFixedCop: number;
     boldPercent: number;
     boldFixedCop: number;
+    boldPublicApiKey?: string;
   }): Promise<{ ok: boolean; message: string }> => {
     if (!authToken || !isFirebaseAdmin) {
       return {
@@ -1346,8 +1347,11 @@ export default function AdminPortalOverlay({
         requestMethod: 'FIRESTORE billing_settings/global',
       });
       return { ok: true, message: msg };
-    } catch {
-      const msg = 'No se pudo guardar la configuración de impuestos y Bold en Firestore.';
+    } catch (error) {
+      const msg =
+        error instanceof Error && error.message
+          ? error.message
+          : 'No se pudo guardar la configuración de impuestos y Bold en Firestore.';
       setPaymentNotice({ type: 'err', text: msg });
       return { ok: false, message: msg };
     }

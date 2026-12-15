@@ -28,6 +28,7 @@ import {
   recordBoldWebhookEvent,
   type BoldPaymentRow,
 } from './src/db/boldPayments.ts';
+import { isSqlConfigured } from './src/db/index.ts';
 import { PRIMARY_ADMIN_EMAIL } from './src/db/users.ts';
 import { adminAuth } from './src/lib/firebase-admin.ts';
 import {
@@ -39,7 +40,7 @@ import {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 interface SessionRecord {
   expiresAt: number;
@@ -934,6 +935,14 @@ async function startServer() {
       const currency = String(amountObj.currency || 'COP').trim().toUpperCase() || 'COP';
       const transactionDate = String(dataObj.transaction_date || '').trim();
 
+      if (!isSqlConfigured) {
+        console.log(
+          `[Bold Webhook] Evento verificado (${eventType || 'UNKNOWN'}): ref=${metadataReference || 'N/A'} estado=${mappedStatus}`
+        );
+        res.status(200).json({ received: true, status: mappedStatus, duplicate: false });
+        return;
+      }
+
       try {
         const { row, duplicate } = await recordBoldWebhookEvent({
           webhookEventId,
@@ -1080,36 +1089,35 @@ async function startServer() {
       ? `${publicOrigin}/tramites.html`
       : '';
 
-    try {
-      await createBoldPaymentSession({
-        paymentLinkId: orderId,
-        checkoutUrl: 'https://checkout.bold.co/library/boldPaymentButton.js',
-        invoiceId,
-        storageMode,
-        cedula: rawCedula,
-        reference,
-        concept: rawConcept || 'Pago institucional Fundación ULEP',
-        amountDisplay: rawAmount || (amountCop > 0 ? `$${amountCop.toLocaleString('es-CO')}` : ''),
-        amountCop,
-        currency,
-      });
-
-      res.status(201).json({
-        apiKey: boldApiKey,
-        orderId,
-        amount: amountStr,
-        currency,
-        integritySignature,
-        description,
-        redirectionUrl,
-        amountCop,
-      });
-    } catch (error) {
-      console.error('Bold checkout-config persistence error:', error);
-      res.status(500).json({
-        error: 'No se pudo inicializar el Botón de Pagos Bold. Intenta nuevamente.',
-      });
+    if (isSqlConfigured) {
+      try {
+        await createBoldPaymentSession({
+          paymentLinkId: orderId,
+          checkoutUrl: 'https://checkout.bold.co/library/boldPaymentButton.js',
+          invoiceId,
+          storageMode,
+          cedula: rawCedula,
+          reference,
+          concept: rawConcept || 'Pago institucional Fundación ULEP',
+          amountDisplay: rawAmount || (amountCop > 0 ? `$${amountCop.toLocaleString('es-CO')}` : ''),
+          amountCop,
+          currency,
+        });
+      } catch (error) {
+        console.warn('Bold checkout-config SQL log skipped:', error);
+      }
     }
+
+    res.status(201).json({
+      apiKey: boldApiKey,
+      orderId,
+      amount: amountStr,
+      currency,
+      integritySignature,
+      description,
+      redirectionUrl,
+      amountCop,
+    });
   });
 
   // PUBLIC: Create a Bold hosted payment link for a specific invoice (API key stays strictly on server)
@@ -1230,18 +1238,24 @@ async function startServer() {
         return;
       }
 
-      await createBoldPaymentSession({
-        paymentLinkId,
-        checkoutUrl,
-        invoiceId,
-        storageMode,
-        cedula: rawCedula,
-        reference,
-        concept: rawConcept || 'Pago institucional Fundación ULEP',
-        amountDisplay: rawAmount || (amountCop > 0 ? `$${amountCop.toLocaleString('es-CO')}` : ''),
-        amountCop,
-        currency: 'COP',
-      });
+      if (isSqlConfigured) {
+        try {
+          await createBoldPaymentSession({
+            paymentLinkId,
+            checkoutUrl,
+            invoiceId,
+            storageMode,
+            cedula: rawCedula,
+            reference,
+            concept: rawConcept || 'Pago institucional Fundación ULEP',
+            amountDisplay: rawAmount || (amountCop > 0 ? `$${amountCop.toLocaleString('es-CO')}` : ''),
+            amountCop,
+            currency: 'COP',
+          });
+        } catch (error) {
+          console.warn('Bold create-link SQL log skipped:', error);
+        }
+      }
 
       res.status(201).json({
         paymentLinkId,
@@ -1548,6 +1562,11 @@ async function startServer() {
       return;
     }
 
+    if (!isSqlConfigured) {
+      res.json({ approved: [] });
+      return;
+    }
+
     try {
       const rows = await listApprovedBoldPaymentsByCedula(cleanCedula);
       res.json({
@@ -1562,7 +1581,7 @@ async function startServer() {
       });
     } catch (error) {
       console.error('Public Bold status lookup failed:', error);
-      res.status(500).json({ approved: [] });
+      res.json({ approved: [] });
     }
   });
 
@@ -2471,7 +2490,7 @@ async function startServer() {
   } else {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
+    app.use((_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }

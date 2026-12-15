@@ -1,12 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { CreditCard, Loader2 } from 'lucide-react';
-import type { PaymentRecord } from '../security/firestoreTramites';
+import {
+  getBillingSettingsFromFirestore,
+  type PaymentRecord,
+} from '../security/firestoreTramites';
+import { sanitizeBoldPublicApiKey } from '../utils/billingCalc';
 import { resolveApiUrl } from '../lib/apiUrl';
 
 const BOLD_BUTTON_SCRIPT_SRC = 'https://checkout.bold.co/library/boldPaymentButton.js';
 
 interface BoldCheckoutConfig {
-  orderId: string;
+  orderId?: string;
   apiKey: string;
   currency?: string;
   amount?: string;
@@ -149,8 +153,41 @@ export default function BoldPayButton({
 
       const contentType = configRes.headers.get('content-type') || '';
       if (!contentType.toLowerCase().includes('application/json')) {
+        // Static hosting (e.g. GitHub Pages) has no /api/* server: open Bold's official
+        // zero-backend Botón de Pagos (open-amount) using ONLY the public Identity Key.
+        let publicApiKey = sanitizeBoldPublicApiKey(import.meta.env.VITE_BOLD_API_KEY);
+        if (!publicApiKey) {
+          const settings = await getBillingSettingsFromFirestore().catch(() => null);
+          publicApiKey = sanitizeBoldPublicApiKey(settings?.boldPublicApiKey);
+        }
+
+        if (publicApiKey && scriptLoaded && typeof window.BoldCheckout === 'function') {
+          const amountNote = invoice.amount ? ` · Total: ${invoice.amount}` : '';
+          const description = `Factura ${invoice.reference}${amountNote}${
+            invoice.concept ? ` - ${invoice.concept}` : ''
+          }`.slice(0, 100);
+          const redirectionUrl =
+            window.location.protocol === 'https:'
+              ? `${window.location.origin}/tramites.html`
+              : undefined;
+
+          try {
+            document.querySelectorAll('bold-embedded-checkout').forEach((el) => el.remove());
+            const checkout = new window.BoldCheckout({
+              apiKey: publicApiKey,
+              description,
+              redirectionUrl,
+              renderMode: 'embedded',
+            });
+            checkout.open();
+            return;
+          } catch {
+            // Fall through to helpful error below
+          }
+        }
+
         onError(
-          'El servidor de pagos Bold no está disponible en un hosting estático (como GitHub Pages). Despliega el backend Node.js y configura VITE_API_BASE_URL o apunta tu dominio al servidor.'
+          'Para activar pagos directos desde GitHub Pages sin servidor, ingresa tu Llave de identidad pública de Bold en Panel Admin → Pagos → Impuestos y Bold.'
         );
         return;
       }

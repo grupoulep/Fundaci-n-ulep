@@ -25,6 +25,7 @@ import {
   clampCopAmount,
   clampPercent,
   DEFAULT_BILLING_SETTINGS,
+  sanitizeBoldPublicApiKey,
   type BillingSettings,
 } from '../utils/billingCalc';
 
@@ -819,6 +820,7 @@ function normalizeBillingSettingsDoc(data: Record<string, unknown> | undefined):
     boldPercent: clampPercent(data.boldPercent),
     boldFixedCop: clampCopAmount(data.boldFixedCop),
     applyToUnpaidOnly: data.applyToUnpaidOnly !== false,
+    boldPublicApiKey: sanitizeBoldPublicApiKey(data.boldPublicApiKey),
     updatedBy: typeof data.updatedBy === 'string' ? data.updatedBy : undefined,
     updatedAt:
       data.updatedAt instanceof Timestamp
@@ -881,6 +883,7 @@ export async function saveBillingSettingsInFirestore(input: {
   taxFixedCop: number;
   boldPercent: number;
   boldFixedCop: number;
+  boldPublicApiKey?: string;
 }): Promise<BillingSettings> {
   const uid = requireVerifiedAdminUid();
   const path = `${BILLING_SETTINGS_COLLECTION}/${BILLING_SETTINGS_DOC_ID}`;
@@ -889,6 +892,13 @@ export async function saveBillingSettingsInFirestore(input: {
   const taxFixedCop = clampCopAmount(input.taxFixedCop);
   const boldPercent = clampPercent(input.boldPercent);
   const boldFixedCop = clampCopAmount(input.boldFixedCop);
+  const rawPublicKey = typeof input.boldPublicApiKey === 'string' ? input.boldPublicApiKey.trim() : '';
+  if (rawPublicKey && !sanitizeBoldPublicApiKey(rawPublicKey)) {
+    throw new Error(
+      'La Llave de identidad pública de Bold debe tener entre 24 y 80 caracteres alfanuméricos (no ingreses la Llave secreta de 22 caracteres).'
+    );
+  }
+  const cleanPublicKey = sanitizeBoldPublicApiKey(rawPublicKey);
 
   try {
     await setDoc(doc(db, BILLING_SETTINGS_COLLECTION, BILLING_SETTINGS_DOC_ID), {
@@ -898,6 +908,7 @@ export async function saveBillingSettingsInFirestore(input: {
       boldPercent,
       boldFixedCop,
       applyToUnpaidOnly: true,
+      boldPublicApiKey: cleanPublicKey,
       updatedBy: uid,
       updatedAt: serverTimestamp(),
     });
@@ -912,6 +923,7 @@ export async function saveBillingSettingsInFirestore(input: {
     boldPercent,
     boldFixedCop,
     applyToUnpaidOnly: true,
+    boldPublicApiKey: cleanPublicKey,
     updatedBy: uid,
     updatedAt: new Date().toISOString(),
   };

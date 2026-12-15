@@ -99,6 +99,7 @@ interface AdminPagosSectionProps {
     taxFixedCop: number;
     boldPercent: number;
     boldFixedCop: number;
+    boldPublicApiKey?: string;
   }) => Promise<{ ok: boolean; message: string }>;
   onClearNotice: () => void;
   onSavePayment: (
@@ -191,6 +192,9 @@ export default function AdminPagosSection({
   const [cfgTaxFixed, setCfgTaxFixed] = useState(String(billingSettings.taxFixedCop || 0));
   const [cfgBoldPercent, setCfgBoldPercent] = useState(String(billingSettings.boldPercent || 0));
   const [cfgBoldFixed, setCfgBoldFixed] = useState(String(billingSettings.boldFixedCop || 0));
+  const [cfgBoldPublicApiKey, setCfgBoldPublicApiKey] = useState(
+    billingSettings.boldPublicApiKey || ''
+  );
   const [cfgSampleBase, setCfgSampleBase] = useState('100000');
   const [savingBillingCfg, setSavingBillingCfg] = useState(false);
 
@@ -200,12 +204,14 @@ export default function AdminPagosSection({
     setCfgTaxFixed(String(billingSettings.taxFixedCop || 0));
     setCfgBoldPercent(String(billingSettings.boldPercent || 0));
     setCfgBoldFixed(String(billingSettings.boldFixedCop || 0));
+    setCfgBoldPublicApiKey(billingSettings.boldPublicApiKey || '');
   }, [
     billingSettings.taxLabel,
     billingSettings.taxPercent,
     billingSettings.taxFixedCop,
     billingSettings.boldPercent,
     billingSettings.boldFixedCop,
+    billingSettings.boldPublicApiKey,
   ]);
 
   // Edit modal state (triggered from Pagos table)
@@ -1654,6 +1660,7 @@ export default function AdminPagosSection({
                 taxFixedCop: clampCopAmount(cfgTaxFixed),
                 boldPercent: clampPercent(cfgBoldPercent),
                 boldFixedCop: clampCopAmount(cfgBoldFixed),
+                boldPublicApiKey: cfgBoldPublicApiKey.trim(),
               });
             } finally {
               setSavingBillingCfg(false);
@@ -1795,6 +1802,29 @@ export default function AdminPagosSection({
                   className="w-full px-3.5 py-2.5 rounded-lg bg-surface-secondary/60 border border-border-subtle text-sm text-ink tabular-nums focus:outline-none focus:bg-surface focus:border-brand focus:ring-2 focus:ring-brand/15"
                 />
               </div>
+            </div>
+
+            <div className="pt-4 border-t border-border-subtle space-y-1.5">
+              <label
+                htmlFor="cfg-bold-public-key"
+                className="block text-xs font-semibold text-ink"
+              >
+                Llave de identidad pública de Bold (para pagos y donaciones en GitHub Pages sin servidor)
+              </label>
+              <input
+                id="cfg-bold-public-key"
+                type="text"
+                maxLength={80}
+                autoComplete="off"
+                spellCheck={false}
+                value={cfgBoldPublicApiKey}
+                onChange={(e) => setCfgBoldPublicApiKey(e.target.value)}
+                placeholder="Pega aquí tu Llave de identidad pública (~43 caracteres)"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-surface-secondary/60 border border-border-subtle text-xs sm:text-sm font-mono text-ink focus:outline-none focus:bg-surface focus:border-brand focus:ring-2 focus:ring-brand/15"
+              />
+              <p className="text-[11px] text-ink-muted leading-relaxed">
+                Solo pega la <strong>Llave de identidad</strong> pública (~43 caracteres de Panel Bold → Integraciones). Nunca pegues tu Llave secreta (22 caracteres) aquí. Permite abrir el Botón de Pagos Bold directamente en <code>fundacionulep.fun</code> sin servidor externo.
+              </p>
             </div>
           </section>
 

@@ -698,7 +698,39 @@ function isAllowedBoldCheckoutUrl(rawUrl: string): boolean {
   }
 }
 
+const DEFAULT_ALLOWED_FRONTEND_ORIGINS = [
+  'https://fundacionulep.fun',
+  'https://www.fundacionulep.fun',
+];
+
+function getAllowedCorsOrigins(): Set<string> {
+  const allowed = new Set<string>(DEFAULT_ALLOWED_FRONTEND_ORIGINS);
+  const rawExtra = process.env.CORS_ALLOWED_ORIGINS?.trim() || '';
+  if (rawExtra) {
+    for (const entry of rawExtra.split(',')) {
+      const candidate = entry.trim().replace(/\/+$/, '');
+      if (/^https:\/\/[a-zA-Z0-9.-]+(?::\d+)?$/.test(candidate)) {
+        allowed.add(candidate.toLowerCase());
+      }
+    }
+  }
+  return allowed;
+}
+
+function resolveTrustedRequestOrigin(req: Request): string {
+  const rawOrigin = sanitizeHeaderValue(req.headers.origin, 180).replace(/\/+$/, '');
+  if (!rawOrigin) return '';
+  if (getAllowedCorsOrigins().has(rawOrigin.toLowerCase())) {
+    return rawOrigin;
+  }
+  return '';
+}
+
 function resolvePublicOrigin(req: Request): string {
+  const trustedOrigin = resolveTrustedRequestOrigin(req);
+  if (trustedOrigin) {
+    return trustedOrigin;
+  }
   const envUrl = process.env.APP_URL?.trim();
   if (envUrl && /^https:\/\/[a-zA-Z0-9.-]+(?::\d+)?(?:\/.*)?$/.test(envUrl)) {
     return envUrl.replace(/\/+$/, '');
@@ -779,6 +811,26 @@ async function startServer() {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', true);
+
+  // Strict CORS for authorized static frontend origins (e.g. https://fundacionulep.fun on GitHub Pages)
+  app.use('/api', (req: Request, res: Response, next) => {
+    const trustedOrigin = resolveTrustedRequestOrigin(req);
+    if (trustedOrigin) {
+      res.setHeader('Access-Control-Allow-Origin', trustedOrigin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+      res.setHeader(
+        'Access-Control-Allow-Headers',
+        'Content-Type, Authorization, X-Audit-Timezone, X-Audit-Locale, X-Audit-Screen, X-Audit-Geo'
+      );
+      res.setHeader('Access-Control-Max-Age', '600');
+      if (req.method === 'OPTIONS') {
+        res.status(204).end();
+        return;
+      }
+    }
+    next();
+  });
 
   // Bold Webhook MUST run BEFORE express.json() so raw request bytes stay intact for HMAC-SHA256 verification
   app.post(

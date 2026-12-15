@@ -19,6 +19,18 @@ export default defineConfig(({ command }) => {
         name: 'inject-production-security-headers',
         apply: 'build',
         transformIndexHtml(html: string) {
+          let extraApiOrigin = '';
+          const rawApiBase = process.env.VITE_API_BASE_URL?.trim() || '';
+          if (rawApiBase) {
+            try {
+              const parsed = new URL(rawApiBase);
+              if (parsed.protocol === 'https:') {
+                extraApiOrigin = ` ${parsed.origin}`;
+              }
+            } catch {
+              // Ignore invalid URL
+            }
+          }
           const csp = [
             "default-src 'self'",
             "script-src 'self' https://checkout.bold.co https://apis.google.com https://www.gstatic.com https://fluted-graph-72ts5.firebaseapp.com https://client.crisp.chat https://settings.crisp.chat",
@@ -26,7 +38,7 @@ export default defineConfig(({ command }) => {
             "img-src 'self' https: data:",
             "font-src 'self' https: data: https://fonts.gstatic.com",
             "media-src 'self' https://client.crisp.chat https://storage.crisp.chat",
-            "connect-src 'self' https://checkout.bold.co https://*.bold.co https://formsubmit.co https://*.googleapis.com https://apis.google.com https://accounts.google.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://client.crisp.chat https://settings.crisp.chat https://storage.crisp.chat wss://client.relay.crisp.chat wss://stream.relay.crisp.chat",
+            `connect-src 'self'${extraApiOrigin} https://checkout.bold.co https://*.bold.co https://formsubmit.co https://*.googleapis.com https://apis.google.com https://accounts.google.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://client.crisp.chat https://settings.crisp.chat https://storage.crisp.chat wss://client.relay.crisp.chat wss://stream.relay.crisp.chat`,
             "frame-src 'self' https://checkout.bold.co https://*.bold.co https://fluted-graph-72ts5.firebaseapp.com https://accounts.google.com https://apis.google.com https://game.crisp.chat https://client.crisp.chat",
             "form-action 'self' https://checkout.bold.co https://*.bold.co https://formsubmit.co",
             "base-uri 'self'",

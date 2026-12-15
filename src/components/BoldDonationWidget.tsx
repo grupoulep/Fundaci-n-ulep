@@ -8,6 +8,7 @@ import {
   Loader2,
   ShieldCheck,
 } from 'lucide-react';
+import { resolveApiUrl } from '../lib/apiUrl';
 
 const BOLD_BUTTON_SCRIPT_SRC = 'https://checkout.bold.co/library/boldPaymentButton.js';
 const PRESET_AMOUNTS = [20_000, 50_000, 100_000, 200_000];
@@ -176,7 +177,7 @@ export default function BoldDonationWidget({
       };
 
       const [configRes, scriptLoaded] = await Promise.all([
-        fetch('/api/bold/donation-config', {
+        fetch(resolveApiUrl('/api/bold/donation-config'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
@@ -186,7 +187,9 @@ export default function BoldDonationWidget({
 
       const contentType = configRes.headers.get('content-type') || '';
       if (!contentType.toLowerCase().includes('application/json')) {
-        setErrorMsg('El servicio de pagos Bold no está disponible en este momento.');
+        setErrorMsg(
+          'El servidor de pagos Bold no está disponible en un hosting estático (como GitHub Pages). Despliega el backend Node.js y configura VITE_API_BASE_URL o apunta tu dominio al servidor.'
+        );
         return;
       }
 
@@ -237,7 +240,7 @@ export default function BoldDonationWidget({
       }
 
       // Fallback to hosted Bold Payment Link if browser blocks third-party checkout script
-      const linkRes = await fetch('/api/bold/donation-link', {
+      const linkRes = await fetch(resolveApiUrl('/api/bold/donation-link'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

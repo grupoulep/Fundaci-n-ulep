@@ -19,6 +19,7 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
+import { resolveApiUrl } from '../lib/apiUrl';
 import {
   auth,
   googleProvider,
@@ -309,7 +310,7 @@ async function fetchJsonIfAvailable<T>(
   init?: RequestInit
 ): Promise<T | null> {
   try {
-    const res = await fetch(url, init);
+    const res = await fetch(resolveApiUrl(url), init);
     if (!res.ok) return null;
     const contentType = res.headers.get('content-type') || '';
     if (!contentType.toLowerCase().includes('application/json')) return null;
@@ -883,7 +884,7 @@ export default function AdminPortalOverlay({
     setAuthLoading(true);
     try {
       const endpoint = authConfigured === false ? '/api/admin/setup' : '/api/admin/login';
-      const res = await fetch(endpoint, {
+      const res = await fetch(resolveApiUrl(endpoint), {
         method: 'POST',
         headers: buildAuditHeaders(null, true),
         body: JSON.stringify({ username: trimmedUser, password: trimmedPass }),
@@ -1020,7 +1021,7 @@ export default function AdminPortalOverlay({
         });
       }
       try {
-        await fetch('/api/admin/logout', {
+        await fetch(resolveApiUrl('/api/admin/logout'), {
           method: 'POST',
           headers: buildAuditHeaders(authToken),
         });
@@ -1649,7 +1650,7 @@ export default function AdminPortalOverlay({
     if (!authToken) return;
     const moduleLabel = getModuleLabel(moduleName);
     if (moduleName === 'PAGOS' || moduleName === 'PAZ_Y_SALVO' || moduleName === 'AUDITORIA') {
-      void fetch('/api/admin/audit-logs/export', {
+      void fetch(resolveApiUrl('/api/admin/audit-logs/export'), {
         method: 'POST',
         headers: buildAuditHeaders(authToken, true),
         body: JSON.stringify({ module: moduleName, recordCount: count }),

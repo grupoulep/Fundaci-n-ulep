@@ -22,6 +22,7 @@ import BoldPayButton from '../components/BoldPayButton';
 import BoldDonationWidget, {
   type DonationReturnStatus,
 } from '../components/BoldDonationWidget';
+import { resolveApiUrl } from '../lib/apiUrl';
 import { FaqAccordionContent } from './PreguntasFrecuentesPage';
 import { withBase } from '../security/paths';
 import { getMediaData, getOrgData } from '../security/vault';
@@ -159,7 +160,7 @@ function PublicConsultaPagosPanel({
     try {
       const [payments, boldStatusRes, liveBillingSettings] = await Promise.all([
         getPublicPaymentsByCedulaFromFirestore(cleanCedula),
-        fetch(`/api/public/bold-status/${encodeURIComponent(cleanCedula)}`, {
+        fetch(resolveApiUrl(`/api/public/bold-status/${encodeURIComponent(cleanCedula)}`), {
           cache: 'no-store',
         })
           .then(async (res) => {

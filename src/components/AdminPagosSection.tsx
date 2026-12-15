@@ -5,22 +5,72 @@ import {
   CalendarOff,
   CheckCircle2,
   Clock,
+  CreditCard,
   Download,
   FileSpreadsheet,
   Pencil,
+  Percent,
   Plus,
   ReceiptText,
+  RefreshCw,
+  RotateCcw,
+  Save,
   Search,
   Trash2,
   Upload,
   UserPlus,
   X,
 } from 'lucide-react';
-import type { PaymentRecord } from '../security/firestoreTramites';
+import type { BillingSettings, PaymentRecord } from '../security/firestoreTramites';
+import {
+  calculateInvoiceBreakdown,
+  clampCopAmount,
+  clampPercent,
+  formatCopAmount,
+  hasActiveBillingCharges,
+} from '../utils/billingCalc';
 
-export type PagosSubTab = 'pagos' | 'registrar-personas' | 'registrar-lista';
+export type PagosSubTab =
+  | 'pagos'
+  | 'pagos-bold'
+  | 'registrar-personas'
+  | 'impuestos-bold';
+type RegisterMode = 'individual' | 'lista';
 export type PaymentFilterKey = 'todos' | 'pagado' | 'pendiente' | 'mora' | 'sin-fecha';
 type PaymentSortKey = 'recientes' | 'fecha-asc' | 'fecha-desc' | 'cedula-asc';
+type BoldStatusFilterKey = 'todos' | 'APPROVED' | 'PENDING' | 'REJECTED';
+
+export interface BoldPaymentItem {
+  id: number;
+  paymentLinkId: string;
+  checkoutUrl: string;
+  invoiceId: string;
+  storageMode: string;
+  cedula: string;
+  reference: string;
+  concept: string;
+  amountDisplay: string;
+  amountCop: number;
+  currency: string;
+  status: string;
+  eventType: string;
+  boldPaymentId: string;
+  boldSubject: string;
+  paymentMethod: string;
+  cardBrand: string;
+  webhookEventId: string;
+  transactionDate: string;
+  firestoreSynced: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BoldConfigStatus {
+  apiKeyConfigured: boolean;
+  webhookSecretConfigured: boolean;
+  sandboxMode: boolean;
+  webhookUrl: string;
+}
 
 export interface SavePaymentInput {
   cedula: string;
@@ -38,6 +88,18 @@ interface AdminPagosSectionProps {
   isFirebaseAdmin: boolean;
   importing: boolean;
   notice: { type: 'ok' | 'err'; text: string } | null;
+  boldPayments: BoldPaymentItem[];
+  boldConfig: BoldConfigStatus | null;
+  loadingBoldPayments: boolean;
+  syncingBoldId: number | null;
+  billingSettings: BillingSettings;
+  onSaveBillingSettings: (input: {
+    taxLabel: string;
+    taxPercent: number;
+    taxFixedCop: number;
+    boldPercent: number;
+    boldFixedCop: number;
+  }) => Promise<{ ok: boolean; message: string }>;
   onClearNotice: () => void;
   onSavePayment: (
     input: SavePaymentInput,
@@ -48,8 +110,12 @@ interface AdminPagosSectionProps {
   onExportCsv: (rows: PaymentRecord[], label?: string) => void;
   onToggleStatus: (item: PaymentRecord) => Promise<void>;
   onDeletePayment: (item: PaymentRecord) => Promise<void>;
+  onRefreshBoldPayments: () => void;
+  onSyncBoldPayment: (item: BoldPaymentItem) => Promise<void>;
   formatSpanishDate: (dateStr: string) => string;
+  formatDateTime: (isoStr: string) => string;
   getTodayDateStamp: () => string;
+  topBanner?: React.ReactNode;
 }
 
 const CEDULA_REGEX = /^[0-9]{5,15}$/;
@@ -74,6 +140,11 @@ export default function AdminPagosSection({
   isFirebaseAdmin,
   importing,
   notice,
+  boldPayments,
+  loadingBoldPayments,
+  syncingBoldId,
+  billingSettings,
+  onSaveBillingSettings,
   onClearNotice,
   onSavePayment,
   onUploadBulkFile,
@@ -81,10 +152,15 @@ export default function AdminPagosSection({
   onExportCsv,
   onToggleStatus,
   onDeletePayment,
+  onRefreshBoldPayments,
+  onSyncBoldPayment,
   formatSpanishDate,
+  formatDateTime,
   getTodayDateStamp,
+  topBanner,
 }: AdminPagosSectionProps) {
   const [subTab, setSubTab] = useState<PagosSubTab>('pagos');
+  const [registerMode, setRegisterMode] = useState<RegisterMode>('individual');
 
   // Table filters & search
   const [statusFilter, setStatusFilter] = useState<PaymentFilterKey>('todos');
@@ -93,6 +169,10 @@ export default function AdminPagosSection({
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  // Bold payments sub-tab state
+  const [boldFilter, setBoldFilter] = useState<BoldStatusFilterKey>('todos');
+  const [boldSearch, setBoldSearch] = useState('');
 
   // Person-by-person registration form state
   const [pCedula, setPCedula] = useState('');
@@ -104,6 +184,29 @@ export default function AdminPagosSection({
   const [pDueDate, setPDueDate] = useState('');
   const [savingNew, setSavingNew] = useState(false);
   const [formLocalError, setFormLocalError] = useState('');
+
+  // Global Tax & Bold Fees editor state
+  const [cfgTaxLabel, setCfgTaxLabel] = useState(billingSettings.taxLabel || 'Impuesto');
+  const [cfgTaxPercent, setCfgTaxPercent] = useState(String(billingSettings.taxPercent || 0));
+  const [cfgTaxFixed, setCfgTaxFixed] = useState(String(billingSettings.taxFixedCop || 0));
+  const [cfgBoldPercent, setCfgBoldPercent] = useState(String(billingSettings.boldPercent || 0));
+  const [cfgBoldFixed, setCfgBoldFixed] = useState(String(billingSettings.boldFixedCop || 0));
+  const [cfgSampleBase, setCfgSampleBase] = useState('100000');
+  const [savingBillingCfg, setSavingBillingCfg] = useState(false);
+
+  React.useEffect(() => {
+    setCfgTaxLabel(billingSettings.taxLabel || 'Impuesto');
+    setCfgTaxPercent(String(billingSettings.taxPercent || 0));
+    setCfgTaxFixed(String(billingSettings.taxFixedCop || 0));
+    setCfgBoldPercent(String(billingSettings.boldPercent || 0));
+    setCfgBoldFixed(String(billingSettings.boldFixedCop || 0));
+  }, [
+    billingSettings.taxLabel,
+    billingSettings.taxPercent,
+    billingSettings.taxFixedCop,
+    billingSettings.boldPercent,
+    billingSettings.boldFixedCop,
+  ]);
 
   // Edit modal state (triggered from Pagos table)
   const [editingItem, setEditingItem] = useState<PaymentRecord | null>(null);
@@ -207,6 +310,51 @@ export default function AdminPagosSection({
     () => filterByKey(payments, exportFilter),
     [payments, exportFilter, todayStamp]
   );
+
+  const boldCounts = useMemo(() => {
+    let approved = 0;
+    let pending = 0;
+    let rejected = 0;
+    for (const row of boldPayments) {
+      if (row.status === 'APPROVED') approved += 1;
+      else if (row.status === 'REJECTED' || row.status === 'VOIDED') rejected += 1;
+      else pending += 1;
+    }
+    return { total: boldPayments.length, approved, pending, rejected };
+  }, [boldPayments]);
+
+  const approvedBoldLookup = useMemo(() => {
+    const byInvoiceId = new Set<string>();
+    const byCedulaRef = new Set<string>();
+    for (const row of boldPayments) {
+      if (row.status !== 'APPROVED') continue;
+      if (row.invoiceId) byInvoiceId.add(row.invoiceId);
+      if (row.cedula && row.reference) {
+        byCedulaRef.add(`${row.cedula}::${row.reference.trim().toLowerCase()}`);
+      }
+    }
+    return { byInvoiceId, byCedulaRef };
+  }, [boldPayments]);
+
+  const filteredBoldPayments = useMemo(() => {
+    const q = boldSearch.trim().toLowerCase();
+    return boldPayments.filter((row) => {
+      if (boldFilter === 'APPROVED' && row.status !== 'APPROVED') return false;
+      if (boldFilter === 'PENDING' && row.status !== 'PENDING') return false;
+      if (boldFilter === 'REJECTED' && row.status !== 'REJECTED' && row.status !== 'VOIDED') {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        row.cedula.toLowerCase().includes(q) ||
+        row.reference.toLowerCase().includes(q) ||
+        row.paymentLinkId.toLowerCase().includes(q) ||
+        row.boldPaymentId.toLowerCase().includes(q) ||
+        row.paymentMethod.toLowerCase().includes(q) ||
+        row.concept.toLowerCase().includes(q)
+      );
+    });
+  }, [boldPayments, boldFilter, boldSearch]);
 
   const resetCreateForm = () => {
     setPCedula('');
@@ -377,131 +525,127 @@ export default function AdminPagosSection({
     }
   };
 
-  const filterTabs: {
-    key: PaymentFilterKey;
-    label: string;
-    count: number;
-    activeClass: string;
-  }[] = [
-    {
-      key: 'todos',
-      label: 'Todos',
-      count: counts.todos,
-      activeClass: 'bg-brand text-on-brand border-brand',
-    },
-    {
-      key: 'pagado',
-      label: 'Pagaron',
-      count: counts.pagado,
-      activeClass: 'bg-emerald-700 text-on-brand border-emerald-700',
-    },
-    {
-      key: 'pendiente',
-      label: 'Faltan por pagar',
-      count: counts.pendiente,
-      activeClass: 'bg-amber-600 text-on-brand border-amber-600',
-    },
-    {
-      key: 'mora',
-      label: 'En mora',
-      count: counts.mora,
-      activeClass: 'bg-red-700 text-on-brand border-red-700',
-    },
-    {
-      key: 'sin-fecha',
-      label: 'Sin fecha de caducidad',
-      count: counts.sinFecha,
-      activeClass: 'bg-brand-dark text-on-brand border-brand-dark',
-    },
-  ];
-
   const hasActiveTableFilters =
     statusFilter !== 'todos' || searchQuery.trim().length > 0 || sortBy !== 'recientes';
 
   return (
-    <div className="space-y-6">
-      {/* Header + 3 Sub-Tabs Navigation */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-border-subtle">
-        <div>
-          <h3 className="text-xl sm:text-2xl font-extrabold text-brand-dark tracking-tight">
-            Gestión de Pagos
-          </h3>
-          <p className="text-xs sm:text-sm text-ink-muted mt-1">
-            Administra registros individuales, carga listas masivas y filtra el estado de cartera en
-            tiempo real.
-          </p>
-        </div>
-
-        <div
-          role="tablist"
-          aria-label="Subsecciones de Pagos"
-          className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-surface-secondary border border-border-subtle self-start lg:self-auto"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={subTab === 'pagos'}
-            onClick={() => {
-              setSubTab('pagos');
-              onClearNotice();
-            }}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-              subTab === 'pagos'
-                ? 'bg-brand text-on-brand shadow-xs'
-                : 'text-ink-muted hover:text-brand-dark hover:bg-surface'
-            }`}
+    <div>
+      {/* Sticky Full-Width Panel Header with Sub-Tabs Navigation */}
+      <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-xs border-b border-border-subtle">
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 py-3 flex items-center justify-center overflow-x-auto">
+          <div
+            role="tablist"
+            aria-label="Subsecciones de Pagos"
+            className="inline-flex items-center gap-1 p-1 rounded-xl bg-surface-secondary/80 border border-border-subtle"
           >
-            <ReceiptText className="w-4 h-4 shrink-0" />
-            <span>Pagos</span>
-            <span
-              className={`text-[11px] tabular-nums font-bold px-1.5 py-0.5 rounded ${
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subTab === 'pagos'}
+              onClick={() => {
+                setSubTab('pagos');
+                onClearNotice();
+              }}
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 subTab === 'pagos'
-                  ? 'bg-on-brand/20 text-on-brand'
-                  : 'bg-surface text-ink-muted'
+                  ? 'bg-brand text-on-brand shadow-xs'
+                  : 'text-ink-muted hover:text-brand-dark hover:bg-surface'
               }`}
             >
-              {payments.length}
-            </span>
-          </button>
+              <ReceiptText className="w-4 h-4 shrink-0" />
+              <span>Pagos</span>
+              <span
+                className={`text-[11px] tabular-nums font-bold px-1.5 py-0.5 rounded ${
+                  subTab === 'pagos'
+                    ? 'bg-on-brand/20 text-on-brand'
+                    : 'bg-surface text-ink-muted'
+                }`}
+              >
+                {payments.length}
+              </span>
+            </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={subTab === 'registrar-personas'}
-            onClick={() => {
-              setSubTab('registrar-personas');
-              setFormLocalError('');
-              onClearNotice();
-            }}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-              subTab === 'registrar-personas'
-                ? 'bg-brand text-on-brand shadow-xs'
-                : 'text-ink-muted hover:text-brand-dark hover:bg-surface'
-            }`}
-          >
-            <UserPlus className="w-4 h-4 shrink-0" />
-            <span>Registrar personas</span>
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subTab === 'pagos-bold'}
+              onClick={() => {
+                setSubTab('pagos-bold');
+                onClearNotice();
+                onRefreshBoldPayments();
+              }}
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                subTab === 'pagos-bold'
+                  ? 'bg-brand text-on-brand shadow-xs'
+                  : 'text-ink-muted hover:text-brand-dark hover:bg-surface'
+              }`}
+            >
+              <CreditCard className="w-4 h-4 shrink-0" />
+              <span>Pagos Bold</span>
+              <span
+                className={`text-[11px] tabular-nums font-bold px-1.5 py-0.5 rounded ${
+                  subTab === 'pagos-bold'
+                    ? 'bg-on-brand/20 text-on-brand'
+                    : boldCounts.approved > 0
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : 'bg-surface text-ink-muted'
+                }`}
+              >
+                {boldCounts.approved > 0 ? boldCounts.approved : boldCounts.total}
+              </span>
+            </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={subTab === 'registrar-lista'}
-            onClick={() => {
-              setSubTab('registrar-lista');
-              onClearNotice();
-            }}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-              subTab === 'registrar-lista'
-                ? 'bg-brand text-on-brand shadow-xs'
-                : 'text-ink-muted hover:text-brand-dark hover:bg-surface'
-            }`}
-          >
-            <FileSpreadsheet className="w-4 h-4 shrink-0" />
-            <span>Registrar lista</span>
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subTab === 'registrar-personas'}
+              onClick={() => {
+                setSubTab('registrar-personas');
+                setFormLocalError('');
+                onClearNotice();
+              }}
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                subTab === 'registrar-personas'
+                  ? 'bg-brand text-on-brand shadow-xs'
+                  : 'text-ink-muted hover:text-brand-dark hover:bg-surface'
+              }`}
+            >
+              <UserPlus className="w-4 h-4 shrink-0" />
+              <span>Registrar personas</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subTab === 'impuestos-bold'}
+              onClick={() => {
+                setSubTab('impuestos-bold');
+                onClearNotice();
+              }}
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                subTab === 'impuestos-bold'
+                  ? 'bg-brand text-on-brand shadow-xs'
+                  : 'text-ink-muted hover:text-brand-dark hover:bg-surface'
+              }`}
+            >
+              <Percent className="w-4 h-4 shrink-0" />
+              <span>Impuestos y Bold</span>
+              {hasActiveBillingCharges(billingSettings) && (
+                <span
+                  aria-hidden="true"
+                  className={`w-2 h-2 rounded-full ${
+                    subTab === 'impuestos-bold' ? 'bg-accent' : 'bg-emerald-500'
+                  }`}
+                />
+              )}
+            </button>
+          </div>
         </div>
-      </div>
+      </header>
+
+      {/* Main Pagos Workspace Body */}
+      <div className="max-w-6xl mx-auto px-5 sm:px-8 py-6 sm:py-8 space-y-6">
+        {topBanner}
 
       {/* Global Pagos Feedback Banner */}
       {notice && (
@@ -541,35 +685,7 @@ export default function AdminPagosSection({
       {/* =================================================================== */}
       {subTab === 'pagos' && (
         <div className="space-y-5">
-          {/* Status Filter Buttons */}
-          <div className="flex flex-wrap items-center gap-2">
-            {filterTabs.map((tab) => {
-              const isActive = statusFilter === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => setStatusFilter(tab.key)}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                    isActive
-                      ? tab.activeClass
-                      : 'border-border-subtle bg-surface text-ink hover:bg-surface-secondary'
-                  }`}
-                >
-                  <span>{tab.label}</span>
-                  <span
-                    className={`tabular-nums font-bold ${
-                      isActive ? 'text-on-brand/90' : 'text-ink-muted'
-                    }`}
-                  >
-                    ({tab.count})
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Search & Sort Toolbar */}
+          {/* Search, Status Filter & Sort Toolbar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="relative flex-1 max-w-md">
               <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -583,6 +699,19 @@ export default function AdminPagosSection({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="Filtrar pagos por estado"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as PaymentFilterKey)}
+                className="px-3 py-2.5 rounded-lg bg-surface-secondary border border-border-subtle text-xs font-semibold text-ink focus:outline-none focus:bg-surface focus:border-brand"
+              >
+                <option value="todos">Estado: Todos ({counts.todos})</option>
+                <option value="pagado">Pagaron ({counts.pagado})</option>
+                <option value="pendiente">Faltan por pagar ({counts.pendiente})</option>
+                <option value="mora">En mora ({counts.mora})</option>
+                <option value="sin-fecha">Sin fecha ({counts.sinFecha})</option>
+              </select>
+
               <select
                 aria-label="Ordenar pagos"
                 value={sortBy}
@@ -625,7 +754,7 @@ export default function AdminPagosSection({
               </p>
               <p className="text-xs text-ink-muted">
                 {payments.length === 0
-                  ? 'Usa "Registrar personas" o "Registrar lista" para agregar los primeros registros.'
+                  ? 'Usa "Registrar personas" para agregar registros de forma individual o mediante lista CSV.'
                   : 'Prueba cambiando el estado o limpiando la búsqueda.'}
               </p>
             </div>
@@ -670,8 +799,29 @@ export default function AdminPagosSection({
                             </span>
                           </td>
 
-                          <td className="py-3.5 px-4 font-bold text-brand tabular-nums whitespace-nowrap">
-                            {item.amount || '—'}
+                          <td className="py-3.5 px-4 tabular-nums whitespace-nowrap">
+                            {(() => {
+                              const bd = calculateInvoiceBreakdown(
+                                item.amount,
+                                item.isPaid,
+                                billingSettings
+                              );
+                              if (!item.isPaid && bd.hasChargesApplied) {
+                                return (
+                                  <div className="space-y-0.5">
+                                    <p className="font-bold text-brand">{bd.totalDisplay}</p>
+                                    <p className="text-[11px] font-medium text-ink-muted">
+                                      Base {bd.baseDisplay}
+                                    </p>
+                                  </div>
+                                );
+                              }
+                              return (
+                                <span className="font-bold text-brand">
+                                  {item.amount || '—'}
+                                </span>
+                              );
+                            })()}
                           </td>
 
                           <td className="py-3.5 px-4 whitespace-nowrap">
@@ -700,10 +850,20 @@ export default function AdminPagosSection({
 
                           <td className="py-3.5 px-4 whitespace-nowrap">
                             {item.isPaid ? (
-                              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
-                                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                                <span>Pagado</span>
-                              </span>
+                              <div className="space-y-0.5">
+                                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+                                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                                  <span>Pagado</span>
+                                </span>
+                                {(approvedBoldLookup.byInvoiceId.has(item.id) ||
+                                  approvedBoldLookup.byCedulaRef.has(
+                                    `${item.cedula}::${item.reference.trim().toLowerCase()}`
+                                  )) && (
+                                  <p className="text-[11px] font-semibold text-emerald-600">
+                                    Confirmado vía Bold
+                                  </p>
+                                )}
+                              </div>
                             ) : overdue ? (
                               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-red-700">
                                 <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -782,7 +942,11 @@ export default function AdminPagosSection({
                 </span>
                 <button
                   type="button"
-                  onClick={() => setSubTab('registrar-lista')}
+                  onClick={() => {
+                    setSubTab('registrar-personas');
+                    setRegisterMode('lista');
+                    onClearNotice();
+                  }}
                   className="font-semibold text-brand hover:text-brand-hover hover:underline cursor-pointer"
                 >
                   Ir a plantilla / exportar →
@@ -794,36 +958,318 @@ export default function AdminPagosSection({
       )}
 
       {/* =================================================================== */}
-      {/* SUB-TAB 2: REGISTRAR PERSONAS (INDIVIDUAL REGISTRATION FORM)        */}
+      {/* SUB-TAB 1B: PAGOS BOLD (PASARELA + WEBHOOK CONFIRMATIONS)           */}
       {/* =================================================================== */}
-      {subTab === 'registrar-personas' && (
-        <div className="max-w-3xl rounded-2xl border border-border-subtle bg-surface-secondary p-5 sm:p-7">
-          <div className="mb-5">
-            <h4 className="text-lg font-extrabold text-brand-dark">
-              Registrar persona por persona
-            </h4>
-            <p className="text-xs sm:text-sm text-ink-muted mt-1">
-              Ingresa los datos de una factura o pago. Puedes registrar varias facturas para la
-              misma cédula.
-            </p>
+      {subTab === 'pagos-bold' && (
+        <div className="space-y-5">
+          {/* Bold Filter Tabs, Search & Refresh */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {(
+                [
+                  {
+                    key: 'todos' as BoldStatusFilterKey,
+                    label: 'Todos',
+                    count: boldCounts.total,
+                    activeClass: 'bg-brand text-on-brand border-brand',
+                  },
+                  {
+                    key: 'APPROVED' as BoldStatusFilterKey,
+                    label: 'Confirmados',
+                    count: boldCounts.approved,
+                    activeClass: 'bg-emerald-700 text-on-brand border-emerald-700',
+                  },
+                  {
+                    key: 'PENDING' as BoldStatusFilterKey,
+                    label: 'Pendientes',
+                    count: boldCounts.pending,
+                    activeClass: 'bg-amber-600 text-on-brand border-amber-600',
+                  },
+                  {
+                    key: 'REJECTED' as BoldStatusFilterKey,
+                    label: 'Rechazados / Anulados',
+                    count: boldCounts.rejected,
+                    activeClass: 'bg-red-700 text-on-brand border-red-700',
+                  },
+                ] as const
+              ).map((tab) => {
+                const isActive = boldFilter === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setBoldFilter(tab.key)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      isActive
+                        ? tab.activeClass
+                        : 'border-border-subtle bg-surface text-ink hover:bg-surface-secondary'
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    <span
+                      className={`tabular-nums font-bold ${
+                        isActive ? 'text-on-brand/90' : 'text-ink-muted'
+                      }`}
+                    >
+                      ({tab.count})
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <div className="relative flex-1 sm:w-72">
+                <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={boldSearch}
+                  onChange={(e) => setBoldSearch(e.target.value)}
+                  placeholder="Buscar cédula, referencia o ID Bold..."
+                  className="w-full pl-9 pr-3 py-2 rounded-lg bg-surface-secondary border border-border-subtle text-xs sm:text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-surface focus:border-brand focus:ring-2 focus:ring-brand/15"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={onRefreshBoldPayments}
+                disabled={loadingBoldPayments}
+                aria-label="Actualizar pagos Bold"
+                title="Actualizar"
+                className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary disabled:opacity-60 text-ink transition-colors cursor-pointer shrink-0"
+              >
+                <RefreshCw
+                  className={`w-4 h-4 text-brand ${loadingBoldPayments ? 'animate-spin' : ''}`}
+                />
+              </button>
+            </div>
           </div>
 
+          {/* Bold Transactions Table */}
+          {loadingBoldPayments && boldPayments.length === 0 ? (
+            <div className="rounded-xl border border-border-subtle bg-surface-secondary py-12 px-4 text-center text-sm text-ink-muted">
+              Cargando transacciones de Bold...
+            </div>
+          ) : filteredBoldPayments.length === 0 ? (
+            <div className="rounded-xl border border-border-subtle bg-surface-secondary py-12 px-4 text-center space-y-1.5">
+              <p className="text-sm font-semibold text-ink">
+                {boldPayments.length === 0
+                  ? 'Aún no se han registrado pagos en línea con Bold.'
+                  : 'No se encontraron transacciones Bold con ese filtro.'}
+              </p>
+              <p className="text-xs text-ink-muted">
+                Cuando un usuario haga clic en «Pagar» en su factura y complete el pago en Bold, la
+                confirmación del webhook aparecerá automáticamente aquí.
+              </p>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-border-subtle bg-surface overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse min-w-[820px]">
+                  <thead>
+                    <tr className="bg-surface-secondary border-b border-border-subtle text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                      <th className="py-3 px-4">Fecha</th>
+                      <th className="py-3 px-4">Cédula</th>
+                      <th className="py-3 px-4">Factura / Concepto</th>
+                      <th className="py-3 px-4">ID Bold / Método</th>
+                      <th className="py-3 px-4">Valor</th>
+                      <th className="py-3 px-4">Estado Webhook</th>
+                      <th className="py-3 px-4 text-right">Factura</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border-subtle text-xs sm:text-sm">
+                    {filteredBoldPayments.map((row) => {
+                      const isApproved = row.status === 'APPROVED';
+                      const isRejected = row.status === 'REJECTED' || row.status === 'VOIDED';
+                      const isSyncing = syncingBoldId === row.id;
+                      const formattedValue =
+                        row.amountDisplay ||
+                        (row.amountCop > 0
+                          ? `$${row.amountCop.toLocaleString('es-CO')} ${row.currency}`
+                          : '—');
+
+                      return (
+                        <tr
+                          key={row.id}
+                          className="hover:bg-surface-secondary/60 transition-colors"
+                        >
+                          <td className="py-3.5 px-4 text-xs text-ink-muted whitespace-nowrap tabular-nums">
+                            {formatDateTime(row.transactionDate || row.updatedAt || row.createdAt)}
+                          </td>
+
+                          <td className="py-3.5 px-4 font-bold text-brand-dark tabular-nums whitespace-nowrap">
+                            {row.cedula || '—'}
+                          </td>
+
+                          <td className="py-3.5 px-4 max-w-[230px]">
+                            <p className="font-semibold text-ink tabular-nums">
+                              {row.reference || '—'}
+                            </p>
+                            {row.concept && (
+                              <p className="text-xs text-ink-muted truncate">{row.concept}</p>
+                            )}
+                          </td>
+
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <p className="font-mono text-xs text-ink">
+                              {row.boldPaymentId || row.paymentLinkId}
+                            </p>
+                            {row.paymentMethod && (
+                              <p className="text-[11px] text-ink-muted">
+                                {row.paymentMethod}
+                                {row.cardBrand ? ` · ${row.cardBrand}` : ''}
+                              </p>
+                            )}
+                          </td>
+
+                          <td className="py-3.5 px-4 font-bold text-brand tabular-nums whitespace-nowrap">
+                            {formattedValue}
+                          </td>
+
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            {isApproved ? (
+                              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+                                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                                <span>Confirmado</span>
+                              </span>
+                            ) : isRejected ? (
+                              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-red-700">
+                                <AlertTriangle className="w-4 h-4 shrink-0" />
+                                <span>{row.status === 'VOIDED' ? 'Anulado' : 'Rechazado'}</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700">
+                                <Clock className="w-4 h-4 shrink-0" />
+                                <span>En espera</span>
+                              </span>
+                            )}
+                          </td>
+
+                          <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                            {isApproved ? (
+                              row.firestoreSynced ? (
+                                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  <span>Sincronizada</span>
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={isSyncing || !isFirebaseAdmin}
+                                  onClick={() => void onSyncBoldPayment(row)}
+                                  className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold transition-colors cursor-pointer"
+                                >
+                                  {isSyncing ? 'Aplicando...' : 'Marcar factura pagada'}
+                                </button>
+                              )
+                            ) : (
+                              <span className="text-xs text-ink-muted">—</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* =================================================================== */}
+      {/* SUB-TAB 2: REGISTRAR PERSONAS (INDIVIDUAL + LISTA CSV INTEGRADA)    */}
+      {/* =================================================================== */}
+      {subTab === 'registrar-personas' && (
+        <div className="space-y-6">
+          {/* Mode Switcher: Individual vs Lista CSV */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border-subtle">
+            <div>
+              <h3 className="text-base font-extrabold text-brand-dark">
+                {registerMode === 'individual'
+                  ? 'Registro individual de pago'
+                  : 'Carga masiva y exportación por lista CSV'}
+              </h3>
+              <p className="text-xs text-ink-muted mt-0.5">
+                {registerMode === 'individual'
+                  ? 'Crea una factura o saldo pendiente para una sola cédula.'
+                  : 'Descarga la plantilla oficial, carga hasta 500 registros o exporta tus pagos.'}
+              </p>
+            </div>
+
+            <div
+              role="tablist"
+              aria-label="Modo de registro de pagos"
+              className="inline-flex items-center gap-1 p-1 rounded-xl bg-surface-secondary border border-border-subtle self-start sm:self-auto shrink-0"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={registerMode === 'individual'}
+                onClick={() => {
+                  setRegisterMode('individual');
+                  setFormLocalError('');
+                  onClearNotice();
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  registerMode === 'individual'
+                    ? 'bg-surface text-brand-dark shadow-xs'
+                    : 'text-ink-muted hover:text-brand-dark'
+                }`}
+              >
+                <UserPlus className="w-3.5 h-3.5 shrink-0" />
+                <span>Una persona</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={registerMode === 'lista'}
+                onClick={() => {
+                  setRegisterMode('lista');
+                  onClearNotice();
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  registerMode === 'lista'
+                    ? 'bg-surface text-brand-dark shadow-xs'
+                    : 'text-ink-muted hover:text-brand-dark'
+                }`}
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+                <span>Registrar lista</span>
+              </button>
+            </div>
+          </div>
+
+          {registerMode === 'individual' ? (
+        <form
+          onSubmit={handleCreateSubmit}
+          className="max-w-3xl mx-auto space-y-5"
+          noValidate
+        >
           {formLocalError && (
             <div
               role="alert"
-              className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-xs font-medium text-red-800 flex items-start gap-2"
+              className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs font-medium text-red-800 flex items-start gap-2"
             >
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{formLocalError}</span>
             </div>
           )}
 
-          <form onSubmit={handleCreateSubmit} className="space-y-4" noValidate>
+          {/* Section 1: Titular y referencia */}
+          <section className="rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6 space-y-4">
+            <div className="flex items-center gap-2.5 pb-3 border-b border-border-subtle">
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-brand/10 text-brand text-xs font-extrabold tabular-nums">
+                1
+              </span>
+              <h4 className="text-sm font-bold text-brand-dark">Titular y referencia</h4>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label
                   htmlFor="pago-cedula"
-                  className="block text-xs font-semibold text-ink mb-1"
+                  className="block text-xs font-semibold text-ink mb-1.5"
                 >
                   Número de cédula *
                 </label>
@@ -834,14 +1280,14 @@ export default function AdminPagosSection({
                   value={pCedula}
                   onChange={(e) => setPCedula(e.target.value.replace(/\D/g, '').slice(0, 15))}
                   placeholder="Ej. 1061700001"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-border-subtle text-sm text-ink placeholder:text-ink-muted tabular-nums focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-surface-secondary/60 border border-border-subtle text-sm text-ink placeholder:text-ink-muted tabular-nums focus:outline-none focus:bg-surface focus:border-brand focus:ring-2 focus:ring-brand/15"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="pago-referencia"
-                  className="block text-xs font-semibold text-ink mb-1"
+                  className="block text-xs font-semibold text-ink mb-1.5"
                 >
                   Referencia de pago *
                 </label>
@@ -852,16 +1298,28 @@ export default function AdminPagosSection({
                   value={pReference}
                   onChange={(e) => setPReference(e.target.value)}
                   placeholder="Ej. REF-2026-001"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-border-subtle text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-surface-secondary/60 border border-border-subtle text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-surface focus:border-brand focus:ring-2 focus:ring-brand/15"
                 />
               </div>
+            </div>
+          </section>
 
+          {/* Section 2: Valor y concepto */}
+          <section className="rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6 space-y-4">
+            <div className="flex items-center gap-2.5 pb-3 border-b border-border-subtle">
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-brand/10 text-brand text-xs font-extrabold tabular-nums">
+                2
+              </span>
+              <h4 className="text-sm font-bold text-brand-dark">Valor y concepto</h4>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label
                   htmlFor="pago-valor"
-                  className="block text-xs font-semibold text-ink mb-1"
+                  className="block text-xs font-semibold text-ink mb-1.5"
                 >
-                  Valor a pagar
+                  Valor base
                 </label>
                 <input
                   id="pago-valor"
@@ -870,14 +1328,14 @@ export default function AdminPagosSection({
                   value={pAmount}
                   onChange={(e) => setPAmount(e.target.value)}
                   placeholder="Ej. $150.000"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-border-subtle text-sm text-ink placeholder:text-ink-muted tabular-nums focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-surface-secondary/60 border border-border-subtle text-sm text-ink placeholder:text-ink-muted tabular-nums focus:outline-none focus:bg-surface focus:border-brand focus:ring-2 focus:ring-brand/15"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="pago-concepto"
-                  className="block text-xs font-semibold text-ink mb-1"
+                  className="block text-xs font-semibold text-ink mb-1.5"
                 >
                   Concepto
                 </label>
@@ -888,17 +1346,44 @@ export default function AdminPagosSection({
                   value={pConcept}
                   onChange={(e) => setPConcept(e.target.value)}
                   placeholder="Ej. Cuota de formación / Matrícula"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-border-subtle text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-surface-secondary/60 border border-border-subtle text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-surface focus:border-brand focus:ring-2 focus:ring-brand/15"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            {!pIsPaid &&
+              hasActiveBillingCharges(billingSettings) &&
+              (() => {
+                const preview = calculateInvoiceBreakdown(pAmount, false, billingSettings);
+                if (!preview.hasChargesApplied) return null;
+                return (
+                  <div className="rounded-xl bg-surface-secondary/70 border border-border-subtle px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="text-ink-muted">
+                      Total con cargos activos ({billingSettings.taxLabel} + Bold):
+                    </span>
+                    <span className="font-extrabold text-brand tabular-nums">
+                      {preview.totalDisplay}
+                    </span>
+                  </div>
+                );
+              })()}
+          </section>
+
+          {/* Section 3: Estado y vencimiento */}
+          <section className="rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6 space-y-4">
+            <div className="flex items-center gap-2.5 pb-3 border-b border-border-subtle">
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-brand/10 text-brand text-xs font-extrabold tabular-nums">
+                3
+              </span>
+              <h4 className="text-sm font-bold text-brand-dark">Estado y vencimiento</h4>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <span className="block text-xs font-semibold text-ink mb-1.5">
                   Estado del pago *
                 </span>
-                <div className="flex items-center gap-1 p-1 bg-surface border border-border-subtle rounded-lg">
+                <div className="flex items-center gap-1 p-1 bg-surface-secondary/60 border border-border-subtle rounded-lg">
                   <button
                     type="button"
                     onClick={() => setPIsPaid(false)}
@@ -939,7 +1424,7 @@ export default function AdminPagosSection({
                       }}
                       className="w-3.5 h-3.5 rounded border-border-subtle accent-brand"
                     />
-                    <span>Sin fecha de caducidad</span>
+                    <span>Sin fecha límite</span>
                   </label>
                 </div>
                 <input
@@ -948,37 +1433,33 @@ export default function AdminPagosSection({
                   disabled={pNoDueDate}
                   value={pDueDate}
                   onChange={(e) => setPDueDate(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-lg bg-surface border border-border-subtle text-sm text-ink disabled:bg-surface-secondary disabled:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+                  className="w-full px-3.5 py-2 rounded-lg bg-surface-secondary/60 border border-border-subtle text-sm text-ink disabled:bg-surface-secondary disabled:text-ink-muted focus:outline-none focus:bg-surface focus:border-brand focus:ring-2 focus:ring-brand/15"
                 />
               </div>
             </div>
+          </section>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <button
-                type="submit"
-                disabled={savingNew}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-50 text-on-brand text-sm font-semibold transition-colors cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>{savingNew ? 'Guardando...' : 'Registrar persona'}</span>
-              </button>
+          {/* Actions Bar */}
+          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={resetCreateForm}
+              className="px-4 py-2.5 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary text-ink text-sm font-semibold transition-colors cursor-pointer"
+            >
+              Limpiar campos
+            </button>
 
-              <button
-                type="button"
-                onClick={resetCreateForm}
-                className="px-4 py-2.5 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary text-ink text-sm font-semibold transition-colors cursor-pointer"
-              >
-                Limpiar campos
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* =================================================================== */}
-      {/* SUB-TAB 3: REGISTRAR LISTA (TEMPLATE + BULK UPLOAD + EXPORT)        */}
-      {/* =================================================================== */}
-      {subTab === 'registrar-lista' && (
+            <button
+              type="submit"
+              disabled={savingNew}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-50 text-on-brand text-sm font-semibold transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{savingNew ? 'Guardando...' : 'Registrar persona'}</span>
+            </button>
+          </div>
+        </form>
+          ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           {/* Card 1: Download CSV Template */}
           <div className="rounded-2xl border border-border-subtle bg-surface-secondary p-5 sm:p-6 flex flex-col justify-between gap-5">
@@ -1154,7 +1635,305 @@ export default function AdminPagosSection({
             </button>
           </div>
         </div>
+          )}
+        </div>
       )}
+
+      {/* =================================================================== */}
+      {/* SUB-TAB 4: IMPUESTOS Y COBROS DE BOLD (GLOBAL PARA NO PAGAS)        */}
+      {/* =================================================================== */}
+      {subTab === 'impuestos-bold' && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setSavingBillingCfg(true);
+            try {
+              await onSaveBillingSettings({
+                taxLabel: cfgTaxLabel.trim() || 'Impuesto',
+                taxPercent: clampPercent(cfgTaxPercent),
+                taxFixedCop: clampCopAmount(cfgTaxFixed),
+                boldPercent: clampPercent(cfgBoldPercent),
+                boldFixedCop: clampCopAmount(cfgBoldFixed),
+              });
+            } finally {
+              setSavingBillingCfg(false);
+            }
+          }}
+          className="max-w-4xl mx-auto space-y-5"
+          noValidate
+        >
+          {/* Section 1: Impuestos al pago */}
+          <section className="rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-border-subtle">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-brand/10 text-brand text-xs font-extrabold tabular-nums">
+                  1
+                </span>
+                <div>
+                  <h4 className="text-sm font-bold text-brand-dark">Impuestos al pago</h4>
+                  <p className="text-xs text-ink-muted">
+                    Se suma automáticamente sobre el valor base de cada factura pendiente.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label
+                  htmlFor="cfg-tax-label"
+                  className="block text-xs font-semibold text-ink mb-1.5"
+                >
+                  Nombre del impuesto
+                </label>
+                <input
+                  id="cfg-tax-label"
+                  type="text"
+                  maxLength={40}
+                  value={cfgTaxLabel}
+                  onChange={(e) => setCfgTaxLabel(e.target.value)}
+                  placeholder="Ej. IVA"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-surface-secondary/60 border border-border-subtle text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-surface focus:border-brand focus:ring-2 focus:ring-brand/15"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="cfg-tax-percent"
+                  className="block text-xs font-semibold text-ink mb-1.5"
+                >
+                  Porcentaje (%)
+                </label>
+                <input
+                  id="cfg-tax-percent"
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="0.01"
+                  value={cfgTaxPercent}
+                  onChange={(e) => setCfgTaxPercent(e.target.value)}
+                  placeholder="0"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-surface-secondary/60 border border-border-subtle text-sm text-ink tabular-nums focus:outline-none focus:bg-surface focus:border-brand focus:ring-2 focus:ring-brand/15"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="cfg-tax-fixed"
+                  className="block text-xs font-semibold text-ink mb-1.5"
+                >
+                  Valor fijo adicional (COP)
+                </label>
+                <input
+                  id="cfg-tax-fixed"
+                  type="number"
+                  min={0}
+                  max={100000000}
+                  step="100"
+                  value={cfgTaxFixed}
+                  onChange={(e) => setCfgTaxFixed(e.target.value)}
+                  placeholder="0"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-surface-secondary/60 border border-border-subtle text-sm text-ink tabular-nums focus:outline-none focus:bg-surface focus:border-brand focus:ring-2 focus:ring-brand/15"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Section 2: Cobros de Bold por registro */}
+          <section className="rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6 space-y-4">
+            <div className="flex items-center gap-2.5 pb-3 border-b border-border-subtle">
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-brand/10 text-brand text-xs font-extrabold tabular-nums">
+                2
+              </span>
+              <div>
+                <h4 className="text-sm font-bold text-brand-dark">
+                  Cobros de Bold por registro
+                </h4>
+                <p className="text-xs text-ink-muted">
+                  Comisión porcentual y/o tarifa fija de pasarela aplicada por cada factura.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label
+                  htmlFor="cfg-bold-percent"
+                  className="block text-xs font-semibold text-ink mb-1.5"
+                >
+                  Comisión Bold (%)
+                </label>
+                <input
+                  id="cfg-bold-percent"
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="0.01"
+                  value={cfgBoldPercent}
+                  onChange={(e) => setCfgBoldPercent(e.target.value)}
+                  placeholder="Ej. 2.99"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-surface-secondary/60 border border-border-subtle text-sm text-ink tabular-nums focus:outline-none focus:bg-surface focus:border-brand focus:ring-2 focus:ring-brand/15"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="cfg-bold-fixed"
+                  className="block text-xs font-semibold text-ink mb-1.5"
+                >
+                  Tarifa fija Bold por registro (COP)
+                </label>
+                <input
+                  id="cfg-bold-fixed"
+                  type="number"
+                  min={0}
+                  max={100000000}
+                  step="100"
+                  value={cfgBoldFixed}
+                  onChange={(e) => setCfgBoldFixed(e.target.value)}
+                  placeholder="Ej. 900"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-surface-secondary/60 border border-border-subtle text-sm text-ink tabular-nums focus:outline-none focus:bg-surface focus:border-brand focus:ring-2 focus:ring-brand/15"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Section 3: Simulación en tiempo real y alcance */}
+          {(() => {
+            const draftSettings: BillingSettings = {
+              taxLabel: cfgTaxLabel.trim() || 'Impuesto',
+              taxPercent: clampPercent(cfgTaxPercent),
+              taxFixedCop: clampCopAmount(cfgTaxFixed),
+              boldPercent: clampPercent(cfgBoldPercent),
+              boldFixedCop: clampCopAmount(cfgBoldFixed),
+              applyToUnpaidOnly: true,
+            };
+            const sim = calculateInvoiceBreakdown(cfgSampleBase, false, draftSettings);
+            return (
+              <section className="rounded-2xl border border-border-subtle bg-surface-secondary/60 p-5 sm:p-6 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border-subtle">
+                  <div className="flex items-center gap-2.5">
+                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-brand/10 text-brand text-xs font-extrabold tabular-nums">
+                      3
+                    </span>
+                    <h4 className="text-sm font-bold text-brand-dark">
+                      Simulación y alcance del cambio
+                    </h4>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <label
+                      htmlFor="cfg-sample-base"
+                      className="text-xs font-medium text-ink-muted whitespace-nowrap"
+                    >
+                      Probar con valor base:
+                    </label>
+                    <input
+                      id="cfg-sample-base"
+                      type="number"
+                      min={0}
+                      step="1000"
+                      value={cfgSampleBase}
+                      onChange={(e) => setCfgSampleBase(e.target.value)}
+                      className="w-32 px-3 py-1.5 rounded-lg bg-surface border border-border-subtle text-xs font-semibold text-ink tabular-nums focus:outline-none focus:border-brand"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="rounded-xl border border-border-subtle bg-surface p-4 space-y-2 text-xs">
+                    <div className="flex items-center justify-between text-ink-muted">
+                      <span>Valor base</span>
+                      <span className="font-semibold text-ink tabular-nums">{sim.baseDisplay}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-ink-muted">
+                      <span>
+                        {draftSettings.taxLabel}
+                        {draftSettings.taxPercent > 0 ? ` (${draftSettings.taxPercent}%)` : ''}
+                      </span>
+                      <span className="font-semibold text-ink tabular-nums">{sim.taxDisplay}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-ink-muted">
+                      <span>
+                        Cobro Bold
+                        {draftSettings.boldPercent > 0 ? ` (${draftSettings.boldPercent}%)` : ''}
+                      </span>
+                      <span className="font-semibold text-ink tabular-nums">
+                        {sim.boldFeeDisplay}
+                      </span>
+                    </div>
+                    <div className="pt-2 border-t border-dashed border-border-subtle flex items-center justify-between text-sm">
+                      <span className="font-bold text-brand-dark">Total en factura</span>
+                      <span className="font-extrabold text-brand tabular-nums">
+                        {sim.totalDisplay}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-border-subtle bg-surface p-4 flex flex-col justify-center space-y-2.5 text-xs">
+                    <div className="flex items-start gap-2">
+                      <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <p className="text-ink">
+                        <strong className="font-bold tabular-nums">{counts.pendiente}</strong>{' '}
+                        factura(s) pendiente(s) se actualizarán automáticamente con estos cargos.
+                      </p>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                      <p className="text-ink-muted">
+                        <strong className="font-bold text-ink tabular-nums">
+                          {counts.pagado}
+                        </strong>{' '}
+                        factura(s) ya pagada(s) no sufrirán ningún cambio.
+                      </p>
+                    </div>
+                    {billingSettings.updatedAt && (
+                      <p className="text-[11px] text-ink-muted pt-1 border-t border-border-subtle">
+                        Último ajuste: {formatDateTime(billingSettings.updatedAt)} ·{' '}
+                        {billingSettings.taxLabel} {billingSettings.taxPercent}% +{' '}
+                        {formatCopAmount(billingSettings.taxFixedCop)} · Bold{' '}
+                        {billingSettings.boldPercent}% +{' '}
+                        {formatCopAmount(billingSettings.boldFixedCop)}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </section>
+            );
+          })()}
+
+          {/* Save / Reset Actions */}
+          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
+            <button
+              type="button"
+              disabled={savingBillingCfg}
+              onClick={() => {
+                setCfgTaxLabel('Impuesto');
+                setCfgTaxPercent('0');
+                setCfgTaxFixed('0');
+                setCfgBoldPercent('0');
+                setCfgBoldFixed('0');
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary text-ink text-sm font-semibold transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>Dejar en $0</span>
+            </button>
+
+            <button
+              type="submit"
+              disabled={savingBillingCfg || !isFirebaseAdmin}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-50 text-on-brand text-sm font-semibold transition-colors cursor-pointer"
+            >
+              <Save className="w-4 h-4" />
+              <span>{savingBillingCfg ? 'Guardando...' : 'Guardar configuración'}</span>
+            </button>
+          </div>
+        </form>
+      )}
+
+
+      </div>
 
       {/* =================================================================== */}
       {/* IN-PLACE EDIT MODAL FOR PAYMENT ROW                                 */}

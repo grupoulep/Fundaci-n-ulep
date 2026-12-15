@@ -7,6 +7,7 @@ import {
   onSnapshot,
   query,
   serverTimestamp,
+  setDoc,
   Timestamp,
   updateDoc,
   where,
@@ -20,7 +21,16 @@ import {
   isFirebaseAdminUser,
   OperationType,
 } from './firebase';
+import {
+  clampCopAmount,
+  clampPercent,
+  DEFAULT_BILLING_SETTINGS,
+  type BillingSettings,
+} from '../utils/billingCalc';
 
+export type { BillingSettings };
+export const BILLING_SETTINGS_COLLECTION = 'billing_settings';
+export const BILLING_SETTINGS_DOC_ID = 'global';
 export const PAYMENTS_MASTER_COLLECTION = 'payments';
 export const PAYMENTS_COLLECTION = 'payment_queries';
 export const PAYMENT_QUERY_ITEMS_SUBCOLLECTION = 'items';
@@ -798,3 +808,112 @@ export async function deletePazYSalvoInFirestore(id: string, cedula?: string): P
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
+
+function normalizeBillingSettingsDoc(data: Record<string, unknown> | undefined): BillingSettings {
+  if (!data) return { ...DEFAULT_BILLING_SETTINGS };
+  const rawLabel = typeof data.taxLabel === 'string' ? data.taxLabel.trim().slice(0, 40) : '';
+  return {
+    taxLabel: rawLabel || DEFAULT_BILLING_SETTINGS.taxLabel,
+    taxPercent: clampPercent(data.taxPercent),
+    taxFixedCop: clampCopAmount(data.taxFixedCop),
+    boldPercent: clampPercent(data.boldPercent),
+    boldFixedCop: clampCopAmount(data.boldFixedCop),
+    applyToUnpaidOnly: data.applyToUnpaidOnly !== false,
+    updatedBy: typeof data.updatedBy === 'string' ? data.updatedBy : undefined,
+    updatedAt:
+      data.updatedAt instanceof Timestamp
+        ? data.updatedAt.toDate().toISOString()
+        : typeof data.updatedAt === 'string'
+          ? data.updatedAt
+          : undefined,
+  };
+}
+
+/**
+ * PUBLIC / ADMIN: Read global tax & Bold fee configuration from /billing_settings/global.
+ */
+export async function getBillingSettingsFromFirestore(): Promise<BillingSettings> {
+  const path = `${BILLING_SETTINGS_COLLECTION}/${BILLING_SETTINGS_DOC_ID}`;
+  try {
+    const snap = await getDoc(doc(db, BILLING_SETTINGS_COLLECTION, BILLING_SETTINGS_DOC_ID));
+    if (!snap.exists()) return { ...DEFAULT_BILLING_SETTINGS };
+    return normalizeBillingSettingsDoc(snap.data() as Record<string, unknown>);
+  } catch (error) {
+    // Fallback gracefully to zero charges if rules or doc are not yet initialized
+    const code = (error as { code?: string })?.code ?? '';
+    if (code === 'permission-denied' || code === 'not-found') {
+      return { ...DEFAULT_BILLING_SETTINGS };
+    }
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+/**
+ * ADMIN: Subscribe to live updates of /billing_settings/global.
+ */
+export function subscribeBillingSettings(
+  onData: (settings: BillingSettings) => void,
+  onError?: (err: unknown) => void
+): Unsubscribe {
+  const ref = doc(db, BILLING_SETTINGS_COLLECTION, BILLING_SETTINGS_DOC_ID);
+  return onSnapshot(
+    ref,
+    (snap) => {
+      if (!snap.exists()) {
+        onData({ ...DEFAULT_BILLING_SETTINGS });
+        return;
+      }
+      onData(normalizeBillingSettingsDoc(snap.data() as Record<string, unknown>));
+    },
+    (error) => {
+      onError?.(error);
+    }
+  );
+}
+
+/**
+ * ADMIN: Persist global tax and Bold fee settings to /billing_settings/global.
+ * Always applies dynamically to unpaid invoices only (paid invoices stay frozen).
+ */
+export async function saveBillingSettingsInFirestore(input: {
+  taxLabel: string;
+  taxPercent: number;
+  taxFixedCop: number;
+  boldPercent: number;
+  boldFixedCop: number;
+}): Promise<BillingSettings> {
+  const uid = requireVerifiedAdminUid();
+  const path = `${BILLING_SETTINGS_COLLECTION}/${BILLING_SETTINGS_DOC_ID}`;
+  const cleanLabel = input.taxLabel.trim().slice(0, 40) || 'Impuesto';
+  const taxPercent = clampPercent(input.taxPercent);
+  const taxFixedCop = clampCopAmount(input.taxFixedCop);
+  const boldPercent = clampPercent(input.boldPercent);
+  const boldFixedCop = clampCopAmount(input.boldFixedCop);
+
+  try {
+    await setDoc(doc(db, BILLING_SETTINGS_COLLECTION, BILLING_SETTINGS_DOC_ID), {
+      taxLabel: cleanLabel,
+      taxPercent,
+      taxFixedCop,
+      boldPercent,
+      boldFixedCop,
+      applyToUnpaidOnly: true,
+      updatedBy: uid,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+
+  return {
+    taxLabel: cleanLabel,
+    taxPercent,
+    taxFixedCop,
+    boldPercent,
+    boldFixedCop,
+    applyToUnpaidOnly: true,
+    updatedBy: uid,
+    updatedAt: new Date().toISOString(),
+  };
+}
+

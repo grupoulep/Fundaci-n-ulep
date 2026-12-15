@@ -6,28 +6,38 @@ import {
   ReceiptText,
   HelpCircle,
   Mail,
-  Phone,
   Clock,
   Search,
   CheckCircle2,
   AlertCircle,
   ChevronDown,
   Download,
+  ExternalLink,
 } from 'lucide-react';
 import SiteLayout from '../components/SiteLayout';
 import PqrsInlinePanel from '../components/PqrsInlinePanel';
 import ErrorBoundary from '../components/ErrorBoundary';
 import AdminPortalOverlay from '../components/AdminPortalOverlay';
+import BoldPayButton from '../components/BoldPayButton';
+import BoldDonationWidget, {
+  type DonationReturnStatus,
+} from '../components/BoldDonationWidget';
 import { FaqAccordionContent } from './PreguntasFrecuentesPage';
 import { withBase } from '../security/paths';
 import { getMediaData, getOrgData } from '../security/vault';
 import { sanitizeExternalUrl } from '../security/security';
 import {
+  getBillingSettingsFromFirestore,
   getPublicPaymentsByCedulaFromFirestore,
   getPublicPazYSalvosByCedulaFromFirestore,
+  type BillingSettings,
   type PaymentRecord,
   type PazYSalvoRecord,
 } from '../security/firestoreTramites';
+import {
+  calculateInvoiceBreakdown,
+  DEFAULT_BILLING_SETTINGS,
+} from '../utils/billingCalc';
 import { downloadInvoicePdf } from '../utils/invoicePdf';
 
 type TramitesPanelId =
@@ -59,6 +69,22 @@ function formatSpanishDate(dateStr: string): string {
   });
 }
 
+function formatReceiptDateTime(iso?: string): string {
+  const parsed = iso ? new Date(iso) : new Date();
+  const date = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+  const datePart = date.toLocaleDateString('es-CO', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+  const timePart = date.toLocaleTimeString('es-CO', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+  return `${datePart} · ${timePart}`;
+}
+
 function getLocalTodayStamp(): string {
   const now = new Date();
   const y = now.getFullYear();
@@ -67,13 +93,18 @@ function getLocalTodayStamp(): string {
   return `${y}-${m}-${d}`;
 }
 
-function isInvoiceOverdue(item: PaymentRecord, todayStamp: string): boolean {
-  return (
-    !item.isPaid &&
-    item.hasDueDate &&
-    DATE_REGEX.test(item.dueDate) &&
-    item.dueDate < todayStamp
-  );
+interface BoldApprovedRecord {
+  invoiceId: string;
+  reference: string;
+  paymentLinkId: string;
+  paymentMethod: string;
+  amountDisplay: string;
+  transactionDate: string;
+}
+
+interface BoldReturnNoticeState {
+  tone: 'ok' | 'warn' | 'err';
+  text: string;
 }
 
 function PublicConsultaPagosPanel({
@@ -94,17 +125,123 @@ function PublicConsultaPagosPanel({
   const [errorMsg, setErrorMsg] = useState('');
   const [searchedCedula, setSearchedCedula] = useState<string | null>(null);
   const [results, setResults] = useState<PaymentRecord[]>([]);
+  const [boldConfirmed, setBoldConfirmed] = useState<BoldApprovedRecord[]>([]);
+  const [billingSettings, setBillingSettings] = useState<BillingSettings>({
+    ...DEFAULT_BILLING_SETTINGS,
+  });
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
   const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<string | null>(null);
+  const [payErrorByInvoice, setPayErrorByInvoice] = useState<Record<string, string>>({});
+  const [readyCheckoutLinks, setReadyCheckoutLinks] = useState<Record<string, string>>({});
+  const [boldReturnNotice, setBoldReturnNotice] = useState<BoldReturnNoticeState | null>(null);
 
   const todayStamp = getLocalTodayStamp();
 
-  const handleDownloadInvoice = async (invoice: PaymentRecord) => {
+  const findBoldConfirmation = (invoice: PaymentRecord): BoldApprovedRecord | undefined => {
+    const refLower = invoice.reference.trim().toLowerCase();
+    return boldConfirmed.find(
+      (entry) =>
+        (entry.invoiceId && entry.invoiceId === invoice.id) ||
+        (entry.reference && entry.reference.trim().toLowerCase() === refLower)
+    );
+  };
+
+  const runLookup = async (cleanCedula: string, autoExpandRef?: string) => {
+    setErrorMsg('');
+    setLoading(true);
+    setSearchedCedula(cleanCedula);
+    setResults([]);
+    setBoldConfirmed([]);
+    setSelectedInvoiceId(null);
+    setPayErrorByInvoice({});
+    setReadyCheckoutLinks({});
+
+    try {
+      const [payments, boldStatusRes, liveBillingSettings] = await Promise.all([
+        getPublicPaymentsByCedulaFromFirestore(cleanCedula),
+        fetch(`/api/public/bold-status/${encodeURIComponent(cleanCedula)}`, {
+          cache: 'no-store',
+        })
+          .then(async (res) => {
+            if (!res.ok) return [] as BoldApprovedRecord[];
+            const ct = res.headers.get('content-type') || '';
+            if (!ct.toLowerCase().includes('application/json')) return [] as BoldApprovedRecord[];
+            const json = (await res.json()) as { approved?: BoldApprovedRecord[] };
+            return Array.isArray(json.approved) ? json.approved : [];
+          })
+          .catch(() => [] as BoldApprovedRecord[]),
+        getBillingSettingsFromFirestore().catch(() => ({ ...DEFAULT_BILLING_SETTINGS })),
+      ]);
+
+      setResults(payments);
+      setBoldConfirmed(boldStatusRes);
+      setBillingSettings(liveBillingSettings);
+
+      if (autoExpandRef) {
+        const targetRef = autoExpandRef.trim().toLowerCase();
+        const match = payments.find((item) => item.reference.trim().toLowerCase() === targetRef);
+        if (match) {
+          setSelectedInvoiceId(match.id);
+        }
+      }
+    } catch {
+      setErrorMsg(
+        'No se pudieron consultar tus facturas en Firestore en este momento. Intenta de nuevo.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const boldOrderId = (params.get('bold-order-id') || '').trim().toUpperCase();
+    if (params.get('bold_donation') === '1' || boldOrderId.startsWith('DON-ULEP-')) return;
+    const hasBoldReturn =
+      params.get('bold_return') === '1' ||
+      Boolean(params.get('bold-tx-status')) ||
+      Boolean(boldOrderId);
+    if (!hasBoldReturn) return;
+
+    const rawCedula = (params.get('cedula') || '').replace(/\D/g, '');
+    const rawRef = (params.get('ref') || '').trim();
+    const txStatus = (params.get('bold-tx-status') || '').trim().toLowerCase();
+
+    if (txStatus === 'approved') {
+      setBoldReturnNotice({
+        tone: 'ok',
+        text: 'Tu pago fue aprobado por Bold. La confirmación de tu factura se refleja aquí automáticamente.',
+      });
+    } else if (txStatus === 'rejected' || txStatus === 'failed') {
+      setBoldReturnNotice({
+        tone: 'err',
+        text: 'El pago en Bold fue rechazado o no se pudo completar. Puedes intentarlo nuevamente desde tu factura.',
+      });
+    } else if (txStatus === 'pending' || txStatus === 'processing') {
+      setBoldReturnNotice({
+        tone: 'warn',
+        text: 'Tu pago en Bold está pendiente de verificación bancaria. Apenas Bold lo confirme, tu factura aparecerá como pagada.',
+      });
+    } else {
+      setBoldReturnNotice({
+        tone: 'ok',
+        text: 'Regresaste desde el Botón de Pagos Bold. Si ya completaste el pago, la confirmación aparecerá aquí automáticamente.',
+      });
+    }
+
+    window.history.replaceState(null, '', `${window.location.pathname}#consulta-pagos`);
+    if (CEDULA_REGEX.test(rawCedula)) {
+      setCedulaInput(rawCedula);
+      void runLookup(rawCedula, rawRef);
+    }
+  }, []);
+
+  const handleDownloadInvoice = async (invoice: PaymentRecord, effectiveIsPaid: boolean) => {
     if (downloadingInvoiceId) return;
     setDownloadingInvoiceId(invoice.id);
     try {
       await downloadInvoicePdf({
-        payment: invoice,
+        payment: { ...invoice, isPaid: effectiveIsPaid },
         dueDateFormatted:
           invoice.hasDueDate && invoice.dueDate
             ? formatSpanishDate(invoice.dueDate)
@@ -125,47 +262,34 @@ function PublicConsultaPagosPanel({
   const handleLookup = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMsg('');
+    setBoldReturnNotice(null);
     const cleanCedula = cedulaInput.replace(/\D/g, '');
     if (!CEDULA_REGEX.test(cleanCedula)) {
       setErrorMsg('Ingresa un número de cédula válido (solo dígitos, entre 5 y 15 números).');
       return;
     }
 
-    setLoading(true);
-    setSearchedCedula(cleanCedula);
-    setResults([]);
-    setSelectedInvoiceId(null);
-
-    try {
-      const payments = await getPublicPaymentsByCedulaFromFirestore(cleanCedula);
-      setResults(payments);
-    } catch {
-      setErrorMsg(
-        'No se pudieron consultar tus facturas en Firestore en este momento. Intenta de nuevo.'
-      );
-    } finally {
-      setLoading(false);
-    }
+    await runLookup(cleanCedula);
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div className="space-y-1">
-        <h2 className="text-lg sm:text-xl font-bold text-ink">Consulta de Pagos</h2>
-        <p className="text-sm text-ink-muted">
-          Verifica tus facturas registradas ingresando tu número de cédula.
+    <div className="w-full max-w-3xl mx-auto space-y-7">
+      <div className="space-y-1.5 text-center">
+        <h2 className="text-xl sm:text-2xl font-bold text-ink">Consulta de Pagos</h2>
+        <p className="text-sm sm:text-base text-ink-muted">
+          Ingresa tu número de cédula para ver tus facturas.
         </p>
       </div>
 
       <form
         onSubmit={handleLookup}
-        className="rounded-xl border border-border-subtle bg-surface-secondary p-4 sm:p-6 space-y-3"
+        className="rounded-xl border border-border-subtle bg-surface-secondary p-5 sm:p-7 space-y-3.5"
         noValidate
       >
-        <label htmlFor="consulta-cedula" className="block text-xs font-semibold text-ink">
+        <label htmlFor="consulta-cedula" className="block text-sm font-semibold text-ink">
           Número de cédula
         </label>
-        <div className="flex flex-col sm:flex-row gap-2.5">
+        <div className="flex flex-col sm:flex-row gap-3">
           <input
             id="consulta-cedula"
             type="text"
@@ -191,12 +315,12 @@ function PublicConsultaPagosPanel({
               }
             }}
             onChange={(e) => setCedulaInput(e.target.value.replace(/\D/g, '').slice(0, 15))}
-            className="flex-1 min-h-[44px] px-4 py-2.5 rounded-lg bg-surface border border-border-subtle text-base sm:text-sm text-ink placeholder:text-ink-muted tabular-nums focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+            className="flex-1 min-h-[50px] px-4 py-3 rounded-lg bg-surface border border-border-subtle text-base text-ink placeholder:text-ink-muted tabular-nums focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
           />
           <button
             type="submit"
             disabled={loading}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-60 text-on-brand text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[50px] px-6 py-3 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-60 text-on-brand text-sm sm:text-base font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
             <Search className="w-4 h-4 text-on-brand" />
             <span>{loading ? 'Consultando...' : 'Consultar pago'}</span>
@@ -211,271 +335,390 @@ function PublicConsultaPagosPanel({
         )}
       </form>
 
+      {boldReturnNotice && (
+        <div
+          role="status"
+          className={`rounded-xl border px-4 py-3 text-xs sm:text-sm flex items-start gap-2.5 ${
+            boldReturnNotice.tone === 'ok'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+              : boldReturnNotice.tone === 'warn'
+                ? 'border-amber-200 bg-amber-50 text-amber-900'
+                : 'border-red-200 bg-red-50 text-red-900'
+          }`}
+        >
+          {boldReturnNotice.tone === 'ok' ? (
+            <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+          ) : boldReturnNotice.tone === 'warn' ? (
+            <Clock className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+          ) : (
+            <AlertCircle className="w-4 h-4 text-red-700 shrink-0 mt-0.5" />
+          )}
+          <span>{boldReturnNotice.text}</span>
+        </div>
+      )}
+
       {searchedCedula && !loading && !errorMsg && (
         <div>
           {results.length > 0 ? (
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                <p className="text-xs font-semibold text-ink-muted tabular-nums">
-                  Facturas registradas · C.C.{' '}
-                  <span className="text-ink font-bold">{searchedCedula}</span>
-                </p>
-                <p className="text-xs font-semibold text-brand tabular-nums">
-                  {results.length} {results.length === 1 ? 'factura' : 'facturas'} · Selecciona una
-                  para ver el detalle
-                </p>
-              </div>
+            <div className="space-y-4">
+              <p className="text-xs sm:text-sm font-medium text-ink-muted text-center tabular-nums">
+                {results.length}{' '}
+                {results.length === 1 ? 'factura disponible' : 'facturas disponibles'} · Selecciona
+                una para ver los detalles
+              </p>
 
               <div className="space-y-3">
                 {results.map((item) => {
                   const isSelected = selectedInvoiceId === item.id;
-                  const overdue = isInvoiceOverdue(item, todayStamp);
+                  const boldMatch = findBoldConfirmation(item);
+                  const effectiveIsPaid = item.isPaid || Boolean(boldMatch);
+                  const overdue =
+                    !effectiveIsPaid &&
+                    item.hasDueDate &&
+                    DATE_REGEX.test(item.dueDate) &&
+                    item.dueDate < todayStamp;
                   const isDownloading = downloadingInvoiceId === item.id;
+                  const payError = payErrorByInvoice[item.id];
+                  const readyCheckoutUrl = readyCheckoutLinks[item.id];
+                  const breakdown = calculateInvoiceBreakdown(
+                    item.amount,
+                    effectiveIsPaid,
+                    billingSettings,
+                    boldMatch?.amountDisplay
+                  );
+                  const effectiveInvoice: PaymentRecord = {
+                    ...item,
+                    amount: breakdown.totalDisplay !== '—' ? breakdown.totalDisplay : item.amount,
+                  };
 
                   return (
-                    <div key={item.id} className="space-y-2.5">
-                      {/* Long Full-Width Invoice Button */}
+                    <div
+                      key={item.id}
+                      className={`rounded-2xl border transition-all overflow-hidden ${
+                        isSelected
+                          ? 'border-brand/70 bg-surface shadow-md ring-1 ring-brand/15'
+                          : 'border-border-subtle bg-surface hover:border-brand/45 hover:shadow-sm'
+                      }`}
+                    >
+                      {/* Clean, Minimalist Expandable Invoice Button */}
                       <button
                         type="button"
                         aria-expanded={isSelected}
                         onClick={() =>
                           setSelectedInvoiceId((prev) => (prev === item.id ? null : item.id))
                         }
-                        className={`w-full text-left rounded-xl border px-4 sm:px-5 py-4 transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                        className={`w-full text-left px-5 sm:px-6 py-4 sm:py-5 transition-colors cursor-pointer flex items-center justify-between gap-4 ${
                           isSelected
-                            ? 'border-brand bg-brand/[0.04] ring-1 ring-brand/25 shadow-sm'
-                            : 'border-border-subtle bg-surface hover:border-brand/60 hover:bg-surface-secondary/70 shadow-xs'
+                            ? 'bg-surface-secondary/70 border-b border-border-subtle'
+                            : 'bg-surface hover:bg-surface-secondary/50'
                         }`}
                       >
-                        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-                          <div
-                            className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
-                              item.isPaid
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+                          <span
+                            aria-hidden="true"
+                            className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                              effectiveIsPaid
+                                ? 'bg-emerald-500'
                                 : overdue
-                                  ? 'bg-red-50 text-red-700 border border-red-200'
-                                  : 'bg-amber-50 text-amber-700 border border-amber-200'
+                                  ? 'bg-red-500'
+                                  : 'bg-amber-500'
                             }`}
-                          >
-                            <ReceiptText className="w-5 h-5" />
-                          </div>
+                          />
 
-                          <div className="min-w-0 space-y-0.5">
-                            <p className="text-sm sm:text-base font-extrabold text-ink truncate">
-                              Factura N.º <span className="tabular-nums">{item.reference}</span>
+                          <div className="min-w-0">
+                            <p className="text-sm sm:text-base font-bold text-ink truncate">
+                              {item.concept || `Factura N.º ${item.reference}`}
                             </p>
-                            <p className="text-xs sm:text-sm text-ink-muted truncate">
-                              {item.concept || 'Pago institucional Fundación ULEP'}
-                            </p>
-                            <p className="text-[11px] font-medium text-ink-muted tabular-nums">
-                              {item.hasDueDate && item.dueDate
-                                ? `Fecha límite: ${formatSpanishDate(item.dueDate)}`
-                                : 'Sin fecha límite'}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center justify-between sm:justify-end gap-4 sm:gap-5 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-border-subtle/70 shrink-0">
-                          <div className="sm:text-right space-y-0.5">
-                            {item.amount && (
-                              <p className="text-sm sm:text-base font-extrabold text-brand tabular-nums">
-                                {item.amount}
-                              </p>
-                            )}
-                            <span
-                              className={`inline-flex items-center gap-1 text-xs font-bold ${
-                                item.isPaid
+                            <p
+                              className={`text-xs font-semibold mt-0.5 ${
+                                effectiveIsPaid
                                   ? 'text-emerald-700'
                                   : overdue
                                     ? 'text-red-700'
                                     : 'text-amber-700'
                               }`}
                             >
-                              {item.isPaid ? (
-                                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                              ) : overdue ? (
-                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                              ) : (
-                                <Clock className="w-3.5 h-3.5 shrink-0" />
-                              )}
-                              <span>
-                                {item.isPaid
-                                  ? 'Pagado'
-                                  : overdue
-                                    ? 'En mora'
-                                    : 'Pendiente por pagar'}
-                              </span>
-                            </span>
+                              {effectiveIsPaid
+                                ? 'Pagado'
+                                : overdue
+                                  ? 'En mora'
+                                  : 'Pendiente'}
+                            </p>
                           </div>
+                        </div>
+
+                        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+                          {breakdown.totalDisplay && breakdown.totalDisplay !== '—' && (
+                            <span className="text-sm sm:text-base font-extrabold text-ink tabular-nums">
+                              {breakdown.totalDisplay}
+                            </span>
+                          )}
 
                           <span
-                            className={`inline-flex items-center gap-1 text-xs font-semibold ${
-                              isSelected ? 'text-brand' : 'text-ink-muted'
+                            aria-hidden="true"
+                            className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
+                              isSelected
+                                ? 'bg-brand text-on-brand'
+                                : 'bg-surface-secondary text-ink-muted'
                             }`}
                           >
-                            <span>{isSelected ? 'Ocultar' : 'Ver factura'}</span>
                             <ChevronDown
                               className={`w-4 h-4 transition-transform duration-200 ${
-                                isSelected ? 'rotate-180 text-brand' : ''
+                                isSelected ? 'rotate-180' : ''
                               }`}
                             />
                           </span>
                         </div>
                       </button>
 
-                      {/* Expanded Institutional Invoice Card */}
+                      {/* Expanded Simple Receipt View */}
                       {isSelected && (
-                        <div className="relative rounded-xl border border-border-subtle bg-surface shadow-sm overflow-hidden">
-                          {!item.isPaid && (
-                            <div
-                              aria-hidden="true"
-                              className="pointer-events-none select-none absolute inset-0 z-10 flex items-center justify-center overflow-hidden"
-                            >
-                              <div className="-rotate-[20deg] border-4 border-red-600/20 rounded-xl px-6 sm:px-10 py-2 sm:py-3">
-                                <span className="block text-4xl sm:text-6xl font-black uppercase tracking-[0.22em] text-red-600/[0.14] whitespace-nowrap">
-                                  NO PAGO
-                                </span>
+                        <div className="bg-surface-secondary/45 px-4 sm:px-6 py-6 sm:py-8">
+                          <div className="relative max-w-md mx-auto rounded-xl border border-border-subtle bg-surface shadow-xs overflow-hidden">
+                            {!effectiveIsPaid && (
+                              <div
+                                aria-hidden="true"
+                                className="pointer-events-none select-none absolute inset-0 z-10 flex items-center justify-center overflow-hidden"
+                              >
+                                <div className="-rotate-[22deg] border-4 border-red-600/20 rounded-xl px-6 py-1.5">
+                                  <span className="block text-3xl sm:text-4xl font-black uppercase tracking-[0.22em] text-red-600/[0.14] whitespace-nowrap">
+                                    NO PAGO
+                                  </span>
+                                </div>
                               </div>
-                            </div>
-                          )}
+                            )}
 
-                          {/* Top Institutional Invoice Band */}
-                          <div aria-hidden="true" className="h-1.5 w-full bg-brand-gradient" />
+                            {/* Subtle top receipt bar */}
+                            <div aria-hidden="true" className="h-1 w-full bg-brand-gradient" />
 
-                          {/* Invoice Header with Foundation Logo on the Left */}
-                          <div className="p-5 sm:p-7 flex flex-col sm:flex-row sm:items-start justify-between gap-5 border-b border-dashed border-border-subtle">
-                            <div className="flex items-center gap-4">
+                            {/* Company Header */}
+                            <div className="px-6 pt-6 pb-5 text-center space-y-1 border-b border-dashed border-border-subtle">
                               <img
                                 src={logoUrl}
                                 alt="Fundación ULEP"
-                                className="h-14 sm:h-16 w-auto object-contain shrink-0"
+                                className="h-12 w-auto mx-auto object-contain mb-2.5"
                               />
-                              <div className="min-w-0 space-y-0.5">
-                                <p className="text-sm sm:text-base font-extrabold text-ink tracking-tight">
-                                  Fundación ULEP
-                                </p>
-                                <p className="text-xs font-medium text-ink-muted tabular-nums">
-                                  NIT {nit}
-                                </p>
-                                <p className="text-xs text-ink-muted truncate">{addressShort}</p>
-                              </div>
+                              <p className="text-base font-extrabold text-ink tracking-tight">
+                                Fundación ULEP
+                              </p>
+                              <p className="text-xs font-medium text-ink-muted tabular-nums">
+                                NIT {nit}
+                              </p>
+                              <p className="text-xs text-ink-muted">{addressShort}</p>
+                              <p className="text-[11px] text-ink-muted break-words">
+                                Tel. {phoneMain} · {emailAdmin}
+                              </p>
                             </div>
 
-                            <div className="sm:text-right space-y-1.5">
-                              <p className="text-[11px] font-bold uppercase tracking-widest text-ink-muted">
-                                Factura / Comprobante
+                            {/* Receipt Title & Status */}
+                            <div className="px-6 py-4 text-center space-y-1.5 border-b border-dashed border-border-subtle bg-surface-secondary/30">
+                              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-ink-muted">
+                                Recibo de pago
                               </p>
-                              <p className="text-base sm:text-lg font-extrabold text-ink tabular-nums">
+                              <p className="text-sm font-bold text-ink tabular-nums">
                                 N.º {item.reference}
                               </p>
-                              <div
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-bold uppercase tracking-wider ${
-                                  item.isPaid
-                                    ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-                                    : overdue
-                                      ? 'border-red-300 bg-red-50 text-red-700'
-                                      : 'border-amber-300 bg-amber-50 text-amber-700'
-                                }`}
-                              >
-                                {item.isPaid ? (
-                                  <CheckCircle2 className="w-3.5 h-3.5" />
-                                ) : overdue ? (
-                                  <AlertCircle className="w-3.5 h-3.5" />
-                                ) : (
-                                  <Clock className="w-3.5 h-3.5" />
-                                )}
-                                <span>
-                                  {item.isPaid
-                                    ? 'Pagado'
-                                    : overdue
-                                      ? 'En mora'
-                                      : 'Pendiente por pagar'}
+                              <div className="pt-0.5">
+                                <span
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border text-[11px] font-bold uppercase tracking-wider ${
+                                    effectiveIsPaid
+                                      ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                                      : overdue
+                                        ? 'border-red-300 bg-red-50 text-red-700'
+                                        : 'border-amber-300 bg-amber-50 text-amber-700'
+                                  }`}
+                                >
+                                  {effectiveIsPaid ? (
+                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                  ) : overdue ? (
+                                    <AlertCircle className="w-3.5 h-3.5" />
+                                  ) : (
+                                    <Clock className="w-3.5 h-3.5" />
+                                  )}
+                                  <span>
+                                    {effectiveIsPaid
+                                      ? 'Pagado'
+                                      : overdue
+                                        ? 'En mora'
+                                        : 'Pendiente'}
+                                  </span>
                                 </span>
                               </div>
                             </div>
-                          </div>
 
-                          {/* Billing Info Strip */}
-                          <div className="px-5 sm:px-7 py-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm bg-surface-secondary/50 border-b border-border-subtle">
-                            <div>
-                              <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                                Documento del titular
-                              </p>
-                              <p className="mt-1 text-base font-extrabold text-ink tabular-nums">
-                                C.C. {item.cedula}
-                              </p>
-                            </div>
-
-                            <div className="sm:text-right">
-                              <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                                Fecha límite de pago
-                              </p>
-                              <p className="mt-1 font-bold text-ink">
-                                {item.hasDueDate && item.dueDate
-                                  ? formatSpanishDate(item.dueDate)
-                                  : 'Sin fecha límite'}
-                              </p>
-                            </div>
-                          </div>
-
-                          {/* Invoice Line Items Table */}
-                          <div className="px-5 sm:px-7 py-5">
-                            <div className="grid grid-cols-12 pb-2.5 border-b border-border-subtle text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                              <span className="col-span-8">Concepto</span>
-                              <span className="col-span-4 text-right">Valor</span>
-                            </div>
-
-                            <div className="grid grid-cols-12 items-center py-4 border-b border-dashed border-border-subtle gap-2">
-                              <div className="col-span-8 min-w-0">
-                                <p className="text-sm font-semibold text-ink">
-                                  {item.concept || 'Pago institucional Fundación ULEP'}
-                                </p>
-                                <p className="text-xs text-ink-muted tabular-nums mt-0.5">
-                                  Ref. {item.reference}
-                                </p>
+                            {/* Simple Key-Value Receipt Details */}
+                            <div className="px-6 py-4 space-y-2.5 text-sm border-b border-dashed border-border-subtle">
+                              <div className="flex items-baseline justify-between gap-4">
+                                <span className="text-xs text-ink-muted shrink-0">Fecha y hora</span>
+                                <span className="font-medium text-ink tabular-nums text-right">
+                                  {formatReceiptDateTime(
+                                    effectiveIsPaid
+                                      ? boldMatch?.transactionDate || item.updatedAt || item.createdAt
+                                      : item.createdAt || item.updatedAt
+                                  )}
+                                </span>
                               </div>
-                              <div className="col-span-4 text-right">
-                                <p className="text-sm sm:text-base font-bold text-ink tabular-nums">
-                                  {item.amount || '—'}
-                                </p>
+
+                              <div className="flex items-baseline justify-between gap-4">
+                                <span className="text-xs text-ink-muted shrink-0">Titular</span>
+                                <span className="font-semibold text-ink tabular-nums text-right">
+                                  C.C. {item.cedula}
+                                </span>
                               </div>
-                            </div>
 
-                            {/* Invoice Total Row */}
-                            <div className="pt-4 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                              <p className="text-xs text-ink-muted">
-                                Soporte: {emailAdmin} · Tel. {phoneMain}
-                              </p>
+                              <div className="flex items-baseline justify-between gap-4">
+                                <span className="text-xs text-ink-muted shrink-0">Concepto</span>
+                                <span className="font-semibold text-ink text-right">
+                                  {item.concept || 'Pago institucional'}
+                                </span>
+                              </div>
 
-                              {item.amount && (
-                                <div className="sm:text-right">
-                                  <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                                    {item.isPaid ? 'Total cancelado' : 'Total pendiente'}
-                                  </p>
-                                  <p className="mt-0.5 text-xl sm:text-2xl font-extrabold text-brand tabular-nums">
-                                    {item.amount}
-                                  </p>
+                              <div className="flex items-baseline justify-between gap-4">
+                                <span className="text-xs text-ink-muted shrink-0">Fecha límite</span>
+                                <span className="font-medium text-ink text-right">
+                                  {item.hasDueDate && item.dueDate
+                                    ? formatSpanishDate(item.dueDate)
+                                    : 'Sin fecha límite'}
+                                </span>
+                              </div>
+
+                              {boldMatch && (
+                                <div className="flex items-baseline justify-between gap-4 pt-1">
+                                  <span className="text-xs text-ink-muted shrink-0">Pago Bold</span>
+                                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 text-right">
+                                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                    <span>
+                                      Confirmado
+                                      {boldMatch.paymentMethod
+                                        ? ` (${boldMatch.paymentMethod})`
+                                        : ''}
+                                    </span>
+                                  </span>
                                 </div>
                               )}
                             </div>
-                          </div>
 
-                          {/* Invoice Download Action Bar */}
-                          <div className="relative z-20 px-5 sm:px-7 py-3.5 bg-surface-secondary/70 border-t border-border-subtle flex flex-wrap items-center justify-between gap-3">
-                            <p className="text-xs text-ink-muted">
-                              Comprobante descargable en formato PDF
-                            </p>
-                            <button
-                              type="button"
-                              onClick={() => void handleDownloadInvoice(item)}
-                              disabled={isDownloading}
-                              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-60 text-on-brand text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
-                            >
-                              <Download className="w-4 h-4 text-on-brand" />
-                              <span>
-                                {isDownloading ? 'Generando PDF...' : 'Descargar factura'}
-                              </span>
-                            </button>
+                            {/* Receipt Charges Breakdown (Unpaid with active taxes/Bold fees) & Total */}
+                            <div className="px-6 py-4 space-y-2">
+                              {!effectiveIsPaid && breakdown.hasChargesApplied && (
+                                <div className="space-y-1.5 pb-2.5 border-b border-dashed border-border-subtle text-xs">
+                                  <div className="flex items-baseline justify-between gap-4 text-ink-muted">
+                                    <span>Subtotal</span>
+                                    <span className="font-medium text-ink tabular-nums">
+                                      {breakdown.baseDisplay}
+                                    </span>
+                                  </div>
+                                  {breakdown.taxCop > 0 && (
+                                    <div className="flex items-baseline justify-between gap-4 text-ink-muted">
+                                      <span>
+                                        {billingSettings.taxLabel || 'Impuesto'}
+                                        {billingSettings.taxPercent > 0
+                                          ? ` (${billingSettings.taxPercent}%)`
+                                          : ''}
+                                      </span>
+                                      <span className="font-medium text-ink tabular-nums">
+                                        {breakdown.taxDisplay}
+                                      </span>
+                                    </div>
+                                  )}
+                                  {breakdown.boldFeeCop > 0 && (
+                                    <div className="flex items-baseline justify-between gap-4 text-ink-muted">
+                                      <span>
+                                        Cobro Bold
+                                        {billingSettings.boldPercent > 0
+                                          ? ` (${billingSettings.boldPercent}%)`
+                                          : ''}
+                                      </span>
+                                      <span className="font-medium text-ink tabular-nums">
+                                        {breakdown.boldFeeDisplay}
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+
+                              <div className="flex items-baseline justify-between gap-4">
+                                <span className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                                  {effectiveIsPaid ? 'Total pagado' : 'Total a pagar'}
+                                </span>
+                                <span className="text-xl sm:text-2xl font-extrabold text-brand tabular-nums">
+                                  {breakdown.totalDisplay}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Receipt Actions */}
+                            <div className="relative z-20 px-6 py-4 bg-surface-secondary/50 border-t border-dashed border-border-subtle space-y-3">
+                              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                                {!effectiveIsPaid && (
+                                  <BoldPayButton
+                                    invoice={effectiveInvoice}
+                                    onError={(message) =>
+                                      setPayErrorByInvoice((prev) => ({
+                                        ...prev,
+                                        [item.id]: message,
+                                      }))
+                                    }
+                                    onClearError={() =>
+                                      setPayErrorByInvoice((prev) => {
+                                        if (!prev[item.id]) return prev;
+                                        const next = { ...prev };
+                                        delete next[item.id];
+                                        return next;
+                                      })
+                                    }
+                                    onFallbackCheckoutUrl={(url) =>
+                                      setReadyCheckoutLinks((prev) => ({
+                                        ...prev,
+                                        [item.id]: url,
+                                      }))
+                                    }
+                                  />
+                                )}
+
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void handleDownloadInvoice(effectiveInvoice, effectiveIsPaid)
+                                  }
+                                  disabled={isDownloading}
+                                  aria-label="Descargar recibo"
+                                  title="Descargar recibo"
+                                  className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-60 text-on-brand transition-colors cursor-pointer shrink-0"
+                                >
+                                  <Download
+                                    className={`w-4 h-4 text-on-brand ${
+                                      isDownloading ? 'animate-pulse' : ''
+                                    }`}
+                                  />
+                                </button>
+                              </div>
+
+                              {readyCheckoutUrl && !effectiveIsPaid && (
+                                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900">
+                                  <span>Enlace de pago generado en Bold:</span>
+                                  <a
+                                    href={readyCheckoutUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 font-bold text-emerald-800 hover:text-emerald-950 underline underline-offset-2 whitespace-nowrap"
+                                  >
+                                    <span>Abrir pago Bold</span>
+                                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                                  </a>
+                                </div>
+                              )}
+
+                              {payError && (
+                                <p
+                                  role="alert"
+                                  className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-800 flex items-start gap-2"
+                                >
+                                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+                                  <span>{payError}</span>
+                                </p>
+                              )}
+                            </div>
                           </div>
                         </div>
                       )}
@@ -497,28 +740,6 @@ function PublicConsultaPagosPanel({
           )}
         </div>
       )}
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left pt-2">
-        <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4">
-          <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-            <Mail className="w-4 h-4 text-brand" />
-            Correo administrativo
-          </div>
-          <a
-            href={`mailto:${emailAdmin}`}
-            className="mt-1 block text-xs text-brand hover:text-brand-hover hover:underline break-all"
-          >
-            {emailAdmin}
-          </a>
-        </div>
-        <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4">
-          <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-            <Phone className="w-4 h-4 text-brand" />
-            Teléfono de atención
-          </div>
-          <p className="mt-1 text-xs text-ink-muted tabular-nums">{phoneMain}</p>
-        </div>
-      </div>
     </div>
   );
 }
@@ -562,26 +783,26 @@ function PublicPazYSalvoPanel({
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div className="space-y-1">
-        <h2 className="text-lg sm:text-xl font-bold text-ink">Paz y Salvo</h2>
-        <p className="text-sm text-ink-muted">
-          Consulta y descarga tus certificados por número de cédula.
+    <div className="w-full max-w-3xl mx-auto space-y-7">
+      <div className="space-y-1.5 text-center">
+        <h2 className="text-xl sm:text-2xl font-bold text-ink">Paz y Salvo</h2>
+        <p className="text-sm sm:text-base text-ink-muted">
+          Ingresa tu cédula para descargar tus certificados.
         </p>
       </div>
 
       <form
         onSubmit={handleLookup}
-        className="rounded-xl border border-border-subtle bg-surface-secondary p-4 sm:p-6 space-y-3"
+        className="rounded-xl border border-border-subtle bg-surface-secondary p-5 sm:p-7 space-y-3.5"
         noValidate
       >
         <label
           htmlFor="consulta-paz-cedula"
-          className="block text-xs font-semibold text-ink"
+          className="block text-sm font-semibold text-ink"
         >
           Número de cédula
         </label>
-        <div className="flex flex-col sm:flex-row gap-2.5">
+        <div className="flex flex-col sm:flex-row gap-3">
           <input
             id="consulta-paz-cedula"
             type="text"
@@ -607,12 +828,12 @@ function PublicPazYSalvoPanel({
               }
             }}
             onChange={(e) => setCedulaInput(e.target.value.replace(/\D/g, '').slice(0, 15))}
-            className="flex-1 min-h-[44px] px-4 py-2.5 rounded-lg bg-surface border border-border-subtle text-base sm:text-sm text-ink placeholder:text-ink-muted tabular-nums focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+            className="flex-1 min-h-[50px] px-4 py-3 rounded-lg bg-surface border border-border-subtle text-base text-ink placeholder:text-ink-muted tabular-nums focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
           />
           <button
             type="submit"
             disabled={loading}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-60 text-on-brand text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[50px] px-6 py-3 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-60 text-on-brand text-sm sm:text-base font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
             <Search className="w-4 h-4 text-on-brand" />
             <span>{loading ? 'Consultando...' : 'Consultar Paz y Salvo'}</span>
@@ -714,28 +935,6 @@ function PublicPazYSalvoPanel({
           )}
         </div>
       )}
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left pt-2">
-        <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4">
-          <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-            <Mail className="w-4 h-4 text-brand" />
-            Correo de soporte
-          </div>
-          <a
-            href={`mailto:${emailAdmin}`}
-            className="mt-1 block text-xs text-brand hover:text-brand-hover hover:underline break-all"
-          >
-            {emailAdmin}
-          </a>
-        </div>
-        <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4">
-          <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-            <Phone className="w-4 h-4 text-brand" />
-            Línea de atención
-          </div>
-          <p className="mt-1 text-xs text-ink-muted tabular-nums">{phoneMain}</p>
-        </div>
-      </div>
     </div>
   );
 }
@@ -745,6 +944,9 @@ export default function TramitesPage() {
   const org = getOrgData();
   const [activePanel, setActivePanel] = useState<TramitesPanelId>('consulta-pagos');
   const [adminOpen, setAdminOpen] = useState(false);
+  const [donationReturnNotice, setDonationReturnNotice] = useState<DonationReturnStatus | null>(
+    null
+  );
   const panelContainerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -755,6 +957,36 @@ export default function TramitesPage() {
       }
     };
     syncFromHash();
+
+    const params = new URLSearchParams(window.location.search);
+    const boldOrderId = (params.get('bold-order-id') || '').trim().toUpperCase();
+    if (params.get('bold_donation') === '1' || boldOrderId.startsWith('DON-ULEP-')) {
+      const txStatus = (params.get('bold-tx-status') || '').trim().toLowerCase();
+      setActivePanel('donaciones');
+      if (txStatus === 'approved') {
+        setDonationReturnNotice({
+          tone: 'ok',
+          text: '¡Gracias por tu generosidad! Tu donación fue aprobada a través de Bold.',
+        });
+      } else if (txStatus === 'rejected' || txStatus === 'failed') {
+        setDonationReturnNotice({
+          tone: 'err',
+          text: 'La transacción en Bold no se pudo completar. Puedes intentar nuevamente cuando lo desees.',
+        });
+      } else if (txStatus === 'pending' || txStatus === 'processing') {
+        setDonationReturnNotice({
+          tone: 'warn',
+          text: 'Tu donación está pendiente de confirmación bancaria en Bold. ¡Muchas gracias por apoyar a Fundación ULEP!',
+        });
+      } else {
+        setDonationReturnNotice({
+          tone: 'ok',
+          text: 'Gracias por utilizar el botón de donaciones Bold de Fundación ULEP.',
+        });
+      }
+      window.history.replaceState(null, '', `${window.location.pathname}#donaciones`);
+    }
+
     window.addEventListener('hashchange', syncFromHash);
     return () => window.removeEventListener('hashchange', syncFromHash);
   }, []);
@@ -780,8 +1012,44 @@ export default function TramitesPage() {
     { id: 'preguntas-frecuentes', label: 'Preguntas', icon: HelpCircle }
   ];
 
+  const tramitesSubHeader = (
+    <div className="w-full bg-surface-secondary/95 border-t border-border-subtle">
+      <div className="w-full max-w-6xl mx-auto px-3 sm:px-6">
+        <nav
+          aria-label="Servicios en línea"
+          className="flex items-stretch justify-start sm:justify-center gap-1 sm:gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {serviceTabs.map(({ id, label, icon: Icon }) => {
+            const isActive = activePanel === id;
+            return (
+              <a
+                key={id}
+                id={id}
+                href={`#${id}`}
+                onClick={(e) => handleSelectPanel(e, id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`relative flex items-center justify-center gap-2 min-h-[46px] sm:min-h-[48px] px-3 sm:px-4 text-xs sm:text-sm whitespace-nowrap shrink-0 transition-all cursor-pointer border-b-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand ${
+                  isActive
+                    ? 'border-b-brand text-brand font-bold bg-surface'
+                    : 'border-b-transparent text-brand-dark/80 hover:text-brand hover:bg-surface/60 font-medium'
+                }`}
+              >
+                <Icon
+                  className={`w-4 h-4 shrink-0 transition-colors ${
+                    isActive ? 'text-brand' : 'text-ink-muted'
+                  }`}
+                />
+                <span>{label}</span>
+              </a>
+            );
+          })}
+        </nav>
+      </div>
+    </div>
+  );
+
   return (
-    <SiteLayout>
+    <SiteLayout subHeader={tramitesSubHeader}>
       <main className="relative overflow-hidden w-full flex-1 bg-surface-secondary">
         <img
           src={withBase(media.patternBg)}
@@ -795,8 +1063,8 @@ export default function TramitesPage() {
           aria-hidden="true"
           className="pointer-events-none select-none hidden sm:block absolute right-0 top-1/2 -translate-y-1/2 h-[125%] w-auto max-w-none object-contain -scale-x-100 opacity-[0.08] mix-blend-multiply"
         />
-        <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-8 py-8 sm:py-14">
-          <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-9">
+        <div className="relative z-10 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-10">
+          <div className="text-center max-w-2xl mx-auto mb-6">
             <h1 className="text-[1.75rem] leading-tight sm:text-4xl font-extrabold text-ink tracking-tight text-balance">
               Trámites <span className="text-brand">y</span> Servicios en Línea
             </h1>
@@ -816,47 +1084,13 @@ export default function TramitesPage() {
             </p>
           </div>
 
-          {/* Unified Minimalist Tabbed Workspace */}
+          {/* Spacious Minimalist Workspace */}
           <div
             ref={panelContainerRef}
             className="w-full rounded-2xl border border-border-subtle bg-surface overflow-hidden shadow-sm"
           >
-            {/* Integrated Minimalist Tabs */}
-            <nav
-              aria-label="Servicios en línea"
-              className="grid grid-cols-2 sm:grid-cols-5 bg-surface-secondary border-b border-border-subtle"
-            >
-              {serviceTabs.map(({ id, label, icon: Icon }, idx) => {
-                const isActive = activePanel === id;
-                const isLastOddMobile = idx === serviceTabs.length - 1;
-                return (
-                  <a
-                    key={id}
-                    id={id}
-                    href={`#${id}`}
-                    onClick={(e) => handleSelectPanel(e, id)}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={`flex items-center justify-center gap-2 min-h-[54px] sm:min-h-[64px] px-3 sm:px-4 text-xs sm:text-sm transition-all cursor-pointer border-b-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand ${
-                      isLastOddMobile ? 'col-span-2 sm:col-span-1' : ''
-                    } ${
-                      isActive
-                        ? 'bg-surface text-brand border-b-brand font-bold'
-                        : 'border-b-transparent text-ink-muted hover:text-ink hover:bg-surface/60 font-medium'
-                    }`}
-                  >
-                    <Icon
-                      className={`w-4 h-4 shrink-0 transition-colors ${
-                        isActive ? 'text-brand' : 'text-ink-muted'
-                      }`}
-                    />
-                    <span className="truncate">{label}</span>
-                  </a>
-                );
-              })}
-            </nav>
-
-            {/* Spacious Active Panel Inside the Same Container */}
-            <div className="p-5 sm:p-10 lg:p-12 min-h-[420px] sm:min-h-[500px]">
+            {/* Spacious Top-Centered Active Panel */}
+            <div className="p-6 sm:p-10 lg:p-12 min-h-[560px] sm:min-h-[660px] flex flex-col items-center justify-start">
               {activePanel === 'consulta-pagos' && (
                 <ErrorBoundary>
                   <PublicConsultaPagosPanel
@@ -879,82 +1113,84 @@ export default function TramitesPage() {
               )}
 
               {activePanel === 'donaciones' && (
-                <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-                  {/* Donations QR Code Card */}
-                  <div className="lg:col-span-5 flex flex-col items-center gap-3">
-                    <div className="w-full max-w-[310px] rounded-2xl border border-border-subtle bg-white p-2 shadow-sm overflow-hidden">
-                      <img
-                        src={withBase('/assets/aistudio/IMG_1797019804416_3f542513.png')}
-                        alt="Código QR Bold Bre-B para donaciones a la Fundación ULEP (@bold902050377)"
-                        className="w-full h-auto rounded-xl object-contain block"
-                      />
-                    </div>
-                    <a
-                      href={withBase('/assets/aistudio/IMG_1797019804416_3f542513.png')}
-                      download="QR_Donaciones_Fundacion_ULEP.png"
-                      className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-border-subtle bg-surface-secondary hover:bg-surface text-xs font-semibold text-ink hover:text-brand transition-colors"
-                    >
-                      <Download className="w-3.5 h-3.5 text-brand" />
-                      <span>Descargar QR</span>
-                    </a>
+                <div className="w-full max-w-5xl mx-auto space-y-8">
+                  <div className="text-center max-w-2xl mx-auto space-y-2">
+                    <h2 className="text-2xl sm:text-3xl font-extrabold text-brand-dark tracking-tight">
+                      Donaciones
+                    </h2>
+                    <p className="text-sm sm:text-base text-ink-muted leading-relaxed">
+                      Apoya nuestros programas de formación educativa donando en línea el valor que
+                      desees con Bold o escaneando nuestro código QR.
+                    </p>
                   </div>
 
-                  {/* Minimalist Details & Contact Channels */}
-                  <div className="lg:col-span-7 space-y-6">
-                    <div className="space-y-1.5">
-                      <h2 className="text-xl sm:text-2xl font-bold text-ink">Donaciones</h2>
-                      <p className="text-sm text-ink-muted leading-relaxed">
-                        Escanea el código QR desde la app de tu banco para realizar tu aporte
-                        educativo o contáctanos para emitir tu certificado de donación.
-                      </p>
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+                    {/* Bold Custom-Amount Donation Plugin */}
+                    <div className="lg:col-span-7">
+                      <BoldDonationWidget
+                        returnNotice={donationReturnNotice}
+                        onDismissReturnNotice={() => setDonationReturnNotice(null)}
+                      />
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4 sm:p-5 sm:col-span-2">
-                        <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-                          <Mail className="w-4 h-4 text-brand" />
-                          Correo administrativo
+                    {/* QR Code & Donation Certificates Column */}
+                    <div className="lg:col-span-5 space-y-4">
+                      <div className="rounded-2xl border border-border-subtle bg-surface-secondary/60 p-5 flex flex-col items-center gap-3.5 text-center">
+                        <div className="space-y-0.5">
+                          <h3 className="text-sm font-bold text-brand-dark">
+                            O escanea con QR Bre-B
+                          </h3>
+                          <p className="text-xs text-ink-muted">
+                            Desde la app de tu banco o billetera digital
+                          </p>
                         </div>
+
+                        <div className="w-full max-w-[260px] rounded-xl border border-border-subtle bg-white p-2 overflow-hidden">
+                          <img
+                            src={withBase('/assets/aistudio/IMG_1797019804416_3f542513.png')}
+                            alt="Código QR Bold Bre-B para donaciones a la Fundación ULEP (@bold902050377)"
+                            className="w-full h-auto rounded-lg object-contain block"
+                          />
+                        </div>
+
                         <a
-                          href={`mailto:${org.emailAdmin}`}
-                          className="mt-1.5 block text-sm text-brand hover:text-brand-hover hover:underline break-all"
+                          href={withBase('/assets/aistudio/IMG_1797019804416_3f542513.png')}
+                          download="QR_Donaciones_Fundacion_ULEP.png"
+                          className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary text-xs font-semibold text-ink hover:text-brand transition-colors"
                         >
-                          {org.emailAdmin}
+                          <Download className="w-3.5 h-3.5 text-brand" />
+                          <span>Descargar QR</span>
                         </a>
                       </div>
 
-                      <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4 sm:p-5">
+                      <div className="rounded-xl border border-border-subtle bg-surface-secondary/60 p-4 text-left">
                         <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-                          <Phone className="w-4 h-4 text-brand" />
-                          Teléfono
+                          <Mail className="w-4 h-4 text-brand shrink-0" />
+                          <span>Certificados de donación</span>
                         </div>
-                        <p className="mt-1.5 text-sm text-ink-muted tabular-nums">
-                          {org.phoneMain}
-                        </p>
-                      </div>
-
-                      <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4 sm:p-5">
-                        <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-                          <Clock className="w-4 h-4 text-brand" />
-                          Horario
-                        </div>
-                        <p className="mt-1.5 text-sm text-ink-muted">{org.schedule}</p>
+                        <a
+                          href={`mailto:${org.emailAdmin}`}
+                          className="mt-1.5 block text-xs sm:text-sm text-brand hover:text-brand-hover hover:underline break-all"
+                        >
+                          {org.emailAdmin}
+                        </a>
                       </div>
                     </div>
                   </div>
                 </div>
               )}
 
-              {activePanel === 'pqrs' && <PqrsInlinePanel />}
+              {activePanel === 'pqrs' && (
+                <div className="w-full max-w-5xl mx-auto">
+                  <PqrsInlinePanel />
+                </div>
+              )}
 
               {activePanel === 'preguntas-frecuentes' && (
-                <div className="max-w-4xl mx-auto space-y-6">
-                  <div className="space-y-1">
-                    <h2 className="text-lg sm:text-xl font-bold text-ink">Preguntas Frecuentes</h2>
-                    <p className="text-sm text-ink-muted">
-                      Respuestas rápidas sobre programas, certificados y canales oficiales.
-                    </p>
-                  </div>
+                <div className="w-full max-w-4xl mx-auto space-y-6">
+                  <h2 className="text-xl sm:text-2xl font-bold text-ink text-center">
+                    Preguntas Frecuentes
+                  </h2>
                   <FaqAccordionContent />
                 </div>
               )}

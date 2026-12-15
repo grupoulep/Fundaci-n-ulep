@@ -19,6 +19,7 @@ import { getMediaData, getOrgData } from '../security/vault';
 
 interface SiteLayoutProps {
   children: React.ReactNode;
+  subHeader?: React.ReactNode;
 }
 
 interface SubItem {
@@ -61,7 +62,7 @@ const menuItems: MenuItem[] = [
   }
 ];
 
-export default function SiteLayout({ children }: SiteLayoutProps) {
+export default function SiteLayout({ children, subHeader }: SiteLayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openSubmenuIndex, setOpenSubmenuIndex] = useState<number | null>(null);
   const org = getOrgData();
@@ -243,6 +244,8 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
             </ul>
           </div>
         )}
+        {/* Optional Page-Specific Secondary Header Bar */}
+        {subHeader}
       </header>
 
       {/* Page Content */}

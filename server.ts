@@ -20,6 +20,14 @@ import {
   updatePazYSalvo,
   upsertPayment,
 } from './src/db/tramites.ts';
+import {
+  createBoldPaymentSession,
+  listAllBoldPayments,
+  listApprovedBoldPaymentsByCedula,
+  markBoldPaymentFirestoreSynced,
+  recordBoldWebhookEvent,
+  type BoldPaymentRow,
+} from './src/db/boldPayments.ts';
 import { PRIMARY_ADMIN_EMAIL } from './src/db/users.ts';
 import { adminAuth } from './src/lib/firebase-admin.ts';
 import {
@@ -416,13 +424,1148 @@ function serializeAuditLog(row: {
   };
 }
 
+const BOLD_LINK_API_URL = 'https://integrations.api.bold.co/online/link/v1';
+const BOLD_PAYMENT_METHODS_URL = 'https://integrations.api.bold.co/online/link/v1/payment_methods';
+const INVOICE_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
+const boldLinkAttempts = new Map<string, { count: number; resetAt: number }>();
+const MAX_BOLD_LINK_ATTEMPTS = 25;
+const BOLD_LINK_WINDOW_MS = 10 * 60 * 1000;
+
+interface ResolvedBoldCredentials {
+  apiKey: string;
+  secretKey: string;
+  webhookSecret: string;
+  keysSwapped: boolean;
+  detectedIdentitySlot: 'BOLD_API_KEY' | 'BOLD_SECRET_KEY' | 'BOLD_WEBHOOK_SECRET' | null;
+  verifiedWithBold: boolean;
+  paymentMethodsCount: number;
+  lastError: string;
+  keyLengths: {
+    apiKey: number;
+    secretKey: number;
+    webhookSecret: number;
+  };
+  diagnostics: {
+    apiEqualsSecret: boolean;
+    webhookLooksLikeUrl: boolean;
+    probeStatuses: {
+      apiKey: number;
+      secretKey: number;
+      webhookSecret: number;
+    };
+  };
+}
+
+let boldCredsCache: {
+  fingerprint: string;
+  expiresAt: number;
+  value: ResolvedBoldCredentials;
+} | null = null;
+
+function normalizeBoldSecretValue(raw: string | undefined): string {
+  if (!raw) return '';
+  let val = raw.trim();
+  // Strip accidental surrounding quotes copied from docs or .env files
+  if (
+    (val.startsWith('"') && val.endsWith('"')) ||
+    (val.startsWith("'") && val.endsWith("'"))
+  ) {
+    val = val.slice(1, -1).trim();
+  }
+  // Strip accidental Authorization header prefix
+  val = val.replace(/^(?:Authorization\s*:\s*)?(?:x-api-key|bearer)\s+/i, '').trim();
+  return val;
+}
+
+async function probeBoldIdentityKey(
+  candidateKey: string
+): Promise<{ ok: boolean; status: number; methodsCount: number; detail: string }> {
+  if (!candidateKey || /^https?:\/\//i.test(candidateKey)) {
+    return { ok: false, status: 0, methodsCount: 0, detail: '' };
+  }
+  try {
+    const res = await fetch(BOLD_PAYMENT_METHODS_URL, {
+      method: 'GET',
+      headers: {
+        Authorization: `x-api-key ${candidateKey}`,
+      },
+    });
+    if (!res.ok) {
+      const rawText = await res.text().catch(() => '');
+      let detail = '';
+      try {
+        const parsed = JSON.parse(rawText) as { message?: string; Message?: string; errors?: unknown };
+        detail =
+          typeof parsed.message === 'string'
+            ? parsed.message
+            : typeof parsed.Message === 'string'
+            ? parsed.Message
+            : Array.isArray(parsed.errors)
+            ? JSON.stringify(parsed.errors)
+            : rawText;
+      } catch {
+        detail = rawText;
+      }
+      return {
+        ok: false,
+        status: res.status,
+        methodsCount: 0,
+        detail: detail.replace(/\s+/g, ' ').trim().slice(0, 180),
+      };
+    }
+    const json = (await res.json().catch(() => null)) as {
+      payload?: { payment_methods?: Record<string, unknown> | unknown[] };
+    } | null;
+    const pm = json?.payload?.payment_methods;
+    const methodsCount = Array.isArray(pm)
+      ? pm.length
+      : pm && typeof pm === 'object'
+      ? Object.keys(pm).length
+      : 0;
+    return { ok: true, status: res.status, methodsCount, detail: '' };
+  } catch {
+    return { ok: false, status: 0, methodsCount: 0, detail: 'network_error' };
+  }
+}
+
+async function resolveBoldCredentials(forceRefresh = false): Promise<ResolvedBoldCredentials> {
+  const rawApiKey = normalizeBoldSecretValue(process.env.BOLD_API_KEY);
+  const rawSecretKey = normalizeBoldSecretValue(process.env.BOLD_SECRET_KEY);
+  const rawWebhookSecret = normalizeBoldSecretValue(process.env.BOLD_WEBHOOK_SECRET);
+  const keyLengths = {
+    apiKey: rawApiKey.length,
+    secretKey: rawSecretKey.length,
+    webhookSecret: rawWebhookSecret.length,
+  };
+  const apiEqualsSecret = Boolean(rawApiKey && rawSecretKey && rawApiKey === rawSecretKey);
+  const webhookLooksLikeUrl = /^https?:\/\//i.test(rawWebhookSecret);
+  const fingerprint = `${rawApiKey.length}:${rawSecretKey.length}:${rawWebhookSecret.length}:${rawApiKey.slice(0, 4)}:${rawSecretKey.slice(0, 4)}:${rawWebhookSecret.slice(0, 4)}`;
+
+  if (
+    !forceRefresh &&
+    boldCredsCache &&
+    boldCredsCache.fingerprint === fingerprint &&
+    boldCredsCache.expiresAt > Date.now()
+  ) {
+    return boldCredsCache.value;
+  }
+
+  const effectiveWebhookSecret = webhookLooksLikeUrl ? '' : rawWebhookSecret;
+  let resolved: ResolvedBoldCredentials = {
+    apiKey: rawApiKey,
+    secretKey: rawSecretKey,
+    webhookSecret: effectiveWebhookSecret,
+    keysSwapped: false,
+    detectedIdentitySlot: null,
+    verifiedWithBold: false,
+    paymentMethodsCount: 0,
+    lastError: '',
+    keyLengths,
+    diagnostics: {
+      apiEqualsSecret,
+      webhookLooksLikeUrl,
+      probeStatuses: { apiKey: 0, secretKey: 0, webhookSecret: 0 },
+    },
+  };
+
+  if (!rawApiKey && !rawSecretKey && !effectiveWebhookSecret) {
+    resolved.lastError = 'Faltan BOLD_API_KEY y BOLD_SECRET_KEY en el servidor.';
+    return resolved;
+  }
+
+  // 1. Probe BOLD_API_KEY first against Bold's official payment_methods endpoint
+  const primaryProbe = await probeBoldIdentityKey(rawApiKey);
+  resolved.diagnostics.probeStatuses.apiKey = primaryProbe.status;
+  if (primaryProbe.ok) {
+    resolved = {
+      ...resolved,
+      apiKey: rawApiKey,
+      secretKey: rawSecretKey,
+      webhookSecret: effectiveWebhookSecret,
+      keysSwapped: false,
+      detectedIdentitySlot: 'BOLD_API_KEY',
+      verifiedWithBold: true,
+      paymentMethodsCount: primaryProbe.methodsCount,
+      lastError: '',
+    };
+  } else {
+    // 2. Check if BOLD_API_KEY and BOLD_SECRET_KEY were swapped
+    const secretProbe =
+      rawSecretKey && rawSecretKey !== rawApiKey
+        ? await probeBoldIdentityKey(rawSecretKey)
+        : { ok: false, status: primaryProbe.status, methodsCount: 0, detail: '' };
+    resolved.diagnostics.probeStatuses.secretKey = secretProbe.status;
+
+    if (secretProbe.ok) {
+      console.warn(
+        '[Bold] Detectado intercambio entre BOLD_API_KEY y BOLD_SECRET_KEY. Corrigiendo automáticamente en memoria.'
+      );
+      resolved = {
+        ...resolved,
+        apiKey: rawSecretKey,
+        secretKey: rawApiKey,
+        webhookSecret: effectiveWebhookSecret,
+        keysSwapped: true,
+        detectedIdentitySlot: 'BOLD_SECRET_KEY',
+        verifiedWithBold: true,
+        paymentMethodsCount: secretProbe.methodsCount,
+        lastError: '',
+      };
+    } else {
+      // 3. Check if the Identity key was accidentally placed in BOLD_WEBHOOK_SECRET
+      const webhookProbe =
+        effectiveWebhookSecret &&
+        effectiveWebhookSecret !== rawApiKey &&
+        effectiveWebhookSecret !== rawSecretKey
+          ? await probeBoldIdentityKey(effectiveWebhookSecret)
+          : { ok: false, status: 0, methodsCount: 0, detail: '' };
+      resolved.diagnostics.probeStatuses.webhookSecret = webhookProbe.status;
+
+      if (webhookProbe.ok) {
+        console.warn(
+          '[Bold] Detectada Llave de identidad en BOLD_WEBHOOK_SECRET. Corrigiendo automáticamente en memoria.'
+        );
+        const inferredSecret =
+          rawSecretKey.length === 22
+            ? rawSecretKey
+            : rawApiKey.length === 22
+            ? rawApiKey
+            : rawSecretKey || rawApiKey;
+        const inferredWebhook =
+          inferredSecret === rawSecretKey ? rawApiKey || rawSecretKey : rawSecretKey || rawApiKey;
+        resolved = {
+          ...resolved,
+          apiKey: effectiveWebhookSecret,
+          secretKey: inferredSecret,
+          webhookSecret: inferredWebhook,
+          keysSwapped: true,
+          detectedIdentitySlot: 'BOLD_WEBHOOK_SECRET',
+          verifiedWithBold: true,
+          paymentMethodsCount: webhookProbe.methodsCount,
+          lastError: '',
+        };
+      } else if (apiEqualsSecret) {
+        resolved.lastError =
+          'BOLD_API_KEY y BOLD_SECRET_KEY tienen la misma llave pegada. Reemplaza BOLD_API_KEY por tu Llave de identidad (~43 caracteres) del panel de Bold.';
+      } else {
+        const status = primaryProbe.status || secretProbe.status || webhookProbe.status;
+        const detail = primaryProbe.detail || secretProbe.detail || webhookProbe.detail;
+        resolved.lastError = `Bold rechazó la Llave de identidad (HTTP ${status || 'sin respuesta'}${detail ? `: ${detail}` : ''}).`;
+      }
+    }
+  }
+
+  boldCredsCache = {
+    fingerprint,
+    expiresAt: Date.now() + (resolved.verifiedWithBold ? 10 * 60 * 1000 : 30 * 1000),
+    value: resolved,
+  };
+  return resolved;
+}
+
+function checkBoldLinkRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const entry = boldLinkAttempts.get(ip);
+  if (!entry || entry.resetAt <= now) {
+    boldLinkAttempts.set(ip, { count: 1, resetAt: now + BOLD_LINK_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= MAX_BOLD_LINK_ATTEMPTS) return false;
+  entry.count += 1;
+  return true;
+}
+
+function parseCopAmount(rawAmount: string): number {
+  const trimmed = rawAmount.trim();
+  if (!trimmed) return 0;
+  // Strip trailing decimals like ",00" or ".00" while keeping Colombian thousand separators
+  const withoutTrailingDecimals = trimmed.replace(/[.,]\d{2}(?=\s*(?:cop)?$)/i, '');
+  const digitsOnly = withoutTrailingDecimals.replace(/\D/g, '');
+  if (!digitsOnly) return 0;
+  const parsed = Number.parseInt(digitsOnly, 10);
+  if (!Number.isSafeInteger(parsed) || parsed <= 0) return 0;
+  return parsed;
+}
+
+function isAllowedBoldCheckoutUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return host === 'bold.co' || host.endsWith('.bold.co');
+  } catch {
+    return false;
+  }
+}
+
+function resolvePublicOrigin(req: Request): string {
+  const envUrl = process.env.APP_URL?.trim();
+  if (envUrl && /^https:\/\/[a-zA-Z0-9.-]+(?::\d+)?(?:\/.*)?$/.test(envUrl)) {
+    return envUrl.replace(/\/+$/, '');
+  }
+  const forwardedProto = sanitizeHeaderValue(req.headers['x-forwarded-proto'], 16)
+    .split(',')[0]
+    ?.trim()
+    .toLowerCase();
+  const proto = forwardedProto === 'https' ? 'https' : req.protocol;
+  const rawHost = sanitizeHeaderValue(
+    req.headers['x-forwarded-host'] || req.headers.host,
+    180
+  )
+    .split(',')[0]
+    ?.trim();
+  if (!rawHost || !/^[a-zA-Z0-9.-]+(?::\d+)?$/.test(rawHost)) {
+    return '';
+  }
+  return `${proto}://${rawHost}`;
+}
+
+function verifyBoldWebhookSignature(
+  rawBody: Buffer,
+  receivedSignatureHeader: string,
+  secretKey: string
+): boolean {
+  const receivedHex = receivedSignatureHeader.trim().toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(receivedHex)) {
+    return false;
+  }
+  // Bold official spec: HMAC-SHA256 over Base64-encoded raw JSON payload
+  const base64Payload = rawBody.toString('base64');
+  const computedBase64Hex = crypto
+    .createHmac('sha256', secretKey)
+    .update(base64Payload, 'utf8')
+    .digest('hex');
+
+  const receivedBuf = Buffer.from(receivedHex, 'hex');
+  const computedBase64Buf = Buffer.from(computedBase64Hex, 'hex');
+  if (
+    receivedBuf.length === computedBase64Buf.length &&
+    crypto.timingSafeEqual(receivedBuf, computedBase64Buf)
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+function serializeBoldPayment(row: BoldPaymentRow) {
+  return {
+    id: row.id,
+    paymentLinkId: row.paymentLinkId,
+    checkoutUrl: row.checkoutUrl,
+    invoiceId: row.invoiceId,
+    storageMode: row.storageMode,
+    cedula: row.cedula,
+    reference: row.reference,
+    concept: row.concept,
+    amountDisplay: row.amountDisplay,
+    amountCop: Number.parseInt(row.amountCop, 10) || 0,
+    currency: row.currency,
+    status: row.status,
+    eventType: row.eventType,
+    boldPaymentId: row.boldPaymentId,
+    boldSubject: row.boldSubject,
+    paymentMethod: row.paymentMethod,
+    cardBrand: row.cardBrand,
+    webhookEventId: row.webhookEventId,
+    transactionDate: row.transactionDate,
+    firestoreSynced: row.firestoreSynced,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', true);
+
+  // Bold Webhook MUST run BEFORE express.json() so raw request bytes stay intact for HMAC-SHA256 verification
+  app.post(
+    '/api/bold/webhook',
+    express.raw({ type: '*/*', limit: '256kb' }),
+    async (req: Request, res: Response) => {
+      res.setHeader('Cache-Control', 'no-store');
+      const signatureHeader =
+        typeof req.headers['x-bold-signature'] === 'string'
+          ? req.headers['x-bold-signature']
+          : '';
+
+      const resolvedCreds = await resolveBoldCredentials();
+      const webhookSecret = resolvedCreds.webhookSecret;
+      const configuredSecret = resolvedCreds.secretKey;
+      const sandboxMode = process.env.BOLD_SANDBOX_MODE?.trim().toLowerCase() === 'true';
+
+      if (!webhookSecret && !configuredSecret && !sandboxMode) {
+        res.status(503).json({
+          error: 'BOLD_WEBHOOK_SECRET / BOLD_SECRET_KEY no está configurada en el servidor.',
+        });
+        return;
+      }
+
+      if (!signatureHeader) {
+        res.status(401).json({ error: 'Falta la cabecera de firma x-bold-signature.' });
+        return;
+      }
+
+      const rawBody = Buffer.isBuffer(req.body)
+        ? req.body
+        : Buffer.from(typeof req.body === 'string' ? req.body : '', 'utf8');
+
+      // Verify with dedicated BOLD_WEBHOOK_SECRET first, then resolved secretKey, or empty test key in sandbox mode
+      const verified =
+        (webhookSecret
+          ? verifyBoldWebhookSignature(rawBody, signatureHeader, webhookSecret)
+          : false) ||
+        (configuredSecret
+          ? verifyBoldWebhookSignature(rawBody, signatureHeader, configuredSecret)
+          : false) ||
+        (sandboxMode ? verifyBoldWebhookSignature(rawBody, signatureHeader, '') : false);
+
+      if (!verified) {
+        res.status(401).json({ error: 'Firma de webhook Bold inválida.' });
+        return;
+      }
+
+      let event: Record<string, unknown>;
+      try {
+        const parsed = JSON.parse(rawBody.toString('utf8'));
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          res.status(400).json({ error: 'Cuerpo JSON de webhook inválido.' });
+          return;
+        }
+        event = parsed as Record<string, unknown>;
+      } catch {
+        res.status(400).json({ error: 'No se pudo interpretar el JSON del webhook.' });
+        return;
+      }
+
+      const eventType = typeof event.type === 'string' ? event.type.trim().toUpperCase() : '';
+      const webhookEventId = typeof event.id === 'string' ? event.id.trim() : '';
+      const boldSubject = typeof event.subject === 'string' ? event.subject.trim() : '';
+      const dataObj =
+        event.data && typeof event.data === 'object' && !Array.isArray(event.data)
+          ? (event.data as Record<string, unknown>)
+          : {};
+      const metadataObj =
+        dataObj.metadata &&
+        typeof dataObj.metadata === 'object' &&
+        !Array.isArray(dataObj.metadata)
+          ? (dataObj.metadata as Record<string, unknown>)
+          : {};
+      const amountObj =
+        dataObj.amount && typeof dataObj.amount === 'object' && !Array.isArray(dataObj.amount)
+          ? (dataObj.amount as Record<string, unknown>)
+          : {};
+      const cardObj =
+        dataObj.card && typeof dataObj.card === 'object' && !Array.isArray(dataObj.card)
+          ? (dataObj.card as Record<string, unknown>)
+          : {};
+
+      let mappedStatus: 'APPROVED' | 'REJECTED' | 'VOIDED' | 'PENDING' = 'PENDING';
+      if (eventType === 'SALE_APPROVED') mappedStatus = 'APPROVED';
+      else if (eventType === 'SALE_REJECTED') mappedStatus = 'REJECTED';
+      else if (eventType === 'VOID_APPROVED') mappedStatus = 'VOIDED';
+
+      const metadataReference = String(
+        metadataObj.reference ||
+          dataObj.payment_link ||
+          dataObj.reference ||
+          boldSubject ||
+          ''
+      ).trim();
+      const boldPaymentId = String(dataObj.payment_id || '').trim();
+      const paymentMethod = String(dataObj.payment_method || '').trim();
+      const cardBrand = String(cardObj.franchise || cardObj.brand || '').trim();
+      const rawTotal = Number(amountObj.total ?? amountObj.total_amount ?? 0);
+      const amountCop = Number.isFinite(rawTotal) && rawTotal > 0 ? Math.round(rawTotal) : 0;
+      const currency = String(amountObj.currency || 'COP').trim().toUpperCase() || 'COP';
+      const transactionDate = String(dataObj.transaction_date || '').trim();
+
+      try {
+        const { row, duplicate } = await recordBoldWebhookEvent({
+          webhookEventId,
+          eventType: eventType || 'UNKNOWN',
+          status: mappedStatus,
+          boldPaymentId,
+          boldSubject,
+          metadataReference,
+          paymentMethod,
+          cardBrand,
+          amountCop,
+          currency,
+          transactionDate,
+        });
+
+        if (!duplicate && mappedStatus === 'APPROVED') {
+          if (row.cedula && CEDULA_REGEX.test(row.cedula)) {
+            await getPaymentByCedula(row.cedula)
+              .then(async (existing) => {
+                if (existing && !existing.isPaid) {
+                  await togglePaymentPaid(row.cedula, 'bold-webhook');
+                }
+              })
+              .catch(() => undefined);
+          }
+          await recordAuditLog({
+            action: 'CAMBIAR_ESTADO',
+            module: 'PAGOS',
+            targetKey: row.cedula || row.reference || row.paymentLinkId || 'Bold',
+            actor: 'webhook-bold',
+            summary: `Pago confirmado vía Webhook Bold (${row.reference || row.paymentLinkId})`,
+            details: `Estado: ${eventType} · Método: ${paymentMethod || 'Bold'}${
+              amountCop > 0 ? ` · Valor: $${amountCop.toLocaleString('es-CO')} ${currency}` : ''
+            } · ID Bold: ${boldPaymentId || boldSubject || 'N/A'}`,
+            ...extractAuditContext(req),
+          });
+        }
+
+        res.status(200).json({ received: true, status: row.status, duplicate });
+      } catch (error) {
+        console.error('Bold webhook persistence error:', error);
+        res.status(500).json({ error: 'Error interno procesando el webhook de Bold.' });
+      }
+    }
+  );
+
   app.use(express.json({ limit: '512kb' }));
 
   const requireAdmin = createAdminGuard(isValidSessionToken);
+
+  // PUBLIC: Prepare signed configuration for Bold's official Botón de Pagos (boldPaymentButton.js)
+  // Computes SHA-256 integritySignature strictly on the server so BOLD_SECRET_KEY never leaves the backend
+  app.post('/api/bold/checkout-config', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const clientIp = extractClientIp(req);
+    if (!checkBoldLinkRateLimit(clientIp)) {
+      res.status(429).json({
+        error: 'Has realizado demasiadas solicitudes de pago. Intenta nuevamente en unos minutos.',
+      });
+      return;
+    }
+
+    const creds = await resolveBoldCredentials();
+    const boldApiKey = creds.apiKey;
+    const boldSecretKey = creds.secretKey;
+    if (!boldApiKey) {
+      res.status(503).json({
+        error:
+          'El botón de pagos Bold aún no está activado. El administrador debe configurar BOLD_API_KEY en el servidor.',
+      });
+      return;
+    }
+    if (creds.diagnostics.apiEqualsSecret && !creds.verifiedWithBold) {
+      res.status(503).json({
+        error:
+          'Error de configuración de Bold: BOLD_API_KEY tiene la misma Llave secreta que BOLD_SECRET_KEY. Reemplaza BOLD_API_KEY por la Llave de identidad de Bold.',
+      });
+      return;
+    }
+
+    const rawCedula = typeof req.body?.cedula === 'string' ? req.body.cedula.replace(/\D/g, '') : '';
+    const reference =
+      typeof req.body?.reference === 'string' ? req.body.reference.trim().slice(0, 60) : '';
+    const invoiceId =
+      typeof req.body?.invoiceId === 'string' ? req.body.invoiceId.trim() : '';
+    const storageMode = req.body?.storageMode === 'legacy' ? 'legacy' : 'multi';
+    const rawAmount = typeof req.body?.amount === 'string' ? req.body.amount.trim().slice(0, 40) : '';
+    const rawConcept =
+      typeof req.body?.concept === 'string' ? req.body.concept.trim().slice(0, 160) : '';
+
+    if (!CEDULA_REGEX.test(rawCedula)) {
+      res.status(400).json({ error: 'Número de cédula inválido.' });
+      return;
+    }
+    if (!reference) {
+      res.status(400).json({ error: 'La factura requiere una referencia válida.' });
+      return;
+    }
+    if (!INVOICE_ID_REGEX.test(invoiceId)) {
+      res.status(400).json({ error: 'Identificador de factura inválido.' });
+      return;
+    }
+
+    const amountCop = parseCopAmount(rawAmount);
+    if (amountCop > 0 && amountCop < 1000) {
+      res.status(400).json({
+        error: 'Bold requiere un monto mínimo de $1.000 COP para pagos con valor definido.',
+      });
+      return;
+    }
+
+    if (amountCop >= 1000 && !boldSecretKey) {
+      res.status(503).json({
+        error:
+          'Falta configurar BOLD_SECRET_KEY en el servidor para firmar el Botón de Pagos Bold.',
+      });
+      return;
+    }
+
+    const refSlug = reference.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24) || 'FACT';
+    const uniqueSuffix = `${Date.now().toString(36).toUpperCase()}-${crypto
+      .randomBytes(3)
+      .toString('hex')
+      .toUpperCase()}`;
+    const orderId = `ULEP-${refSlug}-${uniqueSuffix}`.slice(0, 60);
+
+    const currency = 'COP';
+    const amountStr = amountCop >= 1000 ? String(amountCop) : '';
+    // Bold Botón de Pagos official integrity signature: SHA-256(orderId + amount + currency + secretKey)
+    const integritySignature = amountStr
+      ? crypto
+          .createHash('sha256')
+          .update(`${orderId}${amountStr}${currency}${boldSecretKey}`, 'utf8')
+          .digest('hex')
+      : '';
+
+    const description = (
+      rawConcept ? `Factura ${reference} - ${rawConcept}` : `Factura ${reference} - Fundación ULEP`
+    ).slice(0, 100);
+
+    // Pure HTTPS URL without query params or hash fragments (Bold appends ?bold-order-id=...&bold-tx-status=...)
+    const publicOrigin = resolvePublicOrigin(req);
+    const redirectionUrl = publicOrigin.startsWith('https://')
+      ? `${publicOrigin}/tramites.html`
+      : '';
+
+    try {
+      await createBoldPaymentSession({
+        paymentLinkId: orderId,
+        checkoutUrl: 'https://checkout.bold.co/library/boldPaymentButton.js',
+        invoiceId,
+        storageMode,
+        cedula: rawCedula,
+        reference,
+        concept: rawConcept || 'Pago institucional Fundación ULEP',
+        amountDisplay: rawAmount || (amountCop > 0 ? `$${amountCop.toLocaleString('es-CO')}` : ''),
+        amountCop,
+        currency,
+      });
+
+      res.status(201).json({
+        apiKey: boldApiKey,
+        orderId,
+        amount: amountStr,
+        currency,
+        integritySignature,
+        description,
+        redirectionUrl,
+        amountCop,
+      });
+    } catch (error) {
+      console.error('Bold checkout-config persistence error:', error);
+      res.status(500).json({
+        error: 'No se pudo inicializar el Botón de Pagos Bold. Intenta nuevamente.',
+      });
+    }
+  });
+
+  // PUBLIC: Create a Bold hosted payment link for a specific invoice (API key stays strictly on server)
+  app.post('/api/bold/create-link', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const clientIp = extractClientIp(req);
+    if (!checkBoldLinkRateLimit(clientIp)) {
+      res.status(429).json({
+        error: 'Has realizado demasiadas solicitudes de pago. Intenta nuevamente en unos minutos.',
+      });
+      return;
+    }
+
+    const creds = await resolveBoldCredentials();
+    const boldApiKey = creds.apiKey;
+    if (!boldApiKey) {
+      res.status(503).json({
+        error:
+          'La pasarela Bold aún no está activada. El administrador debe configurar la variable BOLD_API_KEY en el servidor.',
+      });
+      return;
+    }
+
+    const rawCedula = typeof req.body?.cedula === 'string' ? req.body.cedula.replace(/\D/g, '') : '';
+    const reference =
+      typeof req.body?.reference === 'string' ? req.body.reference.trim().slice(0, 60) : '';
+    const invoiceId =
+      typeof req.body?.invoiceId === 'string' ? req.body.invoiceId.trim() : '';
+    const storageMode = req.body?.storageMode === 'legacy' ? 'legacy' : 'multi';
+    const rawAmount = typeof req.body?.amount === 'string' ? req.body.amount.trim().slice(0, 40) : '';
+    const rawConcept =
+      typeof req.body?.concept === 'string' ? req.body.concept.trim().slice(0, 160) : '';
+
+    if (!CEDULA_REGEX.test(rawCedula)) {
+      res.status(400).json({ error: 'Número de cédula inválido.' });
+      return;
+    }
+    if (!reference) {
+      res.status(400).json({ error: 'La factura requiere una referencia válida.' });
+      return;
+    }
+    if (!INVOICE_ID_REGEX.test(invoiceId)) {
+      res.status(400).json({ error: 'Identificador de factura inválido.' });
+      return;
+    }
+
+    const amountCop = parseCopAmount(rawAmount);
+    if (amountCop > 0 && amountCop < 1000) {
+      res.status(400).json({
+        error: 'Bold requiere un monto mínimo de $1.000 COP para pagos con valor fijo.',
+      });
+      return;
+    }
+
+    const description = (
+      rawConcept ? `Factura ${reference} - ${rawConcept}` : `Factura ${reference} - Fundación ULEP`
+    ).slice(0, 100);
+
+    const publicOrigin = resolvePublicOrigin(req);
+    const callbackUrl = publicOrigin.startsWith('https://')
+      ? `${publicOrigin}/tramites.html`
+      : '';
+
+    // Official Bold POST /online/link/v1 schema (no top-level `reference` property)
+    const boldRequestBody: Record<string, unknown> = {
+      amount_type: amountCop >= 1000 ? 'CLOSE' : 'OPEN',
+      description,
+    };
+
+    if (amountCop >= 1000) {
+      boldRequestBody.amount = {
+        currency: 'COP',
+        total_amount: amountCop,
+        tip_amount: 0,
+      };
+    }
+
+    if (callbackUrl) {
+      boldRequestBody.callback_url = callbackUrl;
+    }
+
+    try {
+      const boldResponse = await fetch(BOLD_LINK_API_URL, {
+        method: 'POST',
+        headers: {
+          Authorization: `x-api-key ${boldApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(boldRequestBody),
+      });
+
+      const boldData = (await boldResponse.json().catch(() => null)) as {
+        payload?: { payment_link?: string; url?: string };
+        errors?: { message?: string }[] | string[];
+        message?: string;
+      } | null;
+
+      if (!boldResponse.ok || !boldData?.payload?.url || !boldData?.payload?.payment_link) {
+        console.error('[Bold create-link] Error HTTP', boldResponse.status, boldData);
+        const firstErr = Array.isArray(boldData?.errors)
+          ? typeof boldData.errors[0] === 'string'
+            ? boldData.errors[0]
+            : boldData.errors[0]?.message
+          : boldData?.message;
+        res.status(502).json({
+          error:
+            firstErr ||
+            `Bold rechazó la solicitud (HTTP ${boldResponse.status}). Verifica tus llaves BOLD_API_KEY y BOLD_SECRET_KEY.`,
+        });
+        return;
+      }
+
+      const checkoutUrl = String(boldData.payload.url).trim();
+      const paymentLinkId = String(boldData.payload.payment_link).trim();
+
+      if (!isAllowedBoldCheckoutUrl(checkoutUrl)) {
+        res.status(502).json({ error: 'La URL devuelta por Bold no es válida.' });
+        return;
+      }
+
+      await createBoldPaymentSession({
+        paymentLinkId,
+        checkoutUrl,
+        invoiceId,
+        storageMode,
+        cedula: rawCedula,
+        reference,
+        concept: rawConcept || 'Pago institucional Fundación ULEP',
+        amountDisplay: rawAmount || (amountCop > 0 ? `$${amountCop.toLocaleString('es-CO')}` : ''),
+        amountCop,
+        currency: 'COP',
+      });
+
+      res.status(201).json({
+        paymentLinkId,
+        url: checkoutUrl,
+        amountCop,
+      });
+    } catch (error) {
+      console.error('Bold create-link request failed:', error);
+      res.status(502).json({
+        error: 'No se pudo conectar con la pasarela Bold. Intenta nuevamente en unos segundos.',
+      });
+    }
+  });
+
+  // PUBLIC: Lightweight non-secret Bold connectivity status check
+  app.get('/api/bold/verify', async (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const creds = await resolveBoldCredentials(true);
+    res.json({
+      connected: creds.verifiedWithBold,
+      keysSwapped: creds.keysSwapped,
+      apiEqualsSecret: creds.diagnostics.apiEqualsSecret,
+      webhookLooksLikeUrl: creds.diagnostics.webhookLooksLikeUrl,
+      hasApiKey: Boolean(creds.apiKey),
+      hasSecretKey: Boolean(creds.secretKey),
+      hasWebhookSecret: Boolean(creds.webhookSecret || creds.secretKey),
+      paymentMethodsCount: creds.paymentMethodsCount,
+      error: creds.lastError || undefined,
+    });
+  });
+
+  // PUBLIC: Prepare signed configuration for Bold's official Botón de Pagos for custom-amount donations
+  app.post('/api/bold/donation-config', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const clientIp = extractClientIp(req);
+    if (!checkBoldLinkRateLimit(clientIp)) {
+      res.status(429).json({
+        error: 'Has realizado demasiadas solicitudes. Intenta nuevamente en unos minutos.',
+      });
+      return;
+    }
+
+    const creds = await resolveBoldCredentials();
+    const boldApiKey = creds.apiKey;
+    const boldSecretKey = creds.secretKey;
+    if (!boldApiKey) {
+      res.status(503).json({
+        error:
+          'El botón de donaciones Bold aún no está activado. El administrador debe configurar BOLD_API_KEY en el servidor.',
+      });
+      return;
+    }
+    if (creds.diagnostics.apiEqualsSecret && !creds.verifiedWithBold) {
+      res.status(503).json({
+        error:
+          'Error de configuración de Bold: BOLD_API_KEY tiene la misma Llave secreta que BOLD_SECRET_KEY. Reemplaza BOLD_API_KEY por la Llave de identidad de Bold.',
+      });
+      return;
+    }
+
+    const rawAmount =
+      typeof req.body?.amount === 'number'
+        ? String(Math.round(req.body.amount))
+        : typeof req.body?.amount === 'string'
+        ? req.body.amount.trim().slice(0, 40)
+        : '';
+    const donorName =
+      typeof req.body?.donorName === 'string'
+        ? req.body.donorName.replace(/[\r\n<>]/g, ' ').trim().slice(0, 60)
+        : '';
+
+    const amountCop = parseCopAmount(rawAmount);
+    if (amountCop > 0 && amountCop < 1000) {
+      res.status(400).json({
+        error: 'Bold requiere un valor mínimo de $1.000 COP para donaciones en línea.',
+      });
+      return;
+    }
+    if (amountCop > 50_000_000) {
+      res.status(400).json({
+        error: 'El monto máximo por transacción en línea es de $50.000.000 COP.',
+      });
+      return;
+    }
+
+    if (amountCop >= 1000 && !boldSecretKey) {
+      res.status(503).json({
+        error:
+          'Falta configurar BOLD_SECRET_KEY en el servidor para firmar el botón de donaciones Bold.',
+      });
+      return;
+    }
+
+    const uniqueSuffix = `${Date.now().toString(36).toUpperCase()}-${crypto
+      .randomBytes(3)
+      .toString('hex')
+      .toUpperCase()}`;
+    const orderId = `DON-ULEP-${uniqueSuffix}`.slice(0, 60);
+    const currency = 'COP';
+    const amountStr = amountCop >= 1000 ? String(amountCop) : '';
+    const integritySignature = amountStr
+      ? crypto
+          .createHash('sha256')
+          .update(`${orderId}${amountStr}${currency}${boldSecretKey}`, 'utf8')
+          .digest('hex')
+      : '';
+
+    const description = (
+      donorName
+        ? `Donación Fundación ULEP - ${donorName}`
+        : 'Donación voluntaria Fundación ULEP'
+    ).slice(0, 100);
+
+    // Pure HTTPS URL without query params or hash fragments (Bold appends ?bold-order-id=...&bold-tx-status=...)
+    const publicOrigin = resolvePublicOrigin(req);
+    const redirectionUrl = publicOrigin.startsWith('https://')
+      ? `${publicOrigin}/tramites.html`
+      : '';
+
+    try {
+      await createBoldPaymentSession({
+        paymentLinkId: orderId,
+        checkoutUrl: 'https://checkout.bold.co/library/boldPaymentButton.js',
+        invoiceId: 'DONACION',
+        storageMode: 'multi',
+        cedula: 'DONACION',
+        reference: orderId,
+        concept: description,
+        amountDisplay: amountCop > 0 ? `$${amountCop.toLocaleString('es-CO')}` : 'Valor libre',
+        amountCop,
+        currency,
+      });
+    } catch (error) {
+      console.error('Bold donation-config persistence warning:', error);
+    }
+
+    res.status(201).json({
+      apiKey: boldApiKey,
+      orderId,
+      amount: amountStr,
+      currency,
+      integritySignature,
+      description,
+      redirectionUrl,
+      amountCop,
+    });
+  });
+
+  // PUBLIC: Fallback Bold hosted Payment Link for custom-amount donations
+  app.post('/api/bold/donation-link', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const clientIp = extractClientIp(req);
+    if (!checkBoldLinkRateLimit(clientIp)) {
+      res.status(429).json({
+        error: 'Has realizado demasiadas solicitudes. Intenta nuevamente en unos minutos.',
+      });
+      return;
+    }
+
+    const creds = await resolveBoldCredentials();
+    const boldApiKey = creds.apiKey;
+    if (!boldApiKey) {
+      res.status(503).json({
+        error:
+          'La pasarela Bold aún no está activada. El administrador debe configurar BOLD_API_KEY en el servidor.',
+      });
+      return;
+    }
+
+    const rawAmount =
+      typeof req.body?.amount === 'number'
+        ? String(Math.round(req.body.amount))
+        : typeof req.body?.amount === 'string'
+        ? req.body.amount.trim().slice(0, 40)
+        : '';
+    const donorName =
+      typeof req.body?.donorName === 'string'
+        ? req.body.donorName.replace(/[\r\n<>]/g, ' ').trim().slice(0, 60)
+        : '';
+
+    const amountCop = parseCopAmount(rawAmount);
+    if (amountCop > 0 && amountCop < 1000) {
+      res.status(400).json({
+        error: 'Bold requiere un valor mínimo de $1.000 COP para donaciones en línea.',
+      });
+      return;
+    }
+    if (amountCop > 50_000_000) {
+      res.status(400).json({
+        error: 'El monto máximo por transacción en línea es de $50.000.000 COP.',
+      });
+      return;
+    }
+
+    const uniqueSuffix = `${Date.now().toString(36).toUpperCase()}-${crypto
+      .randomBytes(3)
+      .toString('hex')
+      .toUpperCase()}`;
+    const reference = `DON-ULEP-${uniqueSuffix}`.slice(0, 60);
+    const description = (
+      donorName
+        ? `Donación Fundación ULEP - ${donorName}`
+        : 'Donación voluntaria Fundación ULEP'
+    ).slice(0, 100);
+
+    const publicOrigin = resolvePublicOrigin(req);
+    const callbackUrl = publicOrigin.startsWith('https://')
+      ? `${publicOrigin}/tramites.html`
+      : '';
+
+    // Official Bold POST /online/link/v1 schema (no top-level `reference` property)
+    const boldRequestBody: Record<string, unknown> = {
+      amount_type: amountCop >= 1000 ? 'CLOSE' : 'OPEN',
+      description,
+    };
+
+    if (amountCop >= 1000) {
+      boldRequestBody.amount = {
+        currency: 'COP',
+        total_amount: amountCop,
+        tip_amount: 0,
+      };
+    }
+
+    if (callbackUrl) {
+      boldRequestBody.callback_url = callbackUrl;
+    }
+
+    try {
+      const boldResponse = await fetch(BOLD_LINK_API_URL, {
+        method: 'POST',
+        headers: {
+          Authorization: `x-api-key ${boldApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(boldRequestBody),
+      });
+
+      const boldData = (await boldResponse.json().catch(() => null)) as {
+        payload?: { payment_link?: string; url?: string };
+        errors?: { message?: string }[] | string[];
+        message?: string;
+      } | null;
+
+      if (!boldResponse.ok || !boldData?.payload?.url || !boldData?.payload?.payment_link) {
+        console.error('[Bold donation-link] Error HTTP', boldResponse.status, boldData);
+        const firstErr = Array.isArray(boldData?.errors)
+          ? typeof boldData.errors[0] === 'string'
+            ? boldData.errors[0]
+            : boldData.errors[0]?.message
+          : boldData?.message;
+        res.status(502).json({
+          error:
+            firstErr ||
+            `Bold rechazó el link de donación (HTTP ${boldResponse.status}). Verifica tus llaves BOLD_API_KEY y BOLD_SECRET_KEY.`,
+        });
+        return;
+      }
+
+      const checkoutUrl = String(boldData.payload.url).trim();
+      const paymentLinkId = String(boldData.payload.payment_link).trim();
+
+      if (!isAllowedBoldCheckoutUrl(checkoutUrl)) {
+        res.status(502).json({ error: 'La URL devuelta por Bold no es válida.' });
+        return;
+      }
+
+      try {
+        await createBoldPaymentSession({
+          paymentLinkId,
+          checkoutUrl,
+          invoiceId: 'DONACION',
+          storageMode: 'multi',
+          cedula: 'DONACION',
+          reference,
+          concept: description,
+          amountDisplay: amountCop > 0 ? `$${amountCop.toLocaleString('es-CO')}` : 'Valor libre',
+          amountCop,
+          currency: 'COP',
+        });
+      } catch (persistErr) {
+        console.error('Bold donation-link persistence warning:', persistErr);
+      }
+
+      res.status(201).json({
+        paymentLinkId,
+        url: checkoutUrl,
+        amountCop,
+      });
+    } catch (error) {
+      console.error('Bold donation-link request failed:', error);
+      res.status(502).json({
+        error: 'No se pudo conectar con la pasarela Bold. Intenta nuevamente en unos segundos.',
+      });
+    }
+  });
+
+  // PUBLIC: Exact-cedula approved Bold webhook lookup (so citizen immediately sees confirmed payments)
+  app.get('/api/public/bold-status/:cedula', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const cleanCedula = String(req.params.cedula ?? '').replace(/\D/g, '');
+    if (!CEDULA_REGEX.test(cleanCedula)) {
+      res.status(400).json({ error: 'Cédula inválida.' });
+      return;
+    }
+
+    try {
+      const rows = await listApprovedBoldPaymentsByCedula(cleanCedula);
+      res.json({
+        approved: rows.map((row) => ({
+          invoiceId: row.invoiceId,
+          reference: row.reference,
+          paymentLinkId: row.paymentLinkId,
+          paymentMethod: row.paymentMethod,
+          amountDisplay: row.amountDisplay,
+          transactionDate: row.transactionDate || row.updatedAt.toISOString(),
+        })),
+      });
+    } catch (error) {
+      console.error('Public Bold status lookup failed:', error);
+      res.status(500).json({ approved: [] });
+    }
+  });
+
+  // ADMIN: List all Bold checkout links & webhook confirmations + webhook endpoint metadata
+  app.get('/api/admin/bold-payments', requireAdmin, async (req: AuthRequest, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      const rows = await listAllBoldPayments(300);
+      const publicOrigin = resolvePublicOrigin(req);
+      const webhookUrl = publicOrigin ? `${publicOrigin}/api/bold/webhook` : '/api/bold/webhook';
+
+      res.json({
+        items: rows.map(serializeBoldPayment),
+        config: {
+          apiKeyConfigured: Boolean(process.env.BOLD_API_KEY?.trim()),
+          webhookSecretConfigured: Boolean(
+            process.env.BOLD_WEBHOOK_SECRET?.trim() ||
+              process.env.BOLD_SECRET_KEY?.trim() ||
+              process.env.BOLD_SANDBOX_MODE?.trim().toLowerCase() === 'true'
+          ),
+          sandboxMode: process.env.BOLD_SANDBOX_MODE?.trim().toLowerCase() === 'true',
+          webhookUrl,
+        },
+      });
+    } catch (error) {
+      console.error('Admin Bold payments list failed:', error);
+      res.status(500).json({ error: 'No se pudieron consultar los pagos de Bold.' });
+    }
+  });
+
+  // ADMIN: Mark a webhook-confirmed Bold payment as synchronized with Firestore invoices
+  app.post(
+    '/api/admin/bold-payments/:id/sync',
+    requireAdmin,
+    async (req: AuthRequest, res: Response) => {
+      res.setHeader('Cache-Control', 'no-store');
+      const numericId = Number.parseInt(String(req.params.id ?? ''), 10);
+      if (!Number.isInteger(numericId) || numericId <= 0) {
+        res.status(400).json({ error: 'Identificador inválido.' });
+        return;
+      }
+
+      try {
+        const updated = await markBoldPaymentFirestoreSynced(numericId);
+        if (!updated) {
+          res.status(404).json({ error: 'Transacción Bold no encontrada.' });
+          return;
+        }
+        res.json({ item: serializeBoldPayment(updated) });
+      } catch (error) {
+        console.error('Mark Bold payment synced failed:', error);
+        res.status(500).json({ error: 'No se pudo actualizar el estado de sincronización.' });
+      }
+    }
+  );
 
   // Firebase Auth user verification & Cloud SQL user sync
   app.get('/api/auth/me', requireAuth, async (req: AuthRequest, res: Response) => {

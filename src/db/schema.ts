@@ -66,3 +66,29 @@ export const auditLogs = pgTable('audit_logs', {
   requestMethod: text('request_method').notNull().default(''),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
+
+// Bold payment gateway links and webhook-confirmed transactions
+export const boldPayments = pgTable('bold_payments', {
+  id: serial('id').primaryKey(),
+  paymentLinkId: text('payment_link_id').notNull().default(''),
+  checkoutUrl: text('checkout_url').notNull().default(''),
+  invoiceId: text('invoice_id').notNull().default(''),
+  storageMode: text('storage_mode').notNull().default('multi'),
+  cedula: text('cedula').notNull().default(''),
+  reference: text('reference').notNull().default(''),
+  concept: text('concept').notNull().default(''),
+  amountDisplay: text('amount_display').notNull().default(''),
+  amountCop: text('amount_cop').notNull().default('0'),
+  currency: text('currency').notNull().default('COP'),
+  status: text('status').notNull().default('PENDING'),
+  eventType: text('event_type').notNull().default(''),
+  boldPaymentId: text('bold_payment_id').notNull().default(''),
+  boldSubject: text('bold_subject').notNull().default(''),
+  paymentMethod: text('payment_method').notNull().default(''),
+  cardBrand: text('card_brand').notNull().default(''),
+  webhookEventId: text('webhook_event_id').notNull().default(''),
+  transactionDate: text('transaction_date').notNull().default(''),
+  firestoreSynced: boolean('firestore_synced').notNull().default(false),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});

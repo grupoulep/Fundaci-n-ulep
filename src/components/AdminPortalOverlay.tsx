@@ -2,20 +2,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ReceiptText,
   FileCheck2,
-  FileSpreadsheet,
   ClipboardList,
   MessageSquareWarning,
   Building2,
   LogOut,
   X,
-  Plus,
-  Trash2,
-  Pencil,
-  ExternalLink,
-  Search,
   AlertCircle,
-  Upload,
-  Download,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import {
   getRedirectResult,
@@ -45,14 +39,22 @@ import {
   createPazYSalvoInFirestore,
   deletePaymentInFirestore,
   deletePazYSalvoInFirestore,
+  saveBillingSettingsInFirestore,
   subscribeAdminPayments,
   subscribeAdminPazYSalvos,
+  subscribeBillingSettings,
   togglePaymentPaidInFirestore,
   updatePaymentInFirestore,
   updatePazYSalvoInFirestore,
+  type BillingSettings,
   type PaymentRecord,
   type PazYSalvoRecord,
 } from '../security/firestoreTramites';
+import {
+  calculateInvoiceBreakdown,
+  DEFAULT_BILLING_SETTINGS,
+  formatCopAmount,
+} from '../utils/billingCalc';
 import {
   deleteEmpresaSubmissionInFirestore,
   deletePqrsSubmissionInFirestore,
@@ -69,8 +71,13 @@ import AdminPqrsSection from './AdminPqrsSection';
 import AdminEmpresaSection from './AdminEmpresaSection';
 import AdminPagosSection, {
   isPaymentOverdue,
+  type BoldConfigStatus,
+  type BoldPaymentItem,
   type SavePaymentInput,
 } from './AdminPagosSection';
+import AdminPazYSalvoSection, {
+  type SavePazYSalvoInput,
+} from './AdminPazYSalvoSection';
 
 export type { PaymentRecord, PazYSalvoRecord };
 
@@ -85,7 +92,6 @@ type AdminSection =
   | 'paz-y-salvo'
   | 'pqrs'
   | 'form-empresa'
-  | 'plantillas'
   | 'auditoria';
 
 const CEDULA_REGEX = /^[0-9]{5,15}$/;
@@ -331,8 +337,14 @@ export default function AdminPortalOverlay({
   const [geoCoords, setGeoCoords] = useState<string>('');
   const [geoStatus, setGeoStatus] = useState<'idle' | 'requesting' | 'active' | 'denied'>('idle');
 
-  // Active left-sidebar tab
+  // Active left-sidebar tab & collapsed icon-only rail state
   const [activeSection, setActiveSection] = useState<AdminSection>('pagos');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  const handleSelectSection = useCallback((section: AdminSection) => {
+    setActiveSection(section);
+    setSidebarCollapsed(true);
+  }, []);
 
   // Pagos state
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
@@ -342,21 +354,23 @@ export default function AdminPortalOverlay({
     null
   );
 
+  // Bold online gateway payments (PostgreSQL webhook ledger)
+  const [boldPayments, setBoldPayments] = useState<BoldPaymentItem[]>([]);
+  const [boldConfig, setBoldConfig] = useState<BoldConfigStatus | null>(null);
+  const [loadingBoldPayments, setLoadingBoldPayments] = useState(false);
+  const [syncingBoldId, setSyncingBoldId] = useState<number | null>(null);
+  const autoSyncedBoldIdsRef = useRef<Set<number>>(new Set());
+
+  // Global billing settings (taxes & Bold fees applied to unpaid invoices only)
+  const [billingSettings, setBillingSettings] = useState<BillingSettings>({
+    ...DEFAULT_BILLING_SETTINGS,
+  });
+
   // Paz y Salvo state
   const [pazYSalvos, setPazYSalvos] = useState<PazYSalvoRecord[]>([]);
   const [loadingPaz, setLoadingPaz] = useState(false);
-  const [pazSearch, setPazSearch] = useState('');
-  const [editingPazId, setEditingPazId] = useState<string | null>(null);
-  const [editingPazOldCedula, setEditingPazOldCedula] = useState<string>('');
-  const [psCedula, setPsCedula] = useState('');
-  const [psRegNumber, setPsRegNumber] = useState('');
-  const [psName, setPsName] = useState('');
-  const [psDescription, setPsDescription] = useState('');
-  const [psDownloadUrl, setPsDownloadUrl] = useState('');
-  const [pazSaving, setPazSaving] = useState(false);
   const [pazImporting, setPazImporting] = useState(false);
   const [pazNotice, setPazNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
-  const pazFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Firebase Auth state for direct Firestore audit_logs access
   const [firebaseUser, setFirebaseUser] = useState<User | null>(() => auth.currentUser);
@@ -557,6 +571,84 @@ export default function AdminPortalOverlay({
     }
   }, []);
 
+  const loadBoldPayments = useCallback(async () => {
+    if (!authToken) return;
+    setLoadingBoldPayments(true);
+    try {
+      const data = await fetchJsonIfAvailable<{
+        items?: BoldPaymentItem[];
+        config?: BoldConfigStatus;
+      }>('/api/admin/bold-payments', {
+        headers: buildAuditHeaders(authToken),
+        cache: 'no-store',
+      });
+      if (data) {
+        setBoldPayments(Array.isArray(data.items) ? data.items : []);
+        setBoldConfig(data.config ?? null);
+      }
+    } finally {
+      setLoadingBoldPayments(false);
+    }
+  }, [authToken, buildAuditHeaders]);
+
+  const handleSyncBoldPayment = useCallback(
+    async (boldItem: BoldPaymentItem) => {
+      if (!authToken) return;
+      setSyncingBoldId(boldItem.id);
+      try {
+        const refLower = boldItem.reference.trim().toLowerCase();
+        const matchedInvoice = payments.find(
+          (inv) =>
+            (boldItem.invoiceId && inv.id === boldItem.invoiceId) ||
+            (inv.cedula === boldItem.cedula && inv.reference.trim().toLowerCase() === refLower)
+        );
+
+        if (matchedInvoice && !matchedInvoice.isPaid && isFirebaseAdmin) {
+          await togglePaymentPaidInFirestore(matchedInvoice, true);
+          onDataChanged?.();
+          void recordFirestoreAuditEvent(authToken, {
+            action: 'CAMBIAR_ESTADO',
+            module: 'PAGOS',
+            targetKey: matchedInvoice.cedula,
+            summary: `Confirmó pago vía Bold de la factura ${matchedInvoice.reference} (C.C. ${matchedInvoice.cedula})`,
+            details: `Webhook Bold ${boldItem.boldPaymentId || boldItem.paymentLinkId} · Método: ${
+              boldItem.paymentMethod || 'Bold'
+            }`,
+            requestMethod: `POST /api/admin/bold-payments/${boldItem.id}/sync`,
+          });
+        }
+
+        const updated = await fetchJsonIfAvailable<{ item?: BoldPaymentItem }>(
+          `/api/admin/bold-payments/${boldItem.id}/sync`,
+          {
+            method: 'POST',
+            headers: buildAuditHeaders(authToken),
+          }
+        );
+
+        if (updated?.item) {
+          setBoldPayments((prev) =>
+            prev.map((row) => (row.id === boldItem.id ? updated.item! : row))
+          );
+          setPaymentNotice({
+            type: 'ok',
+            text: matchedInvoice
+              ? `Factura ${matchedInvoice.reference} (C.C. ${matchedInvoice.cedula}) marcada como pagada desde Bold.`
+              : `Transacción Bold ${boldItem.reference || boldItem.paymentLinkId} marcada como sincronizada.`,
+          });
+        }
+      } catch {
+        setPaymentNotice({
+          type: 'err',
+          text: 'No se pudo sincronizar el pago de Bold con la factura en Firestore.',
+        });
+      } finally {
+        setSyncingBoldId(null);
+      }
+    },
+    [authToken, buildAuditHeaders, isFirebaseAdmin, onDataChanged, payments, recordFirestoreAuditEvent]
+  );
+
   // Check optional backend admin status when overlay opens (non-blocking on static domains)
   useEffect(() => {
     if (!isOpen) return;
@@ -657,14 +749,113 @@ export default function AdminPortalOverlay({
       }
     );
 
+    const unsubBilling = subscribeBillingSettings((settings) => {
+      setBillingSettings(settings);
+    });
+
     return () => {
       unsubPayments();
       unsubPaz();
       unsubAudit();
       unsubPqrs();
       unsubEmpresa();
+      unsubBilling();
     };
   }, [isOpen, authToken, firebaseAuthReady, isFirebaseAdmin]);
+
+  // Fetch Bold webhook transactions whenever admin opens Pagos
+  useEffect(() => {
+    if (!isOpen || !authToken || activeSection !== 'pagos') return;
+    void loadBoldPayments();
+  }, [isOpen, authToken, activeSection, loadBoldPayments]);
+
+  // Auto-sync any approved Bold webhook payment to its matching unpaid Firestore invoice
+  useEffect(() => {
+    if (!isOpen || !authToken || !isFirebaseAdmin || payments.length === 0 || boldPayments.length === 0) {
+      return;
+    }
+
+    const pendingSync = boldPayments.filter(
+      (row) =>
+        row.status === 'APPROVED' &&
+        !row.firestoreSynced &&
+        !autoSyncedBoldIdsRef.current.has(row.id)
+    );
+    if (pendingSync.length === 0) return;
+
+    let cancelled = false;
+    const syncSequentially = async () => {
+      for (const boldRow of pendingSync) {
+        if (cancelled) break;
+        const refLower = boldRow.reference.trim().toLowerCase();
+        const matched = payments.find(
+          (inv) =>
+            (boldRow.invoiceId && inv.id === boldRow.invoiceId) ||
+            (inv.cedula === boldRow.cedula && inv.reference.trim().toLowerCase() === refLower)
+        );
+        if (!matched) continue;
+
+        autoSyncedBoldIdsRef.current.add(boldRow.id);
+        try {
+          if (!matched.isPaid) {
+            const frozenAmount = boldRow.amountDisplay?.trim()
+              ? boldRow.amountDisplay.trim()
+              : calculateInvoiceBreakdown(matched.amount, false, billingSettings).totalDisplay;
+            if (frozenAmount && frozenAmount !== matched.amount) {
+              await updatePaymentInFirestore(matched, {
+                cedula: matched.cedula,
+                reference: matched.reference,
+                amount: frozenAmount,
+                concept: matched.concept,
+                isPaid: true,
+                hasDueDate: matched.hasDueDate,
+                dueDate: matched.dueDate,
+              });
+            } else {
+              await togglePaymentPaidInFirestore(matched, true);
+            }
+            onDataChanged?.();
+            void recordFirestoreAuditEvent(authToken, {
+              action: 'CAMBIAR_ESTADO',
+              module: 'PAGOS',
+              targetKey: matched.cedula,
+              summary: `Sincronizó pago Bold de la factura ${matched.reference} (C.C. ${matched.cedula})`,
+              details: `Confirmación automática por Webhook Bold (${boldRow.boldPaymentId || boldRow.paymentLinkId})`,
+              requestMethod: `POST /api/admin/bold-payments/${boldRow.id}/sync`,
+            });
+          }
+          const res = await fetchJsonIfAvailable<{ item?: BoldPaymentItem }>(
+            `/api/admin/bold-payments/${boldRow.id}/sync`,
+            {
+              method: 'POST',
+              headers: buildAuditHeaders(authToken),
+            }
+          );
+          if (!cancelled && res?.item) {
+            setBoldPayments((prev) =>
+              prev.map((item) => (item.id === boldRow.id ? res.item! : item))
+            );
+          }
+        } catch {
+          autoSyncedBoldIdsRef.current.delete(boldRow.id);
+        }
+      }
+    };
+
+    void syncSequentially();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    isOpen,
+    authToken,
+    isFirebaseAdmin,
+    payments,
+    boldPayments,
+    buildAuditHeaders,
+    onDataChanged,
+    recordFirestoreAuditEvent,
+  ]);
 
   // Lock page scroll while full-screen overlay is open
   useEffect(() => {
@@ -676,17 +867,6 @@ export default function AdminPortalOverlay({
     };
   }, [isOpen]);
 
-  const filteredPazYSalvos = useMemo(() => {
-    const q = pazSearch.trim().toLowerCase();
-    if (!q) return pazYSalvos;
-    return pazYSalvos.filter(
-      (item) =>
-        item.cedula.toLowerCase().includes(q) ||
-        item.registrationNumber.toLowerCase().includes(q) ||
-        item.name.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q)
-    );
-  }, [pazYSalvos, pazSearch]);
 
   if (!isOpen) return null;
 
@@ -855,6 +1035,9 @@ export default function AdminPortalOverlay({
     }
     setAuthToken(null);
     setPayments([]);
+    setBoldPayments([]);
+    setBoldConfig(null);
+    autoSyncedBoldIdsRef.current.clear();
     setPazYSalvos([]);
     setAuditLogs([]);
     setPqrsSubmissions([]);
@@ -1092,7 +1275,24 @@ export default function AdminPortalOverlay({
     if (!authToken || !isFirebaseAdmin) return;
     const nextIsPaid = !item.isPaid;
     try {
-      await togglePaymentPaidInFirestore(item, nextIsPaid);
+      if (nextIsPaid) {
+        const breakdown = calculateInvoiceBreakdown(item.amount, false, billingSettings);
+        if (breakdown.hasChargesApplied && breakdown.totalDisplay) {
+          await updatePaymentInFirestore(item, {
+            cedula: item.cedula,
+            reference: item.reference,
+            amount: breakdown.totalDisplay,
+            concept: item.concept,
+            isPaid: true,
+            hasDueDate: item.hasDueDate,
+            dueDate: item.dueDate,
+          });
+        } else {
+          await togglePaymentPaidInFirestore(item, true);
+        }
+      } else {
+        await togglePaymentPaidInFirestore(item, false);
+      }
       onDataChanged?.();
       void recordFirestoreAuditEvent(authToken, {
         action: 'CAMBIAR_ESTADO',
@@ -1109,6 +1309,46 @@ export default function AdminPortalOverlay({
         type: 'err',
         text: 'No se pudo actualizar el estado del pago en Firestore.',
       });
+    }
+  };
+
+  const handleSaveBillingSettings = async (input: {
+    taxLabel: string;
+    taxPercent: number;
+    taxFixedCop: number;
+    boldPercent: number;
+    boldFixedCop: number;
+  }): Promise<{ ok: boolean; message: string }> => {
+    if (!authToken || !isFirebaseAdmin) {
+      return {
+        ok: false,
+        message: 'Conecta tu cuenta administradora de Google para guardar esta configuración.',
+      };
+    }
+
+    try {
+      const saved = await saveBillingSettingsInFirestore(input);
+      setBillingSettings(saved);
+      onDataChanged?.();
+      const unpaidCount = payments.filter((p) => !p.isPaid).length;
+      const paidCount = payments.length - unpaidCount;
+      const msg = `Configuración guardada. Aplicada a ${unpaidCount} factura(s) pendiente(s); ${paidCount} factura(s) pagada(s) permanecen sin cambios.`;
+      setPaymentNotice({ type: 'ok', text: msg });
+      void recordFirestoreAuditEvent(authToken, {
+        action: 'EDITAR',
+        module: 'PAGOS',
+        targetKey: 'billing_settings/global',
+        summary: 'Actualizó impuestos y cobros de Bold para facturas pendientes',
+        details: `${saved.taxLabel}: ${saved.taxPercent}% + ${formatCopAmount(
+          saved.taxFixedCop
+        )} · Bold: ${saved.boldPercent}% + ${formatCopAmount(saved.boldFixedCop)} (solo no pagas)`,
+        requestMethod: 'FIRESTORE billing_settings/global',
+      });
+      return { ok: true, message: msg };
+    } catch {
+      const msg = 'No se pudo guardar la configuración de impuestos y Bold en Firestore.';
+      setPaymentNotice({ type: 'err', text: msg });
+      return { ok: false, message: msg };
     }
   };
 
@@ -1137,66 +1377,51 @@ export default function AdminPortalOverlay({
     }
   };
 
-  const resetPazForm = () => {
-    setEditingPazId(null);
-    setEditingPazOldCedula('');
-    setPsCedula('');
-    setPsRegNumber('');
-    setPsName('');
-    setPsDescription('');
-    setPsDownloadUrl('');
-  };
-
-  const handleSavePazYSalvo = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const handleSavePazYSalvoRecord = async (
+    input: SavePazYSalvoInput,
+    editingTarget?: PazYSalvoRecord | null
+  ): Promise<{ ok: boolean; message: string }> => {
     setPazNotice(null);
-    if (!authToken) return;
+    if (!authToken) {
+      return { ok: false, message: 'Sesión administrativa no disponible.' };
+    }
     if (!isFirebaseAdmin) {
-      setPazNotice({
-        type: 'err',
-        text: 'Conecta primero tu cuenta Google autorizada para guardar Paz y Salvos en Firestore.',
-      });
-      return;
+      const msg =
+        'Conecta primero tu cuenta Google autorizada para guardar Paz y Salvos en Firestore.';
+      setPazNotice({ type: 'err', text: msg });
+      return { ok: false, message: msg };
     }
 
-    const cleanCedula = psCedula.replace(/\D/g, '');
-    const cleanReg = psRegNumber.trim().slice(0, 60);
-    const cleanName = psName.trim().slice(0, 140);
-    const cleanDesc = psDescription.trim().slice(0, 500);
-    const cleanUrl = psDownloadUrl.trim().slice(0, 500);
+    const cleanCedula = input.cedula.replace(/\D/g, '');
+    const cleanReg = input.registrationNumber.trim().slice(0, 60);
+    const cleanName = input.name.trim().slice(0, 140);
+    const cleanDesc = input.description.trim().slice(0, 500);
+    const cleanUrl = input.downloadUrl.trim().slice(0, 500);
 
     if (!CEDULA_REGEX.test(cleanCedula)) {
-      setPazNotice({
-        type: 'err',
-        text: 'Ingresa un número de cédula válido (solo dígitos, entre 5 y 15 números).',
-      });
-      return;
+      return {
+        ok: false,
+        message: 'Ingresa un número de cédula válido (solo dígitos, entre 5 y 15 números).',
+      };
     }
-
     if (!cleanReg) {
-      setPazNotice({ type: 'err', text: 'Ingresa el número de registro del Paz y Salvo.' });
-      return;
+      return { ok: false, message: 'Ingresa el número de registro del Paz y Salvo.' };
     }
-
     if (!cleanName) {
-      setPazNotice({ type: 'err', text: 'Ingresa el nombre del Paz y Salvo.' });
-      return;
+      return { ok: false, message: 'Ingresa el nombre del Paz y Salvo.' };
     }
-
     if (!HTTPS_URL_REGEX.test(cleanUrl) || sanitizeExternalUrl(cleanUrl) === '#') {
-      setPazNotice({
-        type: 'err',
-        text: 'Ingresa un link de descarga válido que inicie con https://',
-      });
-      return;
+      return {
+        ok: false,
+        message: 'Ingresa un link de descarga válido que inicie con https://',
+      };
     }
 
-    setPazSaving(true);
     try {
-      const isEditing = editingPazId !== null;
-      const saved = isEditing
+      const isEditing = Boolean(editingTarget);
+      const saved = editingTarget
         ? await updatePazYSalvoInFirestore(
-            editingPazId,
+            editingTarget.id,
             {
               cedula: cleanCedula,
               registrationNumber: cleanReg,
@@ -1204,7 +1429,7 @@ export default function AdminPortalOverlay({
               description: cleanDesc,
               downloadUrl: cleanUrl,
             },
-            editingPazOldCedula
+            editingTarget.cedula
           )
         : await createPazYSalvoInFirestore({
             cedula: cleanCedula,
@@ -1214,13 +1439,10 @@ export default function AdminPortalOverlay({
             downloadUrl: cleanUrl,
           });
 
-      setPazNotice({
-        type: 'ok',
-        text: isEditing
-          ? `Paz y Salvo "${cleanName}" actualizado para la cédula ${cleanCedula}.`
-          : `Paz y Salvo "${cleanName}" agregado para la cédula ${cleanCedula}.`,
-      });
-      resetPazForm();
+      const okMsg = isEditing
+        ? `Paz y Salvo "${cleanName}" actualizado para la cédula ${cleanCedula}.`
+        : `Paz y Salvo "${cleanName}" agregado para la cédula ${cleanCedula}.`;
+      setPazNotice({ type: 'ok', text: okMsg });
       onDataChanged?.();
       void recordFirestoreAuditEvent(authToken, {
         action: isEditing ? 'EDITAR' : 'CREAR',
@@ -1232,22 +1454,18 @@ export default function AdminPortalOverlay({
         details: `Cédula: ${saved.cedula} · Registro N.º ${saved.registrationNumber} · Link: ${saved.downloadUrl}`,
         requestMethod: `FIRESTORE paz_y_salvos/${saved.id}`,
       });
+      return { ok: true, message: okMsg };
     } catch (error) {
-      setPazNotice({
-        type: 'err',
-        text:
-          error instanceof Error
-            ? error.message
-            : 'No se pudo guardar el registro de Paz y Salvo en Firestore.',
-      });
-    } finally {
-      setPazSaving(false);
+      const errMsg =
+        error instanceof Error
+          ? error.message
+          : 'No se pudo guardar el registro de Paz y Salvo en Firestore.';
+      setPazNotice({ type: 'err', text: errMsg });
+      return { ok: false, message: errMsg };
     }
   };
 
-  const handleBulkPazUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
+  const handleBulkPazFile = async (file: File) => {
     if (!file || !authToken) return;
     if (!isFirebaseAdmin) {
       setPazNotice({
@@ -1365,39 +1583,22 @@ export default function AdminPortalOverlay({
     }
   };
 
-  const handleEditPaz = (item: PazYSalvoRecord) => {
-    setEditingPazId(item.id);
-    setEditingPazOldCedula(item.cedula);
-    setPsCedula(item.cedula);
-    setPsRegNumber(item.registrationNumber);
-    setPsName(item.name);
-    setPsDescription(item.description);
-    setPsDownloadUrl(item.downloadUrl);
-    setPazNotice(null);
-  };
-
-  const handleDeletePaz = async (id: string) => {
+  const handleDeletePazRecord = async (deletedItem: PazYSalvoRecord) => {
     if (!authToken || !isFirebaseAdmin) return;
     try {
-      const deletedItem = pazYSalvos.find((row) => row.id === id);
-      await deletePazYSalvoInFirestore(id, deletedItem?.cedula);
-      if (editingPazId === id) {
-        resetPazForm();
-      }
+      await deletePazYSalvoInFirestore(deletedItem.id, deletedItem.cedula);
+      setPazNotice({
+        type: 'ok',
+        text: `Paz y Salvo "${deletedItem.name}" eliminado correctamente.`,
+      });
       onDataChanged?.();
       void recordFirestoreAuditEvent(authToken, {
         action: 'ELIMINAR',
         module: 'PAZ_Y_SALVO',
-        targetKey: deletedItem
-          ? `${deletedItem.cedula ? `C.C. ${deletedItem.cedula} · ` : ''}${deletedItem.registrationNumber}`
-          : id,
-        summary: deletedItem
-          ? `Eliminó el Paz y Salvo "${deletedItem.name}"`
-          : `Eliminó un registro de Paz y Salvo`,
-        details: deletedItem
-          ? `${deletedItem.cedula ? `Cédula: ${deletedItem.cedula} · ` : ''}Registro N.º ${deletedItem.registrationNumber}`
-          : '',
-        requestMethod: `FIRESTORE paz_y_salvos/${id}`,
+        targetKey: `${deletedItem.cedula ? `C.C. ${deletedItem.cedula} · ` : ''}${deletedItem.registrationNumber}`,
+        summary: `Eliminó el Paz y Salvo "${deletedItem.name}"`,
+        details: `${deletedItem.cedula ? `Cédula: ${deletedItem.cedula} · ` : ''}Registro N.º ${deletedItem.registrationNumber}`,
+        requestMethod: `FIRESTORE paz_y_salvos/${deletedItem.id}`,
       });
     } catch {
       setPazNotice({
@@ -1500,10 +1701,11 @@ export default function AdminPortalOverlay({
     logReportExport('PAGOS', rowsToExport.length);
   };
 
-  const handleExportPazCsv = () => {
-    if (filteredPazYSalvos.length === 0) return;
+  const handleExportPazCsv = (rowsToExport: PazYSalvoRecord[], groupLabel?: string) => {
+    if (rowsToExport.length === 0) return;
+    const suffix = groupLabel && groupLabel !== 'todos' ? `_${groupLabel}` : '';
     downloadCsvTemplate(
-      `reporte_paz_y_salvo_ulep_${getTodayDateStamp()}.csv`,
+      `reporte_paz_y_salvo_ulep${suffix}_${getTodayDateStamp()}.csv`,
       [
         'cedula',
         'numero_registro',
@@ -1514,7 +1716,7 @@ export default function AdminPortalOverlay({
         'creado_por',
         'fecha_creacion',
       ],
-      filteredPazYSalvos.map((item) => [
+      rowsToExport.map((item) => [
         item.cedula,
         item.registrationNumber,
         item.name,
@@ -1525,7 +1727,7 @@ export default function AdminPortalOverlay({
         item.createdAt ? formatDateTime(item.createdAt) : '',
       ])
     );
-    logReportExport('PAZ_Y_SALVO', filteredPazYSalvos.length);
+    logReportExport('PAZ_Y_SALVO', rowsToExport.length);
   };
 
   const handleExportAuditCsv = (rowsToExport: FirestoreAuditLogRecord[]) => {
@@ -1823,20 +2025,46 @@ export default function AdminPortalOverlay({
       className="fixed inset-0 z-50 bg-surface flex flex-col md:flex-row overflow-hidden"
     >
       {/* Left Sidebar Navigation */}
-      <aside className="w-full md:w-64 shrink-0 bg-brand-dark text-on-brand border-b md:border-b-0 md:border-r border-brand-dark flex flex-col justify-between">
+      <aside
+        className={`w-full ${
+          sidebarCollapsed ? 'md:w-[72px]' : 'md:w-64'
+        } shrink-0 bg-brand-dark text-on-brand border-b md:border-b-0 md:border-r border-brand-dark flex flex-col justify-between transition-all duration-200`}
+      >
         <div>
-          <div className="px-5 py-5 border-b border-on-brand/15 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold text-accent">Fundación ULEP</p>
-              <h2 className="text-base font-extrabold text-on-brand tracking-tight">
-                Administración
-              </h2>
-            </div>
+          <div
+            className={`${
+              sidebarCollapsed ? 'px-3 py-4 justify-between md:justify-center' : 'px-5 py-5 justify-between'
+            } border-b border-on-brand/15 flex items-center gap-2`}
+          >
+            {!sidebarCollapsed && (
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-accent truncate">Fundación ULEP</p>
+                <h2 className="text-base font-extrabold text-on-brand tracking-tight truncate">
+                  Administración
+                </h2>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((prev) => !prev)}
+              aria-label={sidebarCollapsed ? 'Expandir menú' : 'Contraer menú'}
+              title={sidebarCollapsed ? 'Expandir menú' : 'Contraer menú'}
+              className="p-2 rounded-lg text-on-brand/80 hover:bg-on-brand/10 hover:text-on-brand transition-colors cursor-pointer shrink-0"
+            >
+              {sidebarCollapsed ? (
+                <PanelLeftOpen className="w-4 h-4" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4" />
+              )}
+            </button>
+
             <div className="flex items-center gap-1 md:hidden">
               <button
                 type="button"
                 onClick={handleLogout}
                 aria-label="Cerrar sesión"
+                title="Cerrar sesión"
                 className="p-2 rounded-lg text-red-200 hover:bg-red-500/20 cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
@@ -1845,6 +2073,7 @@ export default function AdminPortalOverlay({
                 type="button"
                 onClick={onClose}
                 aria-label="Cerrar panel"
+                title="Cerrar panel"
                 className="p-2 rounded-lg text-on-brand/80 hover:bg-on-brand/10 cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -1854,38 +2083,56 @@ export default function AdminPortalOverlay({
 
           <nav
             aria-label="Opciones administrativas"
-            className="p-3 grid grid-cols-2 md:flex md:flex-col gap-1.5"
+            className={
+              sidebarCollapsed
+                ? 'p-2 flex flex-row justify-around md:flex-col md:items-center gap-1.5'
+                : 'p-3 grid grid-cols-2 md:flex md:flex-col gap-1.5'
+            }
           >
             <button
               type="button"
-              onClick={() => setActiveSection('pagos')}
-              className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              onClick={() => handleSelectSection('pagos')}
+              title="Pagos"
+              aria-label="Pagos"
+              className={`relative flex items-center ${
+                sidebarCollapsed ? 'justify-center w-11 h-11 p-0' : 'gap-2.5 px-3.5 py-2.5'
+              } rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 activeSection === 'pagos'
                   ? 'bg-brand text-on-brand'
                   : 'text-on-brand/80 hover:bg-on-brand/10 hover:text-on-brand'
               }`}
             >
               <ReceiptText className="w-4 h-4 shrink-0" />
-              <span>Pagos</span>
+              {!sidebarCollapsed && <span>Pagos</span>}
             </button>
 
             <button
               type="button"
-              onClick={() => setActiveSection('paz-y-salvo')}
-              className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              onClick={() => handleSelectSection('paz-y-salvo')}
+              title="Paz y Salvo"
+              aria-label="Paz y Salvo"
+              className={`relative flex items-center ${
+                sidebarCollapsed ? 'justify-center w-11 h-11 p-0' : 'gap-2.5 px-3.5 py-2.5'
+              } rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 activeSection === 'paz-y-salvo'
                   ? 'bg-brand text-on-brand'
                   : 'text-on-brand/80 hover:bg-on-brand/10 hover:text-on-brand'
               }`}
             >
               <FileCheck2 className="w-4 h-4 shrink-0" />
-              <span>Paz y Salvo</span>
+              {!sidebarCollapsed && <span>Paz y Salvo</span>}
             </button>
 
             <button
               type="button"
-              onClick={() => setActiveSection('pqrs')}
-              className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              onClick={() => handleSelectSection('pqrs')}
+              title="PQRS"
+              aria-label="PQRS"
+              className={`relative flex items-center ${
+                sidebarCollapsed
+                  ? 'justify-center w-11 h-11 p-0'
+                  : 'justify-between gap-2 px-3.5 py-2.5'
+              } rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 activeSection === 'pqrs'
                   ? 'bg-brand text-on-brand'
                   : 'text-on-brand/80 hover:bg-on-brand/10 hover:text-on-brand'
@@ -1893,19 +2140,31 @@ export default function AdminPortalOverlay({
             >
               <span className="flex items-center gap-2.5">
                 <MessageSquareWarning className="w-4 h-4 shrink-0" />
-                <span>PQRS</span>
+                {!sidebarCollapsed && <span>PQRS</span>}
               </span>
-              {pqrsSubmissions.filter((item) => item.status === 'PENDIENTE').length > 0 && (
-                <span className="text-[11px] font-bold tabular-nums px-1.5 py-0.5 rounded bg-accent text-ink">
-                  {pqrsSubmissions.filter((item) => item.status === 'PENDIENTE').length}
-                </span>
-              )}
+              {pqrsSubmissions.filter((item) => item.status === 'PENDIENTE').length > 0 &&
+                (sidebarCollapsed ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-accent"
+                  />
+                ) : (
+                  <span className="text-[11px] font-bold tabular-nums px-1.5 py-0.5 rounded bg-accent text-ink">
+                    {pqrsSubmissions.filter((item) => item.status === 'PENDIENTE').length}
+                  </span>
+                ))}
             </button>
 
             <button
               type="button"
-              onClick={() => setActiveSection('form-empresa')}
-              className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              onClick={() => handleSelectSection('form-empresa')}
+              title="Form Empresa"
+              aria-label="Form Empresa"
+              className={`relative flex items-center ${
+                sidebarCollapsed
+                  ? 'justify-center w-11 h-11 p-0'
+                  : 'justify-between gap-2 px-3.5 py-2.5'
+              } rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 activeSection === 'form-empresa'
                   ? 'bg-brand text-on-brand'
                   : 'text-on-brand/80 hover:bg-on-brand/10 hover:text-on-brand'
@@ -1913,87 +2172,202 @@ export default function AdminPortalOverlay({
             >
               <span className="flex items-center gap-2.5">
                 <Building2 className="w-4 h-4 shrink-0" />
-                <span>Form Empresa</span>
+                {!sidebarCollapsed && <span>Form Empresa</span>}
               </span>
-              {empresaSubmissions.length > 0 && (
-                <span
-                  className={`text-[11px] font-bold tabular-nums px-1.5 py-0.5 rounded ${
-                    activeSection === 'form-empresa'
-                      ? 'bg-accent text-ink'
-                      : 'bg-on-brand/15 text-on-brand'
-                  }`}
-                >
-                  {empresaSubmissions.length}
-                </span>
-              )}
+              {empresaSubmissions.length > 0 &&
+                (sidebarCollapsed ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-accent"
+                  />
+                ) : (
+                  <span
+                    className={`text-[11px] font-bold tabular-nums px-1.5 py-0.5 rounded ${
+                      activeSection === 'form-empresa'
+                        ? 'bg-accent text-ink'
+                        : 'bg-on-brand/15 text-on-brand'
+                    }`}
+                  >
+                    {empresaSubmissions.length}
+                  </span>
+                ))}
             </button>
+
 
             <button
               type="button"
-              onClick={() => setActiveSection('plantillas')}
-              className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                activeSection === 'plantillas'
-                  ? 'bg-brand text-on-brand'
-                  : 'text-on-brand/80 hover:bg-on-brand/10 hover:text-on-brand'
-              }`}
-            >
-              <FileSpreadsheet className="w-4 h-4 shrink-0" />
-              <span>Plantillas</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveSection('auditoria')}
-              className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              onClick={() => handleSelectSection('auditoria')}
+              title="Auditoría"
+              aria-label="Auditoría"
+              className={`relative flex items-center ${
+                sidebarCollapsed ? 'justify-center w-11 h-11 p-0' : 'gap-2.5 px-3.5 py-2.5'
+              } rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 activeSection === 'auditoria'
                   ? 'bg-brand text-on-brand'
                   : 'text-on-brand/80 hover:bg-on-brand/10 hover:text-on-brand'
               }`}
             >
               <ClipboardList className="w-4 h-4 shrink-0" />
-              <span>Auditoría</span>
+              {!sidebarCollapsed && <span>Auditoría</span>}
             </button>
           </nav>
         </div>
 
-        <div className="hidden md:flex flex-col gap-2 p-4 border-t border-on-brand/15">
+        <div
+          className={`hidden md:flex flex-col ${
+            sidebarCollapsed ? 'items-center p-2.5' : 'p-4'
+          } gap-2 border-t border-on-brand/15`}
+        >
           <button
             type="button"
             onClick={onClose}
-            className="w-full flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg border border-on-brand/25 bg-on-brand/10 hover:bg-on-brand/20 text-on-brand text-xs font-semibold transition-colors cursor-pointer"
+            title="Volver a Trámites"
+            aria-label="Volver a Trámites"
+            className={`${
+              sidebarCollapsed ? 'w-11 h-11 p-0' : 'w-full px-3.5 py-2 gap-2'
+            } flex items-center justify-center rounded-lg border border-on-brand/25 bg-on-brand/10 hover:bg-on-brand/20 text-on-brand text-xs font-semibold transition-colors cursor-pointer`}
           >
-            <X className="w-4 h-4" />
-            <span>Volver a Trámites</span>
+            <X className="w-4 h-4 shrink-0" />
+            {!sidebarCollapsed && <span>Volver a Trámites</span>}
           </button>
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-red-200 hover:bg-red-500/20 hover:text-on-brand text-xs font-semibold transition-colors cursor-pointer"
+            title="Cerrar sesión"
+            aria-label="Cerrar sesión"
+            className={`${
+              sidebarCollapsed ? 'w-11 h-11 p-0' : 'w-full px-3.5 py-2 gap-2'
+            } flex items-center justify-center rounded-lg text-red-200 hover:bg-red-500/20 hover:text-on-brand text-xs font-semibold transition-colors cursor-pointer`}
           >
-            <LogOut className="w-4 h-4" />
-            <span>Cerrar sesión</span>
+            <LogOut className="w-4 h-4 shrink-0" />
+            {!sidebarCollapsed && <span>Cerrar sesión</span>}
           </button>
         </div>
       </aside>
 
       {/* Right Main Admin Workspace */}
       <div className="flex-1 overflow-y-auto bg-surface">
+        {activeSection === 'pagos' ? (
+          <AdminPagosSection
+            payments={payments}
+            loading={loadingPayments}
+            isFirebaseAdmin={isFirebaseAdmin}
+            importing={paymentImporting}
+            notice={paymentNotice}
+            boldPayments={boldPayments}
+            boldConfig={boldConfig}
+            loadingBoldPayments={loadingBoldPayments}
+            syncingBoldId={syncingBoldId}
+            billingSettings={billingSettings}
+            onSaveBillingSettings={handleSaveBillingSettings}
+            onClearNotice={() => setPaymentNotice(null)}
+            onSavePayment={handleSavePaymentRecord}
+            onUploadBulkFile={handleBulkPaymentsFile}
+            onDownloadTemplate={handleDownloadPaymentsTemplate}
+            onExportCsv={handleExportPaymentsCsv}
+            onToggleStatus={handleTogglePaymentStatus}
+            onDeletePayment={handleDeletePayment}
+            onRefreshBoldPayments={() => void loadBoldPayments()}
+            onSyncBoldPayment={handleSyncBoldPayment}
+            formatSpanishDate={formatSpanishDate}
+            formatDateTime={formatDateTime}
+            getTodayDateStamp={getTodayDateStamp}
+            topBanner={
+              !isFirebaseAdmin ? (
+                <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4 space-y-2.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="text-xs text-ink-muted leading-relaxed">
+                      <p className="font-bold text-brand-dark">
+                        Conecta tu cuenta administradora para operar en Firestore
+                      </p>
+                      <p className="mt-0.5">
+                        Inicia sesión con la cuenta Google autorizada ({PRIMARY_ADMIN_EMAIL}) para
+                        ver, registrar y actualizar datos en tiempo real.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={connectingFirestoreGoogle}
+                      onClick={handleConnectFirestoreGoogle}
+                      className="px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-60 text-on-brand text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      {connectingFirestoreGoogle ? 'Conectando...' : 'Conectar con Google'}
+                    </button>
+                  </div>
+                  {auditError && (
+                    <p
+                      role="alert"
+                      className="text-xs font-medium text-red-700 flex items-center gap-1.5"
+                    >
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>{auditError}</span>
+                    </p>
+                  )}
+                </div>
+              ) : undefined
+            }
+          />
+        ) : activeSection === 'paz-y-salvo' ? (
+          <AdminPazYSalvoSection
+            items={pazYSalvos}
+            loading={loadingPaz}
+            isFirebaseAdmin={isFirebaseAdmin}
+            importing={pazImporting}
+            notice={pazNotice}
+            onClearNotice={() => setPazNotice(null)}
+            onSavePaz={handleSavePazYSalvoRecord}
+            onUploadBulkFile={handleBulkPazFile}
+            onDownloadTemplate={handleDownloadPazTemplate}
+            onExportCsv={handleExportPazCsv}
+            onDeletePaz={handleDeletePazRecord}
+            formatDateTime={formatDateTime}
+            topBanner={
+              !isFirebaseAdmin ? (
+                <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4 space-y-2.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="text-xs text-ink-muted leading-relaxed">
+                      <p className="font-bold text-brand-dark">
+                        Conecta tu cuenta administradora para operar en Firestore
+                      </p>
+                      <p className="mt-0.5">
+                        Inicia sesión con la cuenta Google autorizada ({PRIMARY_ADMIN_EMAIL}) para
+                        ver, registrar y actualizar datos en tiempo real.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={connectingFirestoreGoogle}
+                      onClick={handleConnectFirestoreGoogle}
+                      className="px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-60 text-on-brand text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      {connectingFirestoreGoogle ? 'Conectando...' : 'Conectar con Google'}
+                    </button>
+                  </div>
+                  {auditError && (
+                    <p
+                      role="alert"
+                      className="text-xs font-medium text-red-700 flex items-center gap-1.5"
+                    >
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>{auditError}</span>
+                    </p>
+                  )}
+                </div>
+              ) : undefined
+            }
+          />
+        ) : (
         <div
           className={`${
-            activeSection === 'pagos'
-              ? 'max-w-6xl'
-              : activeSection === 'auditoria' ||
-                activeSection === 'pqrs' ||
-                activeSection === 'form-empresa'
+            activeSection === 'auditoria' ||
+            activeSection === 'pqrs' ||
+            activeSection === 'form-empresa'
               ? 'max-w-5xl'
               : 'max-w-4xl'
           } mx-auto px-5 sm:px-8 py-6 sm:py-8 space-y-6`}
         >
           {!isFirebaseAdmin &&
-            (activeSection === 'pagos' ||
-              activeSection === 'paz-y-salvo' ||
-              activeSection === 'pqrs' ||
-              activeSection === 'form-empresa') && (
+            (activeSection === 'pqrs' || activeSection === 'form-empresa') && (
             <div className="rounded-xl border border-border-subtle bg-surface-secondary p-4 space-y-2.5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="text-xs text-ink-muted leading-relaxed">
@@ -2023,433 +2397,6 @@ export default function AdminPortalOverlay({
             </div>
           )}
 
-          {/* PAGOS SECTION */}
-          {activeSection === 'pagos' && (
-            <AdminPagosSection
-              payments={payments}
-              loading={loadingPayments}
-              isFirebaseAdmin={isFirebaseAdmin}
-              importing={paymentImporting}
-              notice={paymentNotice}
-              onClearNotice={() => setPaymentNotice(null)}
-              onSavePayment={handleSavePaymentRecord}
-              onUploadBulkFile={handleBulkPaymentsFile}
-              onDownloadTemplate={handleDownloadPaymentsTemplate}
-              onExportCsv={handleExportPaymentsCsv}
-              onToggleStatus={handleTogglePaymentStatus}
-              onDeletePayment={handleDeletePayment}
-              formatSpanishDate={formatSpanishDate}
-              getTodayDateStamp={getTodayDateStamp}
-            />
-          )}
-
-          {/* PAZ Y SALVO SECTION */}
-          {activeSection === 'paz-y-salvo' && (
-            <div className="space-y-8">
-              <div className="rounded-2xl border border-border-subtle bg-surface-secondary p-5 sm:p-6">
-                <div className="mb-5 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                  <div>
-                    <h3 className="text-lg sm:text-xl font-extrabold text-brand-dark">
-                      {editingPazId !== null
-                        ? 'Editar Paz y Salvo'
-                        : 'Agregar Paz y Salvo por cédula'}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-ink-muted mt-1">
-                      Asocia uno o varios Paz y Salvo a una cédula. Solo la persona que consulte su
-                      número de cédula exacto podrá visualizar y descargar sus certificados.
-                    </p>
-                  </div>
-
-                  <div className="shrink-0">
-                    <input
-                      ref={pazFileInputRef}
-                      type="file"
-                      accept=".csv,text/csv"
-                      onChange={handleBulkPazUpload}
-                      className="hidden"
-                    />
-                    <button
-                      type="button"
-                      disabled={pazImporting}
-                      onClick={() => pazFileInputRef.current?.click()}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary disabled:opacity-60 text-brand-dark text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
-                    >
-                      <Upload className="w-4 h-4 text-brand" />
-                      <span>{pazImporting ? 'Cargando...' : 'Cargar usuarios'}</span>
-                    </button>
-                  </div>
-                </div>
-
-                {pazNotice && (
-                  <div
-                    role="status"
-                    className={`mb-4 p-3 rounded-lg border text-xs font-medium ${
-                      pazNotice.type === 'ok'
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                        : 'bg-red-50 border-red-200 text-red-800'
-                    }`}
-                  >
-                    {pazNotice.text}
-                  </div>
-                )}
-
-                <form onSubmit={handleSavePazYSalvo} className="space-y-4" noValidate>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div>
-                      <label
-                        htmlFor="ps-cedula"
-                        className="block text-xs font-semibold text-ink mb-1"
-                      >
-                        Número de cédula *
-                      </label>
-                      <input
-                        id="ps-cedula"
-                        type="text"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        autoComplete="off"
-                        value={psCedula}
-                        onChange={(e) => setPsCedula(e.target.value.replace(/\D/g, '').slice(0, 15))}
-                        placeholder="Ej. 1061700001"
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-border-subtle text-sm text-ink placeholder:text-ink-muted tabular-nums focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="ps-registro"
-                        className="block text-xs font-semibold text-ink mb-1"
-                      >
-                        Número de registro *
-                      </label>
-                      <input
-                        id="ps-registro"
-                        type="text"
-                        maxLength={60}
-                        value={psRegNumber}
-                        onChange={(e) => setPsRegNumber(e.target.value)}
-                        placeholder="Ej. PS-2026-001"
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-border-subtle text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="ps-nombre"
-                        className="block text-xs font-semibold text-ink mb-1"
-                      >
-                        Nombre del Paz y Salvo *
-                      </label>
-                      <input
-                        id="ps-nombre"
-                        type="text"
-                        maxLength={140}
-                        value={psName}
-                        onChange={(e) => setPsName(e.target.value)}
-                        placeholder="Ej. Paz y Salvo Académico / Administrativo"
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-border-subtle text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="ps-link"
-                      className="block text-xs font-semibold text-ink mb-1"
-                    >
-                      Link de descarga (https://) *
-                    </label>
-                    <input
-                      id="ps-link"
-                      type="url"
-                      maxLength={500}
-                      value={psDownloadUrl}
-                      onChange={(e) => setPsDownloadUrl(e.target.value)}
-                      placeholder="https://drive.google.com/..."
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-border-subtle text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="ps-descripcion"
-                      className="block text-xs font-semibold text-ink mb-1"
-                    >
-                      Pequeña descripción desplegable
-                    </label>
-                    <textarea
-                      id="ps-descripcion"
-                      rows={3}
-                      maxLength={500}
-                      value={psDescription}
-                      onChange={(e) => setPsDescription(e.target.value)}
-                      placeholder="Escribe una breve descripción o instrucciones que se mostrarán al desplegar este Paz y Salvo..."
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-border-subtle text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 resize-y"
-                    />
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-3 pt-1">
-                    <button
-                      type="submit"
-                      disabled={pazSaving}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-50 text-on-brand text-sm font-semibold transition-colors cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4" />
-                      <span>
-                        {pazSaving
-                          ? 'Guardando...'
-                          : editingPazId !== null
-                          ? 'Guardar cambios'
-                          : 'Agregar Paz y Salvo'}
-                      </span>
-                    </button>
-
-                    {editingPazId !== null && (
-                      <button
-                        type="button"
-                        onClick={resetPazForm}
-                        className="px-4 py-2.5 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary text-ink text-sm font-semibold transition-colors cursor-pointer"
-                      >
-                        Cancelar edición
-                      </button>
-                    )}
-                  </div>
-                </form>
-              </div>
-
-              {/* Registered Paz y Salvo List */}
-              <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <h4 className="text-base font-bold text-brand-dark">
-                    Paz y Salvos registrados ({pazYSalvos.length})
-                  </h4>
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full sm:w-auto">
-                    <div className="relative w-full sm:w-64">
-                      <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        type="text"
-                        value={pazSearch}
-                        onChange={(e) => setPazSearch(e.target.value)}
-                        placeholder="Buscar por cédula, registro o nombre..."
-                        className="w-full pl-9 pr-3 py-2 rounded-lg bg-surface-secondary border border-border-subtle text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:bg-surface focus:border-brand"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      disabled={filteredPazYSalvos.length === 0}
-                      onClick={handleExportPazCsv}
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-border-subtle bg-surface hover:bg-surface-secondary disabled:opacity-50 text-ink text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                    >
-                      <Download className="w-3.5 h-3.5 text-brand" />
-                      <span>Exportar CSV</span>
-                    </button>
-                  </div>
-                </div>
-
-                {loadingPaz ? (
-                  <div className="rounded-xl border border-border-subtle bg-surface-secondary py-10 px-4 text-center text-sm text-ink-muted">
-                    Cargando registros...
-                  </div>
-                ) : filteredPazYSalvos.length === 0 ? (
-                  <div className="rounded-xl border border-border-subtle bg-surface-secondary py-10 px-4 text-center text-sm text-ink-muted">
-                    {pazYSalvos.length === 0
-                      ? 'Aún no has agregado ningún Paz y Salvo.'
-                      : 'No se encontraron registros que coincidan con tu búsqueda.'}
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {filteredPazYSalvos.map((item) => {
-                      const safeHref = sanitizeExternalUrl(item.downloadUrl);
-                      return (
-                        <div
-                          key={item.id}
-                          className="rounded-xl border border-border-subtle bg-surface p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
-                        >
-                          <div className="space-y-1 min-w-0">
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                              {item.cedula ? (
-                                <span className="text-xs font-bold text-ink tabular-nums">
-                                  C.C. {item.cedula}
-                                </span>
-                              ) : (
-                                <span className="text-xs font-semibold text-amber-700">
-                                  Sin cédula asignada (edita para habilitar consulta)
-                                </span>
-                              )}
-                              <span className="text-border-subtle" aria-hidden="true">
-                                ·
-                              </span>
-                              <span className="text-xs font-semibold text-brand tabular-nums">
-                                Reg. {item.registrationNumber}
-                              </span>
-                              <span className="text-border-subtle" aria-hidden="true">
-                                ·
-                              </span>
-                              <span className="text-sm font-bold text-brand-dark">{item.name}</span>
-                            </div>
-                            {item.description && (
-                              <p className="text-xs text-ink-muted leading-relaxed">
-                                {item.description}
-                              </p>
-                            )}
-                            {safeHref !== '#' && (
-                              <a
-                                href={safeHref}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:text-brand-hover hover:underline break-all pt-0.5"
-                              >
-                                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                                <span>{item.downloadUrl}</span>
-                              </a>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-2 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => handleEditPaz(item)}
-                              aria-label={`Editar ${item.name}`}
-                              className="p-2 rounded-lg border border-border-subtle hover:bg-surface-secondary text-brand transition-colors cursor-pointer"
-                            >
-                              <Pencil className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeletePaz(item.id)}
-                              aria-label={`Eliminar ${item.name}`}
-                              className="p-2 rounded-lg border border-border-subtle hover:bg-red-50 text-red-600 transition-colors cursor-pointer"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* PLANTILLAS SECTION */}
-          {activeSection === 'plantillas' && (
-            <div className="space-y-6">
-              <div>
-                <h3 className="text-lg sm:text-xl font-extrabold text-brand-dark">
-                  Plantillas para carga masiva
-                </h3>
-                <p className="text-xs sm:text-sm text-ink-muted mt-1">
-                  Descarga el formato oficial en CSV (compatible con Excel), diligencia los datos y
-                  cárgalo desde el botón <strong className="text-ink">Cargar usuarios</strong> en la sección
-                  correspondiente.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {/* Plantilla Pagos */}
-                <div className="rounded-2xl border border-border-subtle bg-surface-secondary p-5 sm:p-6 flex flex-col justify-between gap-5">
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-lg bg-brand/10 text-brand flex items-center justify-center shrink-0">
-                        <ReceiptText className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <h4 className="text-base font-bold text-brand-dark">Plantilla de Pagos</h4>
-                        <p className="text-xs text-ink-muted">plantilla_pagos_ulep.csv</p>
-                      </div>
-                    </div>
-
-                    <p className="text-xs text-ink-muted leading-relaxed">
-                      Permite registrar o actualizar múltiples cédulas al tiempo con su referencia,
-                      valor, concepto, estado y fecha límite.
-                    </p>
-
-                    <div className="rounded-xl bg-surface border border-border-subtle p-3.5 text-xs space-y-1.5 text-ink-muted">
-                      <p className="font-semibold text-brand-dark">Columnas requeridas:</p>
-                      <p>
-                        <strong className="text-ink">cedula</strong>: solo dígitos (5 a 15 números)
-                      </p>
-                      <p>
-                        <strong className="text-ink">referencia</strong>: código de referencia del pago
-                      </p>
-                      <p>
-                        <strong className="text-ink">valor</strong> y <strong className="text-ink">concepto</strong>: opcionales
-                      </p>
-                      <p>
-                        <strong className="text-ink">pagado</strong>: escribe <code>SI</code> o <code>NO</code>
-                      </p>
-                      <p>
-                        <strong className="text-ink">fecha_limite</strong>: formato <code>AAAA-MM-DD</code> o vacío si no
-                        tiene fecha
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleDownloadPaymentsTemplate}
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-brand hover:bg-brand-hover text-on-brand text-sm font-semibold transition-colors cursor-pointer"
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>Descargar plantilla de Pagos</span>
-                  </button>
-                </div>
-
-                {/* Plantilla Paz y Salvo */}
-                <div className="rounded-2xl border border-border-subtle bg-surface-secondary p-5 sm:p-6 flex flex-col justify-between gap-5">
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-lg bg-brand/10 text-brand flex items-center justify-center shrink-0">
-                        <FileCheck2 className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <h4 className="text-base font-bold text-brand-dark">
-                          Plantilla de Paz y Salvo
-                        </h4>
-                        <p className="text-xs text-ink-muted">plantilla_paz_y_salvo_ulep.csv</p>
-                      </div>
-                    </div>
-
-                    <p className="text-xs text-ink-muted leading-relaxed">
-                      Permite cargar uno o varios Paz y Salvo asociados a cada número de cédula con
-                      su registro, nombre, descripción desplegable y enlace de descarga.
-                    </p>
-
-                    <div className="rounded-xl bg-surface border border-border-subtle p-3.5 text-xs space-y-1.5 text-ink-muted">
-                      <p className="font-semibold text-brand-dark">Columnas requeridas:</p>
-                      <p>
-                        <strong className="text-ink">cedula</strong>: solo dígitos (5 a 15 números; puede repetirse si
-                        una persona tiene varios Paz y Salvo)
-                      </p>
-                      <p>
-                        <strong className="text-ink">numero_registro</strong>: código identificador del certificado
-                      </p>
-                      <p>
-                        <strong className="text-ink">nombre</strong>: título visible del Paz y Salvo
-                      </p>
-                      <p>
-                        <strong className="text-ink">descripcion</strong>: texto breve desplegable (opcional)
-                      </p>
-                      <p>
-                        <strong className="text-ink">link_descarga</strong>: enlace seguro que inicie con{' '}
-                        <code>https://</code>
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleDownloadPazTemplate}
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-brand hover:bg-brand-hover text-on-brand text-sm font-semibold transition-colors cursor-pointer"
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>Descargar plantilla de Paz y Salvo</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
 
           {/* PQRS SECTION */}
           {activeSection === 'pqrs' && (
@@ -2499,6 +2446,7 @@ export default function AdminPortalOverlay({
             />
           )}
         </div>
+        )}
       </div>
     </div>
   );

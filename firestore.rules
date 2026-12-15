@@ -274,6 +274,39 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    // Validation Blueprint: BillingSettings (global tax & Bold fees for unpaid invoices)
+    function isValidBillingSettings(data) {
+      return data.keys().hasAll([
+          'taxLabel',
+          'taxPercent',
+          'taxFixedCop',
+          'boldPercent',
+          'boldFixedCop',
+          'applyToUnpaidOnly',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'taxLabel',
+          'taxPercent',
+          'taxFixedCop',
+          'boldPercent',
+          'boldFixedCop',
+          'applyToUnpaidOnly',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.taxLabel is string && data.taxLabel.size() >= 1 && data.taxLabel.size() <= 40
+        && data.taxPercent is number && data.taxPercent >= 0 && data.taxPercent <= 100
+        && data.taxFixedCop is number && data.taxFixedCop >= 0 && data.taxFixedCop <= 100000000
+        && data.boldPercent is number && data.boldPercent >= 0 && data.boldPercent <= 100
+        && data.boldFixedCop is number && data.boldFixedCop >= 0 && data.boldFixedCop <= 100000000
+        && data.applyToUnpaidOnly is bool && data.applyToUnpaidOnly == true
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
     // Admins RBAC table (read own entry only, no client writes)
     match /admins/{uid} {
       allow get: if isValidId(uid) && isSignedIn() && request.auth.uid == uid;
@@ -535,6 +568,38 @@ service cloud.firestore {
       allow delete: if isSignedIn()
         && isValidId(recordId)
         && isAdmin();
+    }
+
+    // Global billing settings (tax & Bold fee rates for unpaid invoices; zero PII)
+    match /billing_settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'global';
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(settingId)
+        && settingId == 'global'
+        && isValidBillingSettings(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isSignedIn()
+        && isValidId(settingId)
+        && settingId == 'global'
+        && isValidBillingSettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'taxLabel',
+          'taxPercent',
+          'taxFixedCop',
+          'boldPercent',
+          'boldFixedCop',
+          'applyToUnpaidOnly',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && isAdmin();
+
+      allow delete: if false;
     }
   }
 }

@@ -440,6 +440,60 @@
         "details",
         "createdAt"
       ]
+    },
+    "BillingSettings": {
+      "title": "BillingSettings",
+      "description": "Configuración global de impuestos y cobros de Bold por registro aplicada dinámicamente a todas las facturas pendientes de pago.",
+      "type": "object",
+      "properties": {
+        "taxLabel": {
+          "type": "string",
+          "description": "Nombre visible del impuesto aplicado a las facturas no pagadas (ej. IVA, Impuesto).",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "taxPercent": {
+          "type": "number",
+          "description": "Porcentaje de impuesto aplicado sobre el valor base (0 a 100)."
+        },
+        "taxFixedCop": {
+          "type": "number",
+          "description": "Valor fijo adicional de impuesto en pesos COP (0 a 100000000)."
+        },
+        "boldPercent": {
+          "type": "number",
+          "description": "Porcentaje de cobro por pasarela Bold por registro (0 a 100)."
+        },
+        "boldFixedCop": {
+          "type": "number",
+          "description": "Tarifa fija de Bold por registro en pesos COP (0 a 100000000)."
+        },
+        "applyToUnpaidOnly": {
+          "type": "boolean",
+          "description": "Garantiza que los cambios solo se reflejen en facturas aún no pagadas."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "UID del administrador que actualizó la configuración.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo de última actualización generada por el servidor."
+        }
+      },
+      "required": [
+        "taxLabel",
+        "taxPercent",
+        "taxFixedCop",
+        "boldPercent",
+        "boldFixedCop",
+        "applyToUnpaidOnly",
+        "updatedBy",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -478,6 +532,10 @@
     "/empresa_submissions/{recordId}": {
       "schema": { "$ref": "#/entities/EmpresaSubmission" },
       "description": "Encuestas y formularios de vinculación enviados por empresas (creación pública validada, lectura solo para administradores)."
+    },
+    "/billing_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/BillingSettings" },
+      "description": "Configuración global de impuestos y cobros de pasarela Bold aplicada únicamente a facturas no pagadas (documento exacto 'global')."
     }
   }
 }

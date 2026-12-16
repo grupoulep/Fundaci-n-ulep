@@ -21,15 +21,14 @@ export default function ChatFlowBubble() {
             open ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none hidden'
           }`}
         >
-          <div className="relative rounded-2xl bg-white overflow-hidden shadow-[0_12px_32px_rgba(15,23,42,0.12)]">
-            <iframe
-              src={CHATFLOW_EMBED_URL}
-              title="Soporte ChatFlow"
-              loading="lazy"
-              allow="clipboard-write"
-              className="block w-full max-w-[400px] h-[580px] max-h-[calc(100vh-7rem)] border border-slate-200 rounded-2xl overflow-hidden bg-white"
-            />
-          </div>
+          {/* ChatFlow Hub · Vista iframe sin menú lateral (Sitio Demo Local) */}
+          <iframe
+            src={CHATFLOW_EMBED_URL}
+            title="Soporte ChatFlow"
+            loading="lazy"
+            allow="clipboard-write"
+            className="block w-full max-w-[400px] h-[580px] max-h-[calc(100vh-7rem)] border border-[#e2e8f0] rounded-[16px] overflow-hidden shadow-[0_12px_32px_rgba(15,23,42,0.12)] bg-white"
+          />
         </div>
       )}
 

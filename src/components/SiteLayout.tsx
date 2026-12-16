@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { withBase } from '../security/paths';
 import { getMediaData, getOrgData } from '../security/vault';
+import ChatFlowBubble from './ChatFlowBubble';
 
 interface SiteLayoutProps {
   children: React.ReactNode;
@@ -396,6 +397,8 @@ export default function SiteLayout({ children, subHeader }: SiteLayoutProps) {
           </div>
         </div>
       </footer>
+
+      <ChatFlowBubble />
     </div>
   );
 }

@@ -31,15 +31,16 @@ export default defineConfig(({ command }) => {
               // Ignore invalid URL
             }
           }
+          const chatFlowOrigin = 'https://chat-de-ayuda.onrender.com';
           const csp = [
             "default-src 'self'",
-            "script-src 'self' https://checkout.bold.co https://apis.google.com https://www.gstatic.com https://fluted-graph-72ts5.firebaseapp.com https://client.crisp.chat https://settings.crisp.chat",
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://client.crisp.chat",
+            "script-src 'self' https://checkout.bold.co https://apis.google.com https://www.gstatic.com https://fluted-graph-72ts5.firebaseapp.com",
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
             "img-src 'self' https: data:",
             "font-src 'self' https: data: https://fonts.gstatic.com",
-            "media-src 'self' https://client.crisp.chat https://storage.crisp.chat",
-            `connect-src 'self'${extraApiOrigin} https://checkout.bold.co https://*.bold.co https://formsubmit.co https://*.googleapis.com https://apis.google.com https://accounts.google.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://client.crisp.chat https://settings.crisp.chat https://storage.crisp.chat wss://client.relay.crisp.chat wss://stream.relay.crisp.chat`,
-            "frame-src 'self' https://checkout.bold.co https://*.bold.co https://fluted-graph-72ts5.firebaseapp.com https://accounts.google.com https://apis.google.com https://game.crisp.chat https://client.crisp.chat",
+            "media-src 'self'",
+            `connect-src 'self'${extraApiOrigin} ${chatFlowOrigin} https://checkout.bold.co https://*.bold.co https://formsubmit.co https://*.googleapis.com https://apis.google.com https://accounts.google.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com`,
+            `frame-src 'self' ${chatFlowOrigin} https://checkout.bold.co https://*.bold.co https://fluted-graph-72ts5.firebaseapp.com https://accounts.google.com https://apis.google.com`,
             "form-action 'self' https://checkout.bold.co https://*.bold.co https://formsubmit.co",
             "base-uri 'self'",
             "object-src 'none'",

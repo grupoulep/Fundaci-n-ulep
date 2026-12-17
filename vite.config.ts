@@ -31,7 +31,7 @@ export default defineConfig(({ command }) => {
               // Ignore invalid URL
             }
           }
-          const chatFlowOrigin = 'https://chat-de-ayuda.onrender.com';
+          const chatFlowOrigin = 'https://chat-pagina-web.onrender.com';
           const csp = [
             "default-src 'self'",
             "script-src 'self' https://checkout.bold.co https://apis.google.com https://www.gstatic.com https://fluted-graph-72ts5.firebaseapp.com",

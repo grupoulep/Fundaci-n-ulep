@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { MessageCircle, X } from 'lucide-react';
 
 const CHATFLOW_EMBED_URL =
-  'https://chat-de-ayuda.onrender.com/widget-embed?id=cf_demo_localhost';
+  'https://chat-pagina-web.onrender.com/widget-embed?id=cf_demo_localhost';
 
 export default function ChatFlowBubble() {
   const [open, setOpen] = useState(false);
@@ -14,20 +14,18 @@ export default function ChatFlowBubble() {
   };
 
   return (
-    <div className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-50 flex flex-col items-end gap-3 pointer-events-none">
+    <div className="fixed bottom-[20px] right-[20px] z-[2147483000] flex flex-col items-end gap-3 pointer-events-none">
       {hasOpened && (
         <div
-          className={`pointer-events-auto w-[calc(100vw-2rem)] sm:w-[400px] max-w-[400px] transition-all duration-200 origin-bottom-right ${
+          className={`pointer-events-auto w-[368px] max-w-[calc(100vw-24px)] transition-all duration-200 origin-bottom-right ${
             open ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none hidden'
           }`}
         >
-          {/* ChatFlow Hub · Vista iframe sin menú lateral (Sitio Demo Local) */}
           <iframe
             src={CHATFLOW_EMBED_URL}
             title="Soporte ChatFlow"
-            loading="lazy"
             allow="clipboard-write"
-            className="block w-full max-w-[400px] h-[580px] max-h-[calc(100vh-7rem)] border border-[#e2e8f0] rounded-[16px] overflow-hidden shadow-[0_12px_32px_rgba(15,23,42,0.12)] bg-white"
+            className="block w-full h-[520px] max-h-[calc(100vh-96px)] border-0 rounded-[16px] overflow-hidden shadow-[0_18px_40px_rgba(15,23,42,0.22)] bg-white"
           />
         </div>
       )}
